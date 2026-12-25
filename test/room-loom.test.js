@@ -47,6 +47,20 @@ describe('The Loom: the fugue weaves the roof', () => {
     const o = [0, 0, 0], w = [0, 0, 0, 0]; L.relight(at(W.form.answer) + 2, o); expect(o[1]).toBeGreaterThan(.3); expect(o[0]).toBeCloseTo(2, 1);
     for (const [b, k] of [['subject', 'S'], ['answer', 'A'], ['third', 'T'], ['pedal', 'B'], ['last', 'B']]){ L.owner(at(W.form[b]) + 2, w); expect(L.voices[w[1]].key, b).toBe(k); expect(w[2], b).toBe(1); }
   });
+  it('the old subjects never switch off: a wave dies away, and only an entry wakes them (not a false start, not a change of hands)', () => {
+    expect(L.calls.length).toBe(9); const o = [0, 0, 0, 0, 0, 0], lit = t => { L.relight(t, o); return Math.max(o[1], o[4]); };
+    let a = lit(0); for (let t = 0; t < L.tc; t += 1 / 60){ const b = lit(t); expect(a - b, `drop at ${t.toFixed(2)}`).toBeLessThan(.05); a = b; }
+    L.relight(at(W.form.tenorFalse) + .5, o); expect(o[1]).toBeLessThan(.05); L.relight(at(W.form.steal) + 1, o); expect(o[0]).toBeCloseTo(at(W.form.steal) + 1 - at(W.form.flat), 4);
+  });
+  it('the last chord lights every subject, on every lap, and its strokes run home', () => {
+    const s = [0, 0, 0, 0]; expect(L.blaze(L.tc + .1)).toBeGreaterThan(1); expect(L.blaze(L.tc - .01)).toBe(0); expect(L.blaze(L.P - .01)).toBeLessThan(.02);
+    for (const lap of [1, 2]) expect(L.blaze(lap * L.P + L.tc + .1)).toBeCloseTo(L.blaze(L.tc + .1), 6);
+    L.strokes(L.tc + .1, s); expect(s[0]).toBeCloseTo(.1, 6); expect(s[1]).toBe(-1); L.strokes(at(W.form.strokes[3]) + .1, s); expect(s[3]).toBeCloseTo(.1, 6);
+  });
+  it('the loom keeps the music\'s own time: a whole tooth on every printed beat, a blow of the batten on every kick', () => {
+    W.form.beats.forEach((b, i) => { expect(L.beatsAt(at(b))).toBeCloseTo(i, 5); if (i) expect(L.tooth(at(b) - .001)).toBeCloseTo(i, 4); });
+    const w = new Array(8).fill(0); for (const k of song.drums.kick){ L.blows(at(k[0]) + .02, w); expect(w[0]).toBeCloseTo(.02, 4); expect(w[1]).toBeGreaterThan(.35); }
+  });
   it('any other song works too: no threads, no drums, no cues at all', () => {
     for (const c of [CUES, null, undefined, { P: 20, melody: [], drums: null }]){ const l = solveLoom(c), o = [0, 0, 0, 0]; for (const t of [-2.4, 0, 5, 19]) for (const x of [l.now(t), l.head(t), l.cut(t), l.warpNow(t), l.batten(t), ...l.light(t, o)]) expect(Number.isFinite(x)).toBe(true); for (let v = 0; v < l.voices.length; v++) expect(Number.isFinite(l.shuttle(v, 3))).toBe(true); }
   });
@@ -62,7 +76,7 @@ describe('The Loom: the stage', () => {
   it('in its own song: no NaN, no light, the rod home on the chord, the sky dark at the end', () => {
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(), b = room.build(scene, { envMap: null, renderer: undefined }); scene.fog = b.fog; expect(b.FLOOR).toBe(STAGE.FLOOR); b.place(CROWD, planOf?.(CROWD));
     const rod = b.group.getObjectByName('the rod'); for (const t of [-2.2, 0, 60, at(W.form.chord), L.P - .01]){ b.update(.016, t, cam, 0, CUE); b.group.updateMatrixWorld(true); b.group.traverse(o => { expect(o.isLight).toBeFalsy(); for (const e of o.matrixWorld.elements) expect(Number.isFinite(e), o.name).toBe(true); }); }
-    b.update(.016, at(W.form.chord) + .1, cam, 0, CUE); expect(rod.position.z).toBeCloseTo(pathAt(L.L)[0], 4);
+    b.update(.016, at(W.form.chord) + .1, cam, 0, CUE); expect(rod.position.z).toBeCloseTo(pathAt(L.L)[0], 4); expect(Math.abs(rod.position.y - pathAt(L.L)[1]), 'it shudders, less than its own width').toBeLessThan(.6);
     b.dispose?.(); disposeTree(b.group);
   });
 });

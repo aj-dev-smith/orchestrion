@@ -13,7 +13,7 @@ export function makeAir(light, { shafts = 130, motes = 1500 } = {}){
     vertexShader: `attribute vec4 aF; varying vec3 vC; varying vec2 vU; ${COMMON_V}
       void main(){ vec3 o = vec3(aF.x + 1.5 * sin(uTime * .05 + aF.y), ${FLOOR_Y.toFixed(2)}, aF.y); vec2 h = trace(o, uSun); float far = h.y > 1e5 ? 90. : (uSun.z < -.01 && o.z > -38. ? min((-38. - o.z) / uSun.z, 100.) : 90.);
         vec3 p = o + uSun * far * position.y; vec3 v = normalize(cameraPosition - p), s = normalize(cross(uSun, v)); p += s * position.x * aF.z; float t = wovenAt(h.y); vec4 d = dyeOf(textureLod(uSA, scoreUV(h.x, t), 4.)); float on = isCloth(h.y) * step(abs(h.x), 31.);
-        float edge = length(cross(uSun, v)); vC = uSunC * mix(vec3(.022, .020, .016), d.rgb * d.a * .17 + .003, on) * aF.w * smoothstep(.12, .6, edge); vU = position.xy; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+        float edge = length(cross(uSun, v)); vC = uSunC * mix(vec3(.022, .020, .016), d.rgb * d.a * .17 + .003, on) * aF.w * uRays * smoothstep(.12, .6, edge); vU = position.xy; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
     fragmentShader: `varying vec3 vC; varying vec2 vU; void main(){ float a = 1. - vU.x * vU.x; a = a * a * smoothstep(0., .12, vU.y) * smoothstep(1., .5, vU.y); gl_FragColor = vec4(vC * a, 1.); }` });
   const beams = new THREE.Mesh(g, m); beams.frustumCulled = false; beams.renderOrder = 4; beams.name = 'shafts'; beams.userData.boxes = []; group.add(beams);
   const p = [], q = []; for (let i = 0; i < motes; i++){ p.push((R() * 2 - 1) * 42, FLOOR_Y + .5 + R() * 40, R() < .7 ? -34 + R() * 74 : 40 + R() * 120); q.push(R() * 6.28, .5 + R()); }

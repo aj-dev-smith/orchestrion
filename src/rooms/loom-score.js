@@ -19,22 +19,29 @@
        entered(v, t)                 0..1 has this voice come in yet (its dye runs into the building)
        bobbin(v, t, out)             [radius, angle]: wound with EXACTLY the thread its voice needs; bare on the chord
        shed(t) −1..1                 the warp's two halves change places on every beat
-       batten(t) 0..1                1 = beaten up against the fell, on every kick
-       relight(t, out)               [seconds into the running entry, how strongly, its start]: every earlier
-                                     statement in the cloth lights again, note for note, with the new one
+       batten(t) 0..1                1 = beaten up against the fell, on every kick (and, by itself, on a bar line that has none)
+       blows(t, out)                 the last four falls of the batten: [seconds ago, how hard] × 4. Each runs up the cloth as a wave
+       beatsAt(t)                    beats since the first one, as the music counts them (it stretches where the music does)
+       tooth(t)                      the same, one step a beat and a rest: the great wheels
+       strokes(t, out)               seconds since each stroke of the last chord (≤ 4), or −1: light runs home along the roof
+       blaze(t)                      every subject in the cloth at once: the last chord
+       ring(t)                       the rod's own shudder as it locks (u)
+       relight(t, out)               [seconds into the running entry, how strongly, its start] and the same for the one before
+                                     it, which dies away: every earlier statement in the cloth lights again, note for note
        owner(t, out)                 [voice before, voice now, 0..1 across, how much]: who the marble is carrying for
-       light(t, out)                 [sun, cloud, dusk, elevation]   entries: [{ t, end, v }], bars: [t] }
+       light(t, out)                 [sun, cloud, dusk, elevation, warm −1 slate … 1 deep gold, rays, calm 0..1: the loom behind
+                                     the belt goes dark so that gold reads, stain: the colour in the light]   entries: [{ t, end, v }], bars: [t] }
      rasterScore(L, W, H) → { a, b }   the score as two RGBA8 pictures (one column ≈ a warp thread, a row ≈ a pick)
 
    Song data (song.world): threads: [{ key, name, color, notes: [[beat, midi, beats held, 1 = subject]] }]
-   ('G' = the marble's own tune), form: { chord, bars, entries }, light: { sun, cloud, dusk: [[beat, 0..1], …] }.
+   ('G' = the marble's own tune), form: { chord, bars, entries }, light: { sun, cloud, dusk, warm, rays, calm, stain: [[beat, value], …] }.
    A song that brings none is woven from its melody: one thread.
    ============================================================ */
 import { DESCENT } from '../engine.js';
 import { envelope } from './snowglobe-score.js';
 
 export const V = DESCENT;
-export const CLOTH = { W: 60, HALF: 32, SELV: 31 };       // the pitch field's width; half the cloth; the selvedge's middle
+export const CLOTH = { W: 60, HALF: 32, SELV: 30.6 };       // the pitch field's width; half the cloth; the selvedge's middle
 export const BOB = { R: 6.1, CORE: 1.7 };                 // a bobbin full, and bare
 const PC = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
 const midiOf = n => { const m = /^([A-G]#?)(-?\d)/.exec(n || ''); return m ? PC[m[1]] + 12 * (+m[2] + 1) : 60; };
@@ -104,28 +111,42 @@ export function solveLoom(cues){
   const bobbin = (v, t, out) => { const q = voices[v], x = tau(t), left = x > tr ? 1 - smooth((x - tr) / (te - tr)) : 1;
     const f = Math.min(1, drawn(q, Math.min(x, tc)) / (drawn(q, tc) || 1)) * left, r = Math.sqrt(R2 - dR * f); out[0] = r; out[1] = 2 * q.total * .6 / dR * (BOB.R - r); return out; };
 
+  const bars = Array.isArray(W.form?.bars) && W.form.bars.length && W.form.bars.every(Number.isFinite) ? W.form.bars.map(at) : Array.from({ length: Math.ceil(loopBeats / 4) }, (_, i) => at(i * 4));
+  const count = Array.isArray(W.form?.beats) && W.form.beats.length > 1 && W.form.beats.every((b, i, l) => Number.isFinite(b) && (!i || b > l[i - 1])) ? Float64Array.from(W.form.beats, at) : null;
+  const beatsAt = t => { const x = tau(t); if (!count || x <= count[0]) return (x - rollT) / beat; const i = upto(count, x); return i >= count.length - 1 ? i + (x - count[i]) / beat : i + (x - count[i]) / (count[i + 1] - count[i]); };
+  const tooth = t => { const b = beatsAt(t), k = Math.floor(b); return k + ease5((b - k) / .36); };
   const live = t => { const x = tau(t); return smooth((x - at(-1)) / beat) * (1 - smooth((x - tc - .15) / .5)); };
-  const shed = t => { const b = (tau(t) - rollT) / beat, k = Math.round(b); return ((((k % 2) + 2) % 2) ? -1 : 1) * (smooth((b - k + .24) / .48) * 2 - 1) * live(t); };
-  const kicks = Float64Array.from((cues?.drums?.kick || []).map(h => at(Array.isArray(h) ? h[0] : h)).filter(Number.isFinite).sort((a, b) => a - b));
+  const shed = t => { const b = beatsAt(t), k = Math.round(b); return ((((k % 2) + 2) % 2) ? -1 : 1) * (smooth((b - k + .24) / .48) * 2 - 1) * live(t); };
+  /* the batten: every kick, as hard as it is played; and a soft fall of its own on a bar line that has none near it */
+  const kicked = (cues?.drums?.kick || []).map(h => Array.isArray(h) ? [at(h[0]), Number.isFinite(h[1]) ? h[1] : 1] : [at(h), 1]).filter(h => Number.isFinite(h[0]));
+  const falls = [...kicked, ...bars.filter(t => t < tc - .1 && !kicked.some(k => Math.abs(k[0] - t) < beat * .8)).map(t => [t, .3])].sort((a, b) => a[0] - b[0]), kicks = Float64Array.from(falls, k => k[0]);
   const batten = t => { const x = tau(t), i = upto(kicks, x), a = kicks[i], b = kicks[i + 1];
     return Math.max(a === undefined ? 0 : 1 - smooth((x - a) / .42), b === undefined ? 0 : ease5(1 - (b - x) / .3) ** 2); };
+  const blows = (t, out) => { const x = tau(t), i = upto(kicks, x); for (let k = 0; k < 4; k++){ const f = falls[i - k]; out[k * 2] = f ? x - f[0] : 99; out[k * 2 + 1] = f ? .35 + .65 * f[1] : 0; } return out; };
+  const chordAt = (Array.isArray(W.form?.strokes) && W.form.strokes.length && W.form.strokes.every(Number.isFinite) ? W.form.strokes.map(at) : [tc]).slice(0, 4);
+  const strokes = (t, out) => { const x = tau(t); for (let k = 0; k < 4; k++) out[k] = chordAt[k] !== undefined && x >= chordAt[k] ? x - chordAt[k] : -1; return out; };
+  const ring = t => { const u = tau(t) - tc; return u <= 0 ? 0 : -.55 * Math.exp(-3.4 * u) * Math.sin(15 * u); };
 
-  const entries = (Array.isArray(W.form?.entries) ? W.form.entries : []).filter(e => e && e.until > e.beat).map(e => ({ t: at(e.beat), end: at(e.until), v: voices.findIndex(q => q.key === e.voice), false: !!e.false })).sort((a, b) => a.t - b.t);
-  const relight = (t, out) => { const x = tau(t); out[0] = out[1] = 0; out[2] = -1;
-    for (let i = entries.length - 1; i > 0; i--){ const e = entries[i]; if (x >= e.t){ out[0] = x - e.t; out[1] = i ? 1 - smooth((x - e.end) / 1.6) : 0; out[2] = e.t; break; } } return out; };
+  const entries = (Array.isArray(W.form?.entries) ? W.form.entries : []).filter(e => e && e.until > e.beat).map(e => ({ t: at(e.beat), end: at(e.until), v: voices.findIndex(q => q.key === e.voice), n: e.n, false: !!e.false })).sort((a, b) => a.t - b.t);
+  /* what wakes the old ones: an entry, whole (one that changes hands is one entry; a false start wakes nobody) */
+  const calls = []; for (const e of entries){ if (e.false) continue; const l = calls.at(-1); if (l && e.n !== undefined && l.n === e.n) l.end = e.end; else calls.push({ t: e.t, end: e.end, n: e.n }); }
+  /** every subject at once, on the last chord, and gone when the cloth is */
+  const blaze = t => { const u = tau(t) - tc; return u <= 0 ? 0 : 1.6 * Math.min(1, u / .08) * Math.exp(-u / 2.8) * seam(tau(t)); };
+  /* two waves at most: the running entry's, and the one before it going out (a close entry never switches the old ones off) */
+  const relight = (t, out) => { const x = tau(t); out[0] = out[1] = out[3] = out[4] = 0; out[2] = out[5] = -1; let i = calls.length - 1; while (i > 0 && x < calls[i].t) i--;
+    for (let w = 0; w < 2 && i - w > 0; w++){ const e = calls[i - w], n = w ? calls[i] : null; out[w * 3] = x - e.t; out[w * 3 + 1] = (1 - smooth((x - e.end) / 1.6)) * (n ? 1 - smooth((x - n.t) / 1.1) : 1); out[w * 3 + 2] = e.t; } return out; };
 
   /* the marble's gold thread: whose shuttle it is wound on (the voice that has the subject), eased over at a hand-over */
   const owner = (t, out) => { const x = tau(t); let i = entries.length - 1; while (i >= 0 && entries[i].t - .5 > x) i--; const e = entries[i], o = entries[i - 1];
     if (!e || e.v < 0){ out[0] = out[1] = 0; out[2] = 1; out[3] = 0; return out; }
     out[0] = o && o.v >= 0 && e.t - o.end < 1 ? o.v : e.v; out[1] = e.v; out[2] = smooth((x - e.t + .5) / .5); out[3] = (out[0] === out[1] ? out[2] : 1) * (1 - smooth((x - e.end) / .9)); return out; };
 
-  const bars = Array.isArray(W.form?.bars) && W.form.bars.every(Number.isFinite) ? W.form.bars.map(at) : Array.from({ length: Math.ceil(loopBeats / 4) }, (_, i) => at(i * 4));
   const env = (k, d) => { const l = Array.isArray(W.light?.[k]) ? W.light[k].filter(p => Array.isArray(p) && p.every(Number.isFinite)) : []; return l.length ? envelope(l.map(([b, v]) => [at(b), v])) : () => d; };
-  const eS = env('sun', 1), eC = env('cloud', .3), eD = env('dusk', 0);
+  const eS = env('sun', 1), eC = env('cloud', .3), eD = env('dusk', 0), eW = env('warm', 0), eR = env('rays', 1), eQ = env('calm', 0), eT = env('stain', 1);
   const light = (t, out) => { const x = Math.max(0, tau(t)), wake = smooth(x / 2.4), again = t >= P ? wake : 1;      // (a second lap dawns out of the first one's dusk; the first starts in daylight)
-    out[0] = eS(x) * (again * .92 + .08); out[1] = eC(x); out[2] = Math.max(eD(x), 1 - again); out[3] = (48 - 9 * clamp(x / tc)) * Math.PI / 180; return out; };
+    out[0] = eS(x) * (again * .92 + .08); out[1] = eC(x); out[2] = Math.max(eD(x), 1 - again); out[3] = (48 - 9 * clamp(x / tc)) * Math.PI / 180; out[4] = clamp(eW(x), -1, 1); out[5] = Math.max(0, eR(x)); out[6] = clamp(eQ(x)); out[7] = Math.max(0, eT(x)); return out; };
 
-  return { P, beat, rollT, V, L, t0, tc, tr, te, voices, gold, lo, hi, step, mid, x, bars, entries, kicks, tau, now, cut, head, warpNow, shuttle, sound, taut, entered, drawn: (v, t) => drawn(voices[v], tau(t)), bobbin, shed, batten, relight, owner, light };
+  return { P, beat, rollT, V, L, t0, tc, tr, te, voices, gold, lo, hi, step, mid, x, bars, entries, calls, kicks, tau, now, cut, head, warpNow, shuttle, sound, taut, entered, drawn: (v, t) => drawn(voices[v], tau(t)), bobbin, beatsAt, tooth, shed, batten, blows, strokes, ring, blaze, relight, owner, light };
 }
 
 /** The score as pictures. Columns run across the cloth (−HALF … HALF), rows along the loop (0 … P).
@@ -143,6 +164,7 @@ export function rasterScore(L, W, H, out = {}){
       const o = v.notes[i - 1]; if (o && n.t - o.e < .5 && Math.abs(n.x - o.x) > half) box(a, ch, Math.min(n.x, o.x), Math.max(n.x, o.x), n.t - .036, n.t + .036, 215); });
     for (const n of v.notes){ const e = Math.max(n.t + .04, Math.min(n.e, L.P - .05) - .022);
     box(a, ch, n.x - half, n.x + half, n.t, e, 255); if (n.sub) box(b, 0, n.x - half - rim, n.x + half + rim, n.t - .045, e + .035, 255); box(b, 3, n.x - half, n.x + half, n.t, Math.min(e, n.t + .07), 255); } });
-  for (const n of L.gold.notes) for (const s of [-1, 1]) for (let j = Math.ceil(cy(n.t)); j < cy(n.e - .06); j++){ const u = (j - cy(n.t)) / (cy(n.e - .06) - cy(n.t)), w = .2 + .7 * Math.sin(Math.PI * u) ** .7; box(b, 1, s * CLOTH.SELV - w, s * CLOTH.SELV + w, j / H * L.P, (j + 1) / H * L.P, 255); }
+  for (const n of L.gold.notes) box(b, 1, -CLOTH.HALF, CLOTH.HALF, n.t, n.t + .17, 200);                    // (each of its notes is one gold pick right across the cloth; and it runs on in both edges)
+  for (const n of L.gold.notes) for (const s of [-1, 1]) for (let j = Math.ceil(cy(n.t)); j < cy(n.e - .06); j++){ const u = (j - cy(n.t)) / (cy(n.e - .06) - cy(n.t)), w = .35 + 1. * Math.sin(Math.PI * u) ** .7; box(b, 1, s * CLOTH.SELV - w, s * CLOTH.SELV + w, j / H * L.P, (j + 1) / H * L.P, 255); }
   return { a, b, W, H };
 }

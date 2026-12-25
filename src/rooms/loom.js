@@ -61,7 +61,8 @@ export default {
       place(anchors){
         const U = nave.floor, solid = { belt: .5, drums: .34, bells: .42, organ: .8 }; let n = 0;
         for (const a of anchors){ if (n >= nave.MAX_BOX || !Array.isArray(a.box)) continue; const b = a.box, c = Math.abs(Math.cos(a.yaw || 0)), s = Math.abs(Math.sin(a.yaw || 0)), hw = Math.min((b[1] - b[0]) / 2, (a.w * c + a.d * s) / 2 * .92), hd = Math.min((b[5] - b[4]) / 2, (a.w * s + a.d * c) / 2 * .85), cx = (b[0] + b[1]) / 2, cz = (b[4] + b[5]) / 2;
-          U.uBox0.value[n].set(cx - hw, FLOOR_Y + .01, cz - hd, solid[a.key] ?? .62); U.uBox1.value[n].set(cx + hw, b[3], cz + hd, a.kind === 'hung' ? 0 : 1); n++; }
+          U.uBox0.value[n].set(cx - hw, FLOOR_Y + .01, cz - hd, solid[a.key] ?? .62); U.uBox1.value[n].set(cx + hw, b[3], cz + hd, a.kind === 'hung' ? 0 : 1);
+          U.uRug.value[n].set(a.x, a.z, Math.cos(a.yaw || 0), Math.sin(a.yaw || 0)); U.uRugD.value[n].set(VOICE[a.key] && a.kind !== 'hung' ? a.w / 2 + 1.7 : 0, a.d / 2 + 1.5, 0, 0); n++; }
         U.uNB.value = n;
         ends = anchors.filter(a => a.kind !== 'belt' && a.kind !== 'kit').slice(0, cloth.MAX - NB - 1).map(a => ({ key: a.key, i: anchors.indexOf(a), at: new THREE.Vector3(a.x - Math.sin(a.yaw || 0) * a.d * .3, (Array.isArray(a.box) ? a.box[3] : a.y + 4) + .1, a.z - Math.cos(a.yaw || 0) * a.d * .3), pulse: makePulse(a.cue, { P: a.P, start: a.start, decay: .5 }) }));
         const belt = anchors.find(a => a.key === 'belt'); T.uA.value[NB].set(belt?.x ?? 0, belt?.box?.[3] ?? 16, belt?.z ?? 0);
@@ -69,20 +70,21 @@ export default {
       },
       update(dt, songTime, camera, energy, cues){
         score(cues); const t = songTime; light.update(L, t); const sun = light.u.uSunC.value, dusk = light.u.uDusk.value;
-        frame.update(L, t, dye); spine.update((L.tau(t) - L.rollT) / L.beat);
+        frame.update(L, t, dye); spine.update(L.beatsAt(t));
         // the shuttles, the warp they pluck, and the thread each draws from its bobbin
         for (let v = 0; v < 4; v++){ const has = v < L.voices.length, S = cloth.shuttles[3 - v]; S.g.visible = has; const s = has ? L.sound(v, t) : 0, e = has ? L.entered(v, t) : 0; nave.dye.value.setComponent(v, e); if (!has){ SA.setComponent(v, 0); SX.setComponent(v, 0); T.uK.value[v].z = 0; continue; }
           const x = sx[v] = L.shuttle(v, t), R = RAILS[3 - v], d = dye[v]; S.g.position.set(x, R[0], R[1]); const h = .12 + .5 * e + 1.5 * s; S.cm.emissive.setRGB(d.x * h, d.y * h, d.z * h); SX.setComponent(v, x); SA.setComponent(v, s * (Math.abs(x) < 31 ? 1 : 0));
           const B = frame.bobbins[v], K = T.uK.value[v], ta = L.taut(v, t); T.uA.value[v].copy(B.top); T.uB.value[v].set(x, R[0] + .3, R[1]); T.uC.value[v].copy(d); K.set(.10 * s, 7 - 6 * ta, .085, .1 + .3 * e + .8 * s); }
         // the marble's gold thread: from the belt to whoever has the subject
         L.owner(t, own); { const K = T.uK.value[NB], on = own[3], a = sx[own[0]] ?? 0, b = sx[own[1]] ?? 0, ra = RAILS[3 - own[0]], rb = RAILS[3 - own[1]], u = own[2]; T.uB.value[NB].set(a + (b - a) * u, ra[0] + (rb[0] - ra[0]) * u + .4, ra[1] + (rb[1] - ra[1]) * u); T.uC.value[NB].copy(gold).multiplyScalar(1.5); K.set(.05 * on, 2.5 - 2 * on, on > .01 ? .10 * on : 0, .3 + .6 * on); }
-        for (let i = 0; i < ends.length; i++){ const v = voiceOfKey[ends[i].key]; if (v === undefined) continue; const K = T.uK.value[slot(i)], p = ends[i].pulse.at(t), near = ends[i].pulse.next(t); if (v === 4){ T.uB.value[slot(i)].set((i % 2 ? 1 : -1) * CLOTH.SELV, PATH.YF, PATH.ZW + .6); K.set(.12 * p, 3.5 - 3 * Math.max(p, near), .05 * Math.min(1, p * 4 + near), .9 * p); continue; }
-          const R = RAILS[3 - v]; T.uB.value[slot(i)].set(sx[v], R[0] + .3, R[1]); K.set(.16 * p, 3.2 - 2.8 * Math.max(p, near), .055, -.22 + 1.15 * p); }
+        for (let i = 0; i < ends.length; i++){ const v = voiceOfKey[ends[i].key]; if (v === undefined) continue; const K = T.uK.value[slot(i)], p = ends[i].pulse.at(t), near = ends[i].pulse.next(t), w = .055 + .075 * Math.min(1, p * 1.5 + .4 * near); if (v === 4){ T.uB.value[slot(i)].set((i % 2 ? 1 : -1) * CLOTH.SELV, PATH.YF, PATH.ZW + .6); K.set(.12 * p, 3.5 - 3 * Math.max(p, near), .14 * Math.min(1, p * 4 + near), .3 + 1.2 * p); continue; }
+          const R = RAILS[3 - v]; T.uB.value[slot(i)].set(sx[v], R[0] + .3, R[1]); K.set(.16 * p, 3.2 - 2.8 * Math.max(p, near), w, -.16 + 1.35 * p); }
         // the machines' colour on the stone round them
-        for (let i = 0; i < nave.floor.uTint.value.length; i++) nave.floor.uTint.value[i].set(0, 0, 0); for (const e of ends){ const v = voiceOfKey[e.key]; if (v === undefined || e.i >= nave.MAX_BOX) continue; nave.floor.uTint.value[e.i].copy(v === 4 ? gold : dye[v]).multiplyScalar(.05 + .42 * e.pulse.at(t)); }
+        for (let i = 0; i < nave.floor.uTint.value.length; i++) nave.floor.uTint.value[i].set(0, 0, 0); for (const e of ends){ const v = voiceOfKey[e.key]; if (v === undefined || e.i >= nave.MAX_BOX) continue; const p = e.pulse.at(t), on = v === 4 ? Math.min(1, p * 3) : L.entered(v, t); nave.floor.uRugC.value[e.i].copy(v === 4 ? gold : dye[v]).multiplyScalar(.45 + .55 * on); nave.floor.uTint.value[e.i].copy(v === 4 ? gold : dye[v]).multiplyScalar(.10 + .14 * on + 1.0 * p); }
         // the rod
-        const h = L.head(t); rod.visible = h < S_MAX + 1; pathAt(Math.min(h, S_MAX), q); rod.position.set(0, q[1], q[0]); rod.rotation.x = q[2];
-        fogCol.setRGB((.16 + .22 * sun.x) * (1 - dusk * .6), (.14 + .15 * sun.y) * (1 - dusk * .6), (.15 + .08 * sun.z) * (1 - dusk * .4)); if (scene.fog){ scene.fog.color.copy(fogCol); scene.fog.density = .0013; }
+        const h = L.head(t); rod.visible = h < S_MAX + 1; pathAt(Math.min(h, S_MAX), q); rod.position.set(0, q[1] + L.ring(t), q[0]); rod.rotation.x = q[2] + .12 * L.ring(t);          // (it locks home with a shudder)
+        const cw = Math.max(0, -light.u.uWarm.value), gw = Math.max(0, light.u.uWarm.value); fogCol.setRGB((.16 + .22 * sun.x) * (1 - dusk * .6), (.14 + .15 * sun.y) * (1 - dusk * .6), (.15 + .08 * sun.z) * (1 - dusk * .4));
+        { const l = .3 * fogCol.r + .5 * fogCol.g + .2 * fogCol.b, w = cw * .9; fogCol.setRGB((fogCol.r + (l * .5 - fogCol.r) * w) * (1 + .2 * gw), fogCol.g + (l * .76 - fogCol.g) * w, (fogCol.b + (l * 1.25 - fogCol.b) * w) * (1 - .4 * gw)); } if (scene.fog){ scene.fog.color.copy(fogCol); scene.fog.density = .0013; }
       },
       resize, dispose(){ style.dispose(); light.dispose(); } };
   },

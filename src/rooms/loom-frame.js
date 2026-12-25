@@ -52,26 +52,27 @@ export function makeFrame(light, { envMap } = {}){
   /* THE CREEL: a wall of thread behind the loom, as high as the fell. We see its shaded side, so the warp reads against it */
   const cr = [], cones = [], tint = [], C = new THREE.Color(), CZ = Z - 24; let sd = 9; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i <= 12; i++) cr.push([rbox(.8, 29.6, 3.4, .1), trs(-39 + i * 6.5, F + 14.8, CZ)]); for (let j = 0; j <= 9; j++) cr.push([rbox(79, .4, 3.8, .08), trs(0, F + .3 + j * 3.24, CZ)]); cr.push([rbox(80.5, .9, 4.6, .16), trs(0, F + 30, CZ)], [rbox(79, 29.4, .3, .05), trs(0, F + 14.8, CZ - 1.7)]);
-  for (let i = 0; i < 48; i++) for (let j = 0; j < 9; j++){ if (rnd() < .05) continue; cones.push(trs(-38.2 + i * 1.625, F + .5 + j * 3.24, CZ + .75, 0, rnd() * 6, 0, 1, .82 + .3 * rnd(), 1)); C.setHSL(.085 + .02 * rnd(), .34 + .1 * rnd(), .07 + .08 * rnd()); tint.push(C.clone()); }
-  const dim = sunlit(std({ color: 0x2e1d12, roughness: .8 }), light, { detail: 'wood' }), coneG = new THREE.LatheGeometry([[0, 0], [.62, 0], [.66, .12], [.58, .5], [.36, 2.05], [.30, 2.2], [.12, 2.24], [.12, 2.5], [0, 2.5]].map(([r, y]) => new THREE.Vector2(r, y)), 16), coneM = sunlit(std({ color: 0xffffff, roughness: .95, envMapIntensity: .1 }), light, { detail: 'thread', back: .12 });
+  for (let i = 0; i < 48; i++) for (let j = 0; j < 9; j++){ if (rnd() < .05) continue; cones.push(trs(-38.2 + i * 1.625, F + .5 + j * 3.24, CZ + .75, 0, rnd() * 6, 0, 1, .82 + .3 * rnd(), 1)); C.setHSL(.085 + .02 * rnd(), .34 + .1 * rnd(), .048 + .055 * rnd()); tint.push(C.clone()); }
+  const dim = sunlit(std({ color: 0x20140d, roughness: .8 }), light, { detail: 'wood' }), coneG = new THREE.LatheGeometry([[.62, 0], [.66, .12], [.36, 2.05], [.30, 2.2], [.12, 2.24], [.12, 2.5]].map(([r, y]) => new THREE.Vector2(r, y)), 9), coneM = sunlit(std({ color: 0xffffff, roughness: .95, envMapIntensity: .1 }), light, { detail: 'thread', back: .12 });
   add(merge(cr), dim, 'creel', []); { const m = new THREE.InstancedMesh(coneG, coneM, cones.length); cones.forEach((q, i) => { m.setMatrixAt(i, q); m.setColorAt(i, tint[i]); }); m.computeBoundingSphere(); m.name = 'cones'; m.userData.boxes = []; group.add(m); }
 
   // four heddle frames, one a voice: a pair of ash bars, brass eyes, a painted stripe that lights as it sings
   const bars = [], eyes = []; for (const y of [-3.6, 3.6]) bars.push([rbox(2 * X - 6, .62, .5, .12), trs(0, y, 0)]); for (const i of [-33.6, -11, 11, 33.6]) bars.push([rbox(.26, 7, .3, .06), trs(i, 0, 0)]);
-  for (let i = 0; i < 62; i++) eyes.push([new THREE.TorusGeometry(.17, .045, 6, 14), trs(-30.5 + i, 0, .05)], [new THREE.CylinderGeometry(.018, .018, 7, 4), trs(-30.5 + i, 0, 0)]);
+  for (let i = 0; i < 62; i++) eyes.push([new THREE.TorusGeometry(.17, .045, 4, 9), trs(-30.5 + i, 0, .05)], [new THREE.CylinderGeometry(.018, .018, 7, 4), trs(-30.5 + i, 0, 0)]);
   const bg = merge(bars), eg = merge(eyes), sg = rbox(2 * X - 6.4, .2, .08, .03).translate(0, 3.6, .27), cord = merge([-1, 1].map(s => [new THREE.CylinderGeometry(.07, .07, 34, 8), trs(s * 24, 20.6, 0)]));
   const heddles = [0, 1, 2, 3].map(i => { const g = new THREE.Group(), stripe = new THREE.MeshBasicMaterial({ color: 0xffffff }); for (const [ge, ma] of [[bg, oakH], [eg, brass], [sg, stripe], [cord, iron]]){ const m = new THREE.Mesh(ge, ma); m.userData.boxes = []; g.add(m); } g.position.set(0, 11.5, Z + 2.4 - i * 1.15); group.add(g); return { g, stripe }; });
 
   // the batten: a heavy oak sley with a brass reed, swung on long swords from the floor
   const sley = [[rbox(2 * X - 8, 1.5, 1.2, .2), trs(0, 0, 0)], [rbox(2 * X - 8, .55, .9, .14), trs(0, 4.3, 0)]], swords = [-1, 1].map(s => beam([s * 31.4, -24, 0], [s * 31.4, 4.4, 0], .8, .6, .1)), reed = Array.from({ length: 124 }, (_, i) => [new THREE.BoxGeometry(.06, 3.6, .3), trs(-30.75 + i * .5, 2.4, 0)]);
-  const batten = new THREE.Group(); for (const [ge, ma] of [[merge(sley), oakH], [merge(swords), oak], [merge(reed), brass]]){ const m = new THREE.Mesh(ge, ma); m.userData.boxes = []; batten.add(m); } group.add(batten);
+  const edgeM = new THREE.MeshBasicMaterial({ color: 0xffffff }), lip = [rbox(2 * X - 8.4, .16, .3, .04).translate(0, 4.66, .3), rbox(2 * X - 8.4, .12, .1, .04).translate(0, .3, .64)];
+  const batten = new THREE.Group(); { const m = new THREE.Mesh(merge(lip.map(g => [g, null])), edgeM); m.userData.boxes = []; batten.add(m); } for (const [ge, ma] of [[merge(sley), oakH], [merge(swords), oak], [merge(reed), brass]]){ const m = new THREE.Mesh(ge, ma); m.userData.boxes = []; batten.add(m); } group.add(batten);
 
   /* the bobbins */
   const AT = [[-50, -25, 1.05], [-50.5, 1, 1.2], [50.5, 1, -1.2], [50, -25, -1.05]];                         // by rank, low to high: two a side, outside the stage
   const H = 8.6, spoked = d => { const s = new THREE.Shape(); s.absarc(0, 0, 7.1, 0, TAU, false); for (let i = 0; i < 8; i++){ const a0 = i / 8 * TAU + .10, a1 = (i + 1) / 8 * TAU - .10, p = new THREE.Path(); p.absarc(0, 0, 5.9, a0, a1, false); p.absarc(0, 0, 1.9, a1 - .22, a0 + .22, true); p.closePath(); s.holes.push(p); } return new THREE.ExtrudeGeometry(s, { depth: d - .3, bevelEnabled: true, bevelSize: .15, bevelThickness: .15, bevelSegments: 2, curveSegments: 14 }).rotateX(-Math.PI / 2).translate(0, .15, 0); };
   const ends = merge([[spoked(1), trs(0, H / 2, 0)], [spoked(1), trs(0, -H / 2 - 1, 0)], [new THREE.CylinderGeometry(1.6, 1.6, H, 32), null]]), trim = [], stand = [], shoes = [];
   for (const y of [H / 2 + 1.02, -H / 2 - 1.02]){ trim.push([new THREE.TorusGeometry(6.2, .13, 8, 72).rotateX(Math.PI / 2), trs(0, y, 0)], [new THREE.TorusGeometry(2.2, .16, 8, 40).rotateX(Math.PI / 2), trs(0, y, 0)]); }
-  trim.push([new THREE.CylinderGeometry(.6, .6, H + 5.4, 24), null]);
+  trim.push([new THREE.CylinderGeometry(.6, .6, H + 6.1, 24), null], [new THREE.SphereGeometry(.6, 24, 8, 0, TAU, 0, Math.PI / 2).scale(1, .45, 1), trs(0, (H / 2 + 3.05), 0)], [new THREE.SphereGeometry(.6, 24, 8, 0, TAU, 0, Math.PI / 2).scale(1, .45, 1).rotateX(Math.PI), trs(0, -(H / 2 + 3.05), 0)]);
   const cy = F + 9.2; for (const s of [-1, 1]){ const v = s * (H / 2 + 2.1); stand.push(beam([-5.4, F, v], [-.3, cy + .4, v], 1.05, .9, .14), beam([5.4, F, v], [.3, cy + .4, v], 1.05, .9, .14), beam([-3.6, F + 3.6, v], [3.6, F + 3.6, v], .8, .7, .1)); shoes.push([rbox(2.4, 1.5, 1.2, .2), trs(0, cy, v)], [rbox(2, .5, 1.6, .1), trs(-5.4, F + .2, v)], [rbox(2, .5, 1.6, .1), trs(5.4, F + .2, v)]); }
   for (const u of [-5.2, 5.2]) stand.push(beam([u, F + .7, -H / 2 - 2.1], [u, F + .7, H / 2 + 2.1], .9, .8, .1));
   const standG = merge(stand), shoeG = merge(shoes), trimG = merge(trim), body = new THREE.CylinderGeometry(1, 1, H, 72, 6); { const p = body.attributes.position; for (let i = 0; i < p.count; i++){ const k = 1 - .05 * (p.getY(i) / (H / 2)) ** 4; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } }
@@ -79,12 +80,12 @@ export function makeFrame(light, { envMap } = {}){
     const t = new THREE.Mesh(body, thread); for (const [ge, ma] of [[ends, oak], [trimG, brass]]) spin.add(new THREE.Mesh(ge, ma)); spin.add(t); const ax = new THREE.Group(); ax.rotation.x = Math.PI / 2; ax.position.y = cy; ax.add(spin); g.add(ax, new THREE.Mesh(standG, oak), new THREE.Mesh(shoeG, iron)); g.position.set(x, 0, z); g.rotation.y = yaw; group.add(g);
     g.traverse(o => { if (o.isMesh) o.userData.boxes = [[x - 8.5, x + 8.5, F, F + 17, z - 8.5, z + 8.5]]; }); return { g, spin, t, thread, top: new THREE.Vector3(x, cy + BOB.R, z), at: [x, cy, z] }; });
 
-  const bb = [0, 0];
+  const bb = [0, 0], blow = new Array(8).fill(0);
   return { group, bobbins, heddles, wheels, batten, beamG, BY: cy,
     /** everything the loom does at t. bobbin, heddle frame and shuttle v are voice v's · dye[v]: its colour */
     update(L, t, dye){
-      const b = L.batten(t); batten.position.set(0, 20.6 + 1.1 * b, Z + 6.6 - 5.4 * b); batten.rotation.x = .20 * (1 - b);
-      const beats = (L.tau(t) - L.rollT) / L.beat; for (let i = 0; i < 2; i++) wheels[i].rotation.z = (i ? 1 : -1) * beats / 48 * TAU;
+      const b = L.batten(t); batten.position.set(0, 20.6 + 1.1 * b, Z + 6.6 - 5.4 * b); batten.rotation.x = .20 * (1 - b); L.blows(t, blow); { const e = .05 + .85 * blow[1] * Math.exp(-blow[0] * 5) + .12 * b; edgeM.color.setRGB(e, e * .74, e * .34); }                    // (its lip catches the light as it falls: seen from the far end of the nave)
+      const beats = L.tooth(t); for (let i = 0; i < 2; i++) wheels[i].rotation.z = (i ? 1 : -1) * beats / 48 * TAU;
       beamG.rotation.x = -(L.warpNow(t) * V) / 2.5 % TAU;
       const sh = L.shed(t); for (let r = 0; r < 4; r++){ const v = r, q = heddles[r], has = v < L.voices.length; q.g.position.y = 11.5 + (r % 2 ? -1 : 1) * sh * 1.25 * (has ? .12 + .88 * L.entered(v, t) : 0);
         const e = has ? .10 + .5 * L.entered(v, t) + 1.0 * L.sound(v, t) : .05, c = has ? dye[v] : null; q.stripe.color.setRGB(c ? c.x * e : .1, c ? c.y * e : .1, c ? c.z * e : .1);
