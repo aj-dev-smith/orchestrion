@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CLOTH, V } from './loom-score.js';
-import { COMMON, PATH, S_MAX, S_ROOF, pathAt } from './loom-light.js';
+import { COMMON, COMMON_V, PATH, S_MAX, S_ROOF, pathAt } from './loom-light.js';
 /* ============================================================
    WHAT IS WOVEN: the cloth (the score, sung), the warp (the score, coming), the four shuttles that turn one
    into the other, and the threads that run from the machines and the bobbins to those shuttles.
    Everything is placed by loom-score.js; nothing here keeps a state.
    ============================================================ */
-export const BAY = 25.28;                                 // a bay of the nave: the ribs stand on this grid, the cloth sags between them (ten bays: the tenth rib is where the rod is on the last chord)
+export const BAY = 25.3145;                                 // a bay of the nave: the ribs stand on this grid, the cloth sags between them (ten bays: the tenth rib is where the rod is on the last chord)
 export const RAILS = [[25.0, -36.5], [24.15, -35.7], [23.3, -34.9], [22.45, -34.1]];   // the four shuttles' own rails [y, z], stepped down to the front
 /** how far the cloth hangs under its path at (x, s) */
 export const sag = (x, s) => { const k = Math.min(1, Math.max(0, (s - 12) / 40)), z = s < S_ROOF ? 0 : PATH.ZC + s - S_ROOF; return k * (1.5 * (1 - (x / CLOTH.HALF) ** 2) + (s < S_ROOF ? .9 * k : .9 + 1.1 * Math.sin(Math.PI * (z - PATH.ZC) / BAY) ** 2)); };
@@ -26,9 +26,9 @@ export function makeCloth(light, { envMap } = {}){
 
   /* ---- the cloth ---- */
   const cloth = new THREE.Mesh(clothGeometry(), new THREE.ShaderMaterial({ uniforms: uni({}), side: THREE.DoubleSide, transparent: true, depthWrite: true, fog: true, forceSinglePass: true,
-    vertexShader: `attribute vec2 aS; attribute float aG; varying vec2 vS; varying vec3 vP, vN; uniform float uTime; uniform vec4 uClock;
+    vertexShader: `attribute vec2 aS; attribute float aG; varying vec2 vS; varying vec3 vP, vN; ${COMMON_V}
       #include <fog_pars_vertex>
-      void main(){ vS = aS; vN = normal; vec3 p = position; float free = smoothstep(0., 12., uClock.y - aS.y), loose = smoothstep(4., 40., aS.y) * free; p += normal * aG * (1. - free) + normal * loose * (.32 * sin(aS.y * .16 - uTime * 1.1 + aS.x * .09) + .20 * sin(aS.y * .37 - uTime * 1.7 - aS.x * .21)); vP = p; vec4 mvPosition = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mvPosition;
+      void main(){ vS = aS; vN = normal; vec3 p = position; float free = smoothstep(0., 12., uClock.y - aS.y), loose = smoothstep(4., 40., aS.y) * free; float blow = blowAt(aS.y), taut = uStroke.x < 0. ? 0. : exp(-uStroke.x * .8) * smoothstep(0., .09, uStroke.x); p += normal * aG * max(1. - free, .62 * taut) + normal * free * (.85 * blow - 1.1 * strokeAt(aS.y)) + normal * loose * (1. - .7 * taut) * (.32 * sin(aS.y * .16 - uTime * 1.1 + aS.x * .09) + .20 * sin(aS.y * .37 - uTime * 1.7 - aS.x * .21)); vP = p; vec4 mvPosition = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
     fragmentShader: `varying vec2 vS; varying vec3 vP, vN; ${FOG}
@@ -44,12 +44,15 @@ export function makeCloth(light, { envMap } = {}){
         float slub = .90 + .16 * lh(vec2(ci.y, 3.)) * near + .10 * ln(vec2(x * .5, m * .35));
         // light: from under it, the sun comes through; from over it, it lies on it
         float phase = mix(.62 * max(dot(vN, uSun), 0.) + .30, .50 + .42 * pow(sd, 5.) + 1.5 * pow(sd, 60.), inside); vec3 lit = uSunC * phase + vec3(.10, .115, .15) * (1. - .55 * uDusk);
-        vec3 linen = vec3(.21, .165, .15) * mix(1.5, 1., inside), c = linen * lit * .42;
+        vec3 linen = hourly(vec3(.21, .165, .15)) * mix(1.5, 1., inside), c = linen * lit * .42;
         c = mix(c, d.rgb * (lit + uSunC * .30 * inside) * mix(.8, 1.45, inside) * mix(.55, 1.45, k.r) * relief, dyed);
-        c = mix(c, uGold * lit * .95, clamp(rim * mix(.55, 1.2, near) + k.g * 1.6, 0., 1.)); c = mix(c, c * .55 + uGold * lit * .22, k.b * .5 * (1. - dyed));
-        float rl = relit(t); c += k.r * rl * (uGold * .62 + d.rgb * dyed * .75) * (.65 + .35 * (1. - uDusk));
-        float hot = exp(-s / 1.3) ; c += dyed * hot * (d.rgb * 1.5 + .12); c *= slub;
-        float selv = smoothstep(30.1, 30.3, abs(x)); c = mix(c, c * .8 + vec3(.30, .22, .11) * lit * .5, selv * (1. - step(.3, k.g)));
+        // while a subject runs, the old cloth stands back and the old subjects answer
+        float rt = relit(t), rl = k.r * rt, old = smoothstep(4., 16., s); c *= mix(1., .32, uDim * old * (1. - min(1., rl * 2.))); float selv = smoothstep(29.1, 29.4, abs(x)), gd = k.g * mix(1. - dyed * .85, 1., selv);
+        c = mix(c, uGold * lit * .95, clamp(rim * mix(.55, 1.2, near), 0., 1.) * mix(1., .55, uDim * old * (1. - min(1., rl * 2.)))); c = mix(c, uGold * vec3(1., .74, .34) * (lit * .7 + .2), clamp(gd * 1.7, 0., 1.)); c = mix(c, c * .55 + uGold * lit * .22, k.b * .5 * (1. - dyed));
+        float halo = rt > .01 ? smoothstep(.02, .5, textureLod(uSB, uv, 5.2).r) * rt : 0.; c += (rl * (uGold * .9 * (1. - .75 * dyed) + d.rgb * dyed * 2.6) + uGold * vec3(1., .72, .40) * halo * .55) * (.65 + .35 * (1. - uDusk)); float bl = blowAt(s), sk = strokeAt(s); c *= 1. + 1.3 * bl; c += (uGold * .09 + d.rgb * dyed * .45) * bl + (uGold * .16 + d.rgb * dyed * 1.3) * sk;
+        c += d.rgb * dyed * max(-uWarm, 0.) * .34;                                               // (in the grey, the thread keeps a light of its own)
+        float hot = exp(-s / 1.5) + .28 * exp(-s / 7.); c += dyed * hot * (d.rgb * 1.35 + .07); c *= slub;
+        c = mix(c, c * .8 + vec3(.30, .22, .11) * lit * .5, selv * (1. - step(.3, k.g)));
         float a = mix(.86, .985, max(max(dyed, clamp(rim * 1.6, 0., 1.)), max(selv * .9, k.g))); a *= 1. - hole * (1. - max(dyed, selv) * .92);
         gl_FragColor = vec4(c, a);
         #include <fog_fragment>
@@ -75,8 +78,8 @@ export function makeCloth(light, { envMap } = {}){
       ${COMMON}
       void main(){ float s = vP.y - ${PATH.YF.toFixed(1)}, t = uClock.w - s / ${V.toFixed(4)}; float x = (vI - ${((NT - 1) / 2).toFixed(1)}) * .25; vec2 uv = scoreUV(x, t); vec4 d = dyeOf(texture2D(uSA, uv)), k = texture2D(uSB, uv);
         vec3 vv = normalize(cameraPosition - vP); float sd = max(dot(-vv, uSun), 0.); vec3 lit = uSunC * (.52 + .7 * pow(sd, 4.)) + vec3(.10, .115, .14) * (1. - .5 * uDusk);
-        float come = exp(s / 9.), jit = smoothstep(.15, .7, d.a + .25 * (lh(vec2(vI, floor(t * 9.))) - .5)); vec3 c = vec3(.60, .53, .43) * lit * (.82 + .3 * lh(vec2(vI, 7.)));
-        c = mix(c, (d.rgb * (1.1 + 1.3 * come) + .02) * (lit * .8 + .3), jit * (.86 + .12 * come)); c = mix(c, uGold * lit * 1.1, k.r * (1. - jit) * .55 * come); c += (uDye[0] * vG.x + uDye[1] * vG.y + uDye[2] * vG.z + uDye[3] * vG.w) * (.35 + .9 * exp(s / 7.));
+        float come = exp(s / 9.), jit = smoothstep(.15, .7, d.a + .25 * (lh(vec2(vI, floor(t * 9.))) - .5)); vec3 c = vec3(.60, .53, .43) * lit * (.82 + .3 * lh(vec2(vI, 7.))) * mix(1., .58, smoothstep(-15., -4., s)) * (1. - .86 * uCalm * smoothstep(3., -3., s)); c = hourly(c);
+        c = mix(c, (d.rgb * (1.5 + 2.1 * come + 1.6 * exp(s / 1.1)) + .02) * (lit * .8 + .32) * (1. - .55 * uCalm * smoothstep(-2., -8., s)), jit * (.86 + .12 * come)); c = mix(c, uGold * (lit * 1.1 + .15), k.r * (1. - jit) * clamp(.25 + 1.1 * come, 0., 1.) * (1. - .7 * uCalm)); c += (uDye[0] * vG.x + uDye[1] * vG.y + uDye[2] * vG.z + uDye[3] * vG.w) * (.35 + .9 * exp(s / 7.));
         gl_FragColor = vec4(c, vA * .95);
         #include <fog_fragment>
       }` }));

@@ -29,14 +29,14 @@ const half = (s, z0, z1, n = 26) => Array.from({ length: n + 1 }, (_, i) => { co
 export function makeNave(light, { envMap } = {}){
   const group = new THREE.Group(); group.name = 'nave'; const R = rng(1703);
   const std = o => new THREE.MeshStandardMaterial({ envMap, envMapIntensity: .5, ...o }), dye = { value: new THREE.Vector4() };
-  const ash = sunlit(std({ color: 0xb48a58, roughness: .7, side: THREE.DoubleSide }), light, { detail: 'wood', up: 0 }), oak = sunlit(std({ color: 0x9c7046, roughness: .72 }), light, { detail: 'wood' }), stone = sunlit(std({ color: 0xc9bca4, roughness: .9 }), light, { detail: 'stone' }), iron = sunlit(std({ color: 0x3a3530, roughness: .5, metalness: .7 }), light, { detail: 'metal' }),
+  const ash = sunlit(std({ color: 0xb48a58, roughness: .7, side: THREE.DoubleSide }), light, { detail: 'wood', up: 0, wave: 1 }), oak = sunlit(std({ color: 0x9c7046, roughness: .72 }), light, { detail: 'wood' }), stone = sunlit(std({ color: 0xc9bca4, roughness: .9 }), light, { detail: 'stone' }), iron = sunlit(std({ color: 0x3a3530, roughness: .5, metalness: .7 }), light, { detail: 'metal' }),
     brass = sunlit(std({ color: 0xd2994a, roughness: .3, metalness: .85, envMapIntensity: 1.2, emissive: 0x2a1804 }), light, { detail: 'metal' }), yarn = sunlit(std({ color: 0xffffff, roughness: .95, envMapIntensity: .15 }), light, { detail: 'thread', back: .35, dye });
   const add = (g, m, n, boxes) => { const o = new THREE.Mesh(g, m); o.name = n; if (boxes) o.userData.boxes = boxes; group.add(o); return o; };
 
   /* the piers: seven spools high, on a stone drum */
   const SH = (NAVE.SPRING - F - 2.4) / 7, lathe = (pts, n) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n), fl = 1.0;
-  const woundG = lathe([[3.5, fl - .1], [4.35, fl], [4.55, fl + .8], [4.62, SH / 2], [4.55, SH - fl - .8], [4.35, SH - fl], [3.5, SH - fl + .1]], 40);
-  const woodG = merge([0, SH - fl].map(y => [lathe([[3, 0], [5.0, 0], [5.3, .18], [5.4, .4], [5.4, fl - .4], [5.3, fl - .18], [5, fl], [3, fl]], 40), trs(0, y, 0)]));
+  const woundG = lathe([[3.5, fl - .1], [4.35, fl], [4.55, fl + .8], [4.62, SH / 2], [4.55, SH - fl - .8], [4.35, SH - fl], [3.5, SH - fl + .1]], 22);
+  const woodG = merge([0, SH - fl].map(y => [lathe([[4, 0], [5.15, 0], [5.4, .26], [5.4, fl - .26], [5.15, fl], [4, fl]], 22), trs(0, y, 0)]));
   const at = [], tint = [], voice = [], c = new THREE.Color(); const LINEN = ['#b8a27c', '#8f7852', '#d2c3a2', '#6f5a3e', '#a88f68'];
   const piers = []; for (let k = 0; k <= NAVE.BAYS; k++) for (const s of [-1, 1]) piers.push([s * NAVE.X, pierZ(k), s, k]); for (const s of [-1, 1]) piers.push([s * NAVE.X, pierZ(-1), s, -1]);
   // each voice has its own pier (its dye climbs it as the voice comes in), and a spool here and there down the nave
@@ -60,14 +60,14 @@ export function makeNave(light, { envMap } = {}){
   add(merge(shoes), iron, 'rib shoes', []);
 
   /* skeins hung to dry between the piers */
-  const strand = o => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 15 }, (_, i) => { const u = i / 14, a = u * TAU * 1.6 + o, r = .42 * Math.sin(Math.PI * Math.min(1, u * 1.15 + .04)) ** .6; return new THREE.Vector3(Math.cos(a) * r, -8.6 * u, Math.sin(a) * r); })), 22, .40, 7);
+  const strand = o => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 15 }, (_, i) => { const u = i / 14, a = u * TAU * 1.6 + o, r = .42 * Math.sin(Math.PI * Math.min(1, u * 1.15 + .04)) ** .6; return new THREE.Vector3(Math.cos(a) * r, -8.6 * u, Math.sin(a) * r); })), 12, .42, 4);
   const skG = merge([[strand(0), null], [strand(TAU / 3), null], [strand(2 * TAU / 3), null]]), sm = [], sc = [], sv = [], poles = [];
   for (let k = -1; k < NAVE.BAYS; k++) for (const s of [-1, 1]) for (const [y, x] of [[37, 0], [52, 3.4]]){ const zc = pierZ(k) + BAY / 2, X = s * (NAVE.X + x); poles.push([new THREE.CylinderGeometry(.22, .22, BAY - 8, 10).rotateX(Math.PI / 2), trs(X, y, zc)]);
     const own = k === -1 ? (s < 0 ? 0 : 3) : k === 0 ? (s < 0 ? 0 : 3) : k === 1 ? (s < 0 ? 1 : 2) : -1; for (let i = 0; i < 8; i++){ const l = .8 + .45 * R(); sm.push(trs(X, y, zc - 7.6 + i * 2.17, 0, R() * TAU, 0, 1.15, l, 1.15)); c.set(LINEN[Math.floor(R() * 5)]).multiplyScalar(.9 + .16 * R()); sc.push(c.clone()); sv.push(own >= 0 && y < 40 ? own : R() < .12 ? Math.floor(R() * 4) : -1); } }
   inst(skG, yarn, sm, sc, sv, 'skeins').userData.boxes = []; add(merge(poles), oak, 'drying poles', []);
 
   /* how big it is: a stair and a gallery round one pier, stools, baskets, a door-high rack of ordinary shuttles */
-  const st = [], rl = []; { const [x, z] = [-NAVE.X, pierZ(2)], r0 = 6.9; for (let i = 0; i < 132; i++){ const a = i / 40 * TAU, y = F + .3 + i * .28; st.push([rbox(2.4, .12, .62, .04), new THREE.Matrix4().multiplyMatrices(trs(x, y, z, 0, -a, 0), trs(r0, 0, 0))]); if (i % 3 === 0) rl.push([new THREE.CylinderGeometry(.035, .035, 1.5, 5), new THREE.Matrix4().multiplyMatrices(trs(x, y + .75, z, 0, -a, 0), trs(r0 + 1.15, 0, 0))]); }
+  const st = [], rl = []; { const [x, z] = [-NAVE.X, pierZ(2)], r0 = 6.9; for (let i = 0; i < 132; i++){ const a = i / 40 * TAU, y = F + .3 + i * .28; st.push([new THREE.BoxGeometry(2.4, .12, .62), new THREE.Matrix4().multiplyMatrices(trs(x, y, z, 0, -a, 0), trs(r0, 0, 0))]); if (i % 3 === 0) rl.push([new THREE.CylinderGeometry(.035, .035, 1.5, 5), new THREE.Matrix4().multiplyMatrices(trs(x, y + .75, z, 0, -a, 0), trs(r0 + 1.15, 0, 0))]); }
     const pts = Array.from({ length: 133 }, (_, i) => { const a = i / 40 * TAU; return new THREE.Vector3(x + Math.cos(a) * (r0 + 1.15), F + 1.85 + i * .28, z + Math.sin(a) * (r0 + 1.15)); }); rl.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 200, .06, 6), null]); }
   for (const [x, z] of [[-43.5, 16], [-43.2, 18.4], [-43.7, 20.6], [43.4, 17], [43.8, 19.3], [43.3, 44], [-43.4, 46], [43.6, 70]]){ st.push([new THREE.CylinderGeometry(.62, .6, .16, 20), trs(x, F + 1.25, z)]); for (let i = 0; i < 3; i++){ const a = i / 3 * TAU; st.push(beam([x + Math.cos(a) * .34, F + 1.2, z + Math.sin(a) * .34], [x + Math.cos(a) * .62, F, z + Math.sin(a) * .62], .11)); } }
   for (const [x, z] of [[-42.8, 24], [43, 23.6], [-43, 50]]) st.push([lathe([[0, 0], [1.05, 0], [1.4, .9], [1.55, 1.6], [1.4, 1.62], [1.2, .9], [.9, .2], [0, .2]], 24), trs(x, F, z)]);
@@ -78,14 +78,14 @@ export function makeNave(light, { envMap } = {}){
   for (const [P, i, r] of [[P3, 7, .4], [P3, 8, 2.8], [P3, 9, .2], [P3, 12, 1.2], [P4, 6, -.5], [P4, 7, .6], [P4, 10, 3]]) dm.push(trs(P[i].x, P[i].y + 2.0, P[i].z, 0, r, 0, 1.5, 1.5, 1.5)); inst(dv, stone, dm, null, null, 'doves').userData.boxes = [];
 
   /* the floor */
-  const fu = { uBox0: { value: Array.from({ length: MAX_BOX }, () => new THREE.Vector4(0, 0, 0, 0)) }, uBox1: { value: Array.from({ length: MAX_BOX }, () => new THREE.Vector4(0, 0, 0, 0)) }, uTint: { value: Array.from({ length: MAX_BOX }, () => new THREE.Vector3()) }, uNB: { value: 0 }, uIn: dye };
+  const fu = { uBox0: { value: Array.from({ length: MAX_BOX }, () => new THREE.Vector4(0, 0, 0, 0)) }, uBox1: { value: Array.from({ length: MAX_BOX }, () => new THREE.Vector4(0, 0, 0, 0)) }, uTint: { value: Array.from({ length: MAX_BOX }, () => new THREE.Vector3()) }, uRug: { value: Array.from({ length: MAX_BOX }, () => new THREE.Vector4(0, 0, 0, 0)) }, uRugD: { value: Array.from({ length: MAX_BOX }, () => new THREE.Vector4(0, 0, 0, 0)) }, uRugC: { value: Array.from({ length: MAX_BOX }, () => new THREE.Vector3()) }, uNB: { value: 0 }, uIn: dye };
   const fm = new THREE.ShaderMaterial({ uniforms: { ...light.u, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...fu }, fog: true,
     vertexShader: `varying vec3 vP;
       #include <fog_pars_vertex>
       void main(){ vP = (modelMatrix * vec4(position, 1.)).xyz; vec4 mvPosition = viewMatrix * vec4(vP, 1.); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
       }`,
-    fragmentShader: `varying vec3 vP; uniform vec4 uBox0[${MAX_BOX}], uBox1[${MAX_BOX}], uIn; uniform vec3 uTint[${MAX_BOX}]; uniform int uNB;
+    fragmentShader: `varying vec3 vP; uniform vec4 uBox0[${MAX_BOX}], uBox1[${MAX_BOX}], uIn; uniform vec3 uTint[${MAX_BOX}], uRugC[${MAX_BOX}]; uniform vec4 uRug[${MAX_BOX}], uRugD[${MAX_BOX}]; uniform int uNB;
       #include <fog_pars_fragment>
       ${COMMON} ${SKY}
       void main(){ vec3 p = vP, V = normalize(cameraPosition - p); vec2 q = p.xz; float ax = abs(q.x);
@@ -98,27 +98,33 @@ export function makeNave(light, { envMap } = {}){
         // four runnels of dye, two down each aisle, filled as the voices come in
         float r1 = 1. - smoothstep(.55, .62 + fw, abs(ax - 37.2)), r2 = 1. - smoothstep(.55, .62 + fw, abs(ax - 39.6)), inner = q.x < 0. ? uIn.y : uIn.z, outer = q.x < 0. ? uIn.x : uIn.w; vec3 di = q.x < 0. ? uDye[1] : uDye[2], dO = q.x < 0. ? uDye[0] : uDye[3];
         float runs = smoothstep(0., 1., r1 * step(q.y, -38. + inner * 280.) + r2 * step(q.y, -38. + outer * 280.)); vec3 dy = r1 > .5 ? di : dO; alb = mix(alb, vec3(.16, .14, .12), max(r1, r2) * .8); br = max(br, max(smoothstep(.5, .56, abs(ax - 37.2)) * (1. - smoothstep(.72, .78 + fw, abs(ax - 37.2))), smoothstep(.5, .56, abs(ax - 39.6)) * (1. - smoothstep(.72, .78 + fw, abs(ax - 39.6))))) ;
+        // under every machine a carpet of the mill's own weaving, in the dye of the voice it sings (uRug: where, uRugD: how big, which way, uRugC: the dye)
+        float onRug = 0.; vec3 lamp = vec3(0.); for (int i = 0; i < ${MAX_BOX}; i++){ if (i >= uNB) break; vec4 g = uRugD[i]; if (g.x <= 0.) continue; vec2 o = q - uRug[i].xy, l = vec2(o.x * uRug[i].z - o.y * uRug[i].w, o.x * uRug[i].w + o.y * uRug[i].z), e = g.xy - abs(l); float m = min(e.x, e.y);
+          float fringe = step(-.55, e.x) * step(e.x, 0.) * step(0., e.y) * (.35 + .65 * smoothstep(.35, .5, abs(fract(l.y * 2.6) - .5) + fw)), k = max(smoothstep(-fw, fw, m), fringe); if (k <= .01) continue; vec3 dye = uRugC[i];
+          float weave = mix(1., .78 + .34 * lh(vec2(floor(l.x * 7.), floor(l.y * 7.) + float(i))) , 1. - smoothstep(.03, .14, fw)), stripe = smoothstep(.5 - fw, .5 + fw, abs(fract(l.x * .42) - .5) * 2.), border = smoothstep(.42 - fw, .42, m) * (1. - smoothstep(.60, .60 + fw, m)) + smoothstep(1.0 - fw, 1.0, m) * (1. - smoothstep(1.08, 1.08 + fw, m));
+          vec3 cl = (dye * .62 + dye * dye * .35) * mix(.62, 1., stripe) * mix(.8, 1.1, step(m, .5)) * weave; cl = mix(cl, vec3(.80, .56, .22), clamp(border, 0., 1.)); cl = mix(cl, vec3(.62, .55, .42), step(m, 0.)); alb = mix(alb, cl, k); joint *= 1. - k; onRug = max(onRug, k); lamp += uTint[i] * k; }
+        br *= 1. - onRug;
         // the machines' own shadows, thrown toward us (a box each, its edges as soft as it is deep), and what gathers under them
         float sh = 1., ao = 1.; vec3 near = vec3(0.); for (int i = 0; i < ${MAX_BOX}; i++){ if (i >= uNB) break; vec3 a = uBox0[i].xyz, b = uBox1[i].xyz; vec3 k0 = (a - p) / uSun, k1 = (b - p) / uSun, lo = min(k0, k1), hi = max(k0, k1); float tn = max(max(lo.x, lo.z), max(lo.y, 0.)), tf = min(min(hi.x, hi.z), hi.y); sh *= 1. - uBox0[i].w * smoothstep(0., 2.6, tf - tn);
-          vec2 c = (a.xz + b.xz) * .5, hs = (b.xz - a.xz) * .5, d = max(abs(q - c) - hs, 0.); float dd = length(d); ao *= 1. - .45 * uBox1[i].w * exp(-dd * .9); near += uTint[i] * exp(-dd * .42); }
+          vec2 c = (a.xz + b.xz) * .5, hs = (b.xz - a.xz) * .5, d = max(abs(q - c) - hs, 0.); float dd = length(d); ao *= 1. - .45 * uBox1[i].w * exp(-dd * .9); near += uTint[i] * exp(-dd * .34); }
         for (int s = 0; s < 2; s++){ float x0 = s == 0 ? -${f(NAVE.X)} : ${f(NAVE.X)}; float pz = floor((q.y + 38.) / ${f(BAY)} + .5) * ${f(BAY)} - 38., dd = max(0., length(vec2(q.x - x0, q.y - pz)) - 6.6); ao *= 1. - .5 * exp(-dd * .55); }
         // the unbuilt vault's shadow: bars of the ribs, where the sun comes over the wall
         float rk = (100. - p.y) / uSun.y, rz = p.z + rk * uSun.z, rib = smoothstep(1.9, .8, abs(mod(rz + 38. + ${f(BAY / 2)}, ${f(BAY)}) - ${f(BAY / 2)})) * step(-34., rz) * step(rz, 217.); 
-        vec3 L = sunAt(p, 1.6) * sh * (1. - .6 * rib) * uSun.y; vec3 amb = mix(vec3(.20, .215, .25), vec3(.30, .23, .17), .5) * (1. - .72 * uDusk) * (1. - .25 * uCloud) + uSunC * .045;
-        vec3 c = alb * (L * 1.05 + amb * ao + near * .55); c = mix(c, vec3(.62, .40, .16) * (L * .7 + amb * 1.2), br * .85);
+        vec3 L = sunAt(p, 1.6) * sh * (1. - .6 * rib) * uSun.y; vec3 amb = mix(vec3(.20, .215, .25), vec3(.30, .23, .17), .5) * (1. - .72 * uDusk) * (1. - .25 * uCloud) * hourly(vec3(1.)) + uSunC * .045; float cq = 1. - .82 * uCalm * smoothstep(-27., -33., p.z) * smoothstep(40., 26., ax); L *= cq; amb *= cq * (1. - .38 * clamp(uStain - 1., 0., 1.));
+        vec3 c = alb * (L * 1.05 + amb * ao + near * .62) + lamp * alb * .5; c = mix(c, vec3(.62, .40, .16) * (L * .7 + amb * 1.2), br * .85);
         c += dy * runs * (.34 + .22 * sin(q.y * .9 + uTime * 5.) * lf(vec2(q.x * 3., q.y * .5 + uTime * 3.)));
         // polish: the stone gives back the cloth and the sky
-        vec3 r = reflect(-V, normalize(vec3((lf(q * .7) - .5) * .05, 1., (lf(q * .7 + 40.) - .5) * .05))); float fr = .035 + .55 * pow(clamp(1. - V.y, 0., 1.), 4.); fr *= mix(.55, 1., wear) * (1. - joint * .8) * ao;
+        vec3 r = reflect(-V, normalize(vec3((lf(q * .7) - .5) * .05, 1., (lf(q * .7 + 40.) - .5) * .05))); float fr = .035 + .55 * pow(clamp(1. - V.y, 0., 1.), 4.); fr *= mix(.55, 1., wear) * (1. - joint * .8) * ao * (1. - .85 * onRug) * cq;
         vec2 h = trace(p, r); vec3 sky = skyBase(r) + vec3(1., .8, .5) * uSunC * .5 * pow(max(dot(r, uSun), 0.), 60.), re = sky; float on = isCloth(h.y) * step(abs(h.x), ${f(CLOTH.HALF)});
         if (h.y < 0.) re = mix(sky, uSunC * .42 + .05, .55 * step(abs(h.x), 30.)); if (on > .5){ float t = wovenAt(h.y); vec4 d = dyeOf(texture2D(uSA, scoreUV(h.x, t), 2.4)), m = texture2D(uSB, scoreUV(h.x, t), 2.); re = mix(mix(sky * .4, uSunC * .16, .5), d.rgb * uSunC * .75, d.a) + uGold * uSunC * m.r * (1. - d.a) * .4; }
-        c += re * fr * mix(.5, 1., sh);
+        c += hourly(re) * fr * mix(.5, 1., sh);
         gl_FragColor = vec4(c, 1.);
         #include <fog_fragment>
       }` });
   add(new THREE.PlaneGeometry(2 * NAVE.X1, NAVE.FRONT - NAVE.BACK).rotateX(-Math.PI / 2).translate(0, F, (NAVE.FRONT + NAVE.BACK) / 2), fm, 'floor', []);
   // its edge: a low parapet, and the drop beyond it
-  const par = []; for (const s of [-1, 1]) for (let z = NAVE.BACK; z < NAVE.FRONT; z += 13) par.push([rbox(1.6, 2.2, 12.2, .25), trs(s * (NAVE.X1 - .8), F + 1.1, z + 6.5)], [rbox(2.4, 3, 1.6, .25), trs(s * (NAVE.X1 - .8), F + 1.5, z)]);
-  for (let x = -NAVE.X1; x < NAVE.X1; x += 14) par.push([rbox(13.2, 2.2, 1.6, .25), trs(x + 7, F + 1.1, NAVE.BACK + .8)], [rbox(13.2, 2.2, 1.6, .25), trs(x + 7, F + 1.1, NAVE.FRONT - .8)]);
+  const par = []; for (const s of [-1, 1]) for (let z = NAVE.BACK; z < NAVE.FRONT; z += 13) par.push([new THREE.BoxGeometry(1.6, 2.2, 12.2), trs(s * (NAVE.X1 - .8), F + 1.1, z + 6.5)], [new THREE.BoxGeometry(2.4, 3, 1.6), trs(s * (NAVE.X1 - .8), F + 1.5, z)]);
+  for (let x = -NAVE.X1; x < NAVE.X1; x += 14) par.push([new THREE.BoxGeometry(13.2, 2.2, 1.6), trs(x + 7, F + 1.1, NAVE.BACK + .8)], [new THREE.BoxGeometry(13.2, 2.2, 1.6), trs(x + 7, F + 1.1, NAVE.FRONT - .8)]);
   add(merge(par), stone, 'parapet', []);
   return { group, dye, floor: fu, MAX_BOX };
 }

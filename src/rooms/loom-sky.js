@@ -23,7 +23,7 @@ export function makeSky(light){
           float k = smoothstep(cov - .02, cov + .12, n + .16 * (n2 - .5)), thick = smoothstep(cov + .02, cov + .24, n + .2 * (n2 - .5)); k *= smoothstep(.0, .12, y);
           vec3 lit = mix(vec3(.58, .37, .27), vec3(1.6, .95, .38), pow(sd, 3.)) * (1. - .45 * uCloud), sh = mix(vec3(.10, .10, .17), vec3(.26, .17, .17), pow(sd, 3.));
           vec3 cl = mix(lit, sh, thick) + vec3(1.2, .8, .4) * pow(sd, 24.) * (1. - thick) * (1. - uCloud * .8); cl = mix(cl, mix(vec3(.10, .07, .13), vec3(.75, .24, .10), pow(max(1. - y * 1.7, 0.), 3.) * (.3 + .7 * pow(sd, 1.5))), uDusk); c = mix(c, cl, k * .9); }
-        c += vec3(1., .80, .48) * (smoothstep(.9990, .9999, sd) * 3.5 + .8 * pow(sd, 420.)) * day * (1. - .85 * uCloud);
+        c += vec3(1., .80, .48) * (smoothstep(.9990, .9999, sd) * 3.5 * uRays + .8 * pow(sd, 420.)) * day * (1. - .85 * uCloud);
         // the country below: five ridges, each nearer and darker, sunk in gold haze
         if (y < .09){ float a = atan(d.x, -d.z), az2 = clamp(dot(normalize(d.xz + 1e-5), normalize(uSun.xz)) * .5 + .5, 0., 1.); vec3 hz = skyBase(normalize(vec3(d.x, .015, d.z)));
           for (int i = 0; i < 5; i++){ float f = float(i), h = .052 - .040 * f * (1. + .12 * f) + (.040 + .016 * f) * (ridge(a, 5. + 2.5 * f, 13. * f + 2.) - .45);
@@ -34,6 +34,6 @@ export function makeSky(light){
             float g = clamp(.50 - 2.6 * sl + .9 * (n - .5), 0., 1.); vec3 lt = mix(vec3(.80, .66, .56), vec3(1.25, .86, .46), pow(az2, 2.)) * (1. - .5 * uCloud), sd2 = mix(vec3(.17, .21, .33), vec3(.36, .27, .30), az2); vec3 cl = mix(sd2, lt, g * g); cl = mix(cl, mix(vec3(.030, .032, .075), vec3(.16, .075, .12), g), uDusk); cl = mix(cl, hz, .75 * exp(y * 16.)); c = mix(c, cl, k * (1. - .45 * uDusk)); }
           // …and as the light goes, the lamps of a city in the valley
           vec2 q = vec2(a * 90., y * 260.), i = floor(q), fr = fract(q) - .5; float on = step(.80, lh(i + 3.)) * step(y, -.02) * smoothstep(-.30, -.03, y); c += vec3(1., .62, .26) * on * smoothstep(.32, .0, length(fr)) * smoothstep(.45, 1., uDusk) * 1.6 * smoothstep(.38, .62, lf(vec2(a * 6., 4.))); }
-        gl_FragColor = vec4(c, 1.); }` });
+        c += vec3(1., .78, .42) * .16 * (uRays - 1.) * pow(sd, 26.) * day * (1. - .8 * uCloud); gl_FragColor = vec4(hourly(c), 1.); }` });
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat); m.frustumCulled = false; m.renderOrder = -20; m.name = 'sky'; m.userData.boxes = []; m.scale.setScalar(100); return m;
 }
