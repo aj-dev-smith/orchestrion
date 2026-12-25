@@ -55,7 +55,7 @@ export function makeUniforms(){
   return { uSun: { value: v3(0, .1, -1) }, uSunC: { value: v3() }, uDisc: { value: 0 }, uDialT: { value: dialTexture() }, uHand: { value: new THREE.Vector2() },
     uGear: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -999, -70, 1)) }, uGearA: { value: Array.from({ length: 4 }, () => new THREE.Vector2(0, 5)) }, uBob: { value: new THREE.Vector4(0, 18, -62, 4) },
     uZen: { value: v3() }, uMid: { value: v3() }, uHor: { value: v3() }, uEast: { value: v3() }, uAmb: { value: v3() }, uDay: { value: 0 }, uT: { value: 0 },
-    uPane: { value: new Float32Array(12) }, uMinute: { value: 0 }, uWave: { value: new Float32Array(10) }, uKeep: { value: 1 }, uWarm: { value: 0 }, uGlow: { value: new Float32Array(12) } };
+    uPane: { value: new Float32Array(12) }, uMinute: { value: 0 }, uWave: { value: new Float32Array(10) }, uKeep: { value: 1 }, uWarm: { value: 0 }, uHaze: { value: 1 }, uGlow: { value: new Float32Array(12) } };
 }
 
 /* ---- the sky by the hour: linear light, before the tone curve ---- */
@@ -64,7 +64,7 @@ const SKY = [                                                                // 
   [.16, [.014, .030, .092], [.048, .095, .205], [.150, .200, .300], [.460, .260, .270], [0, 0, 0], [.066, .092, .155]],
   [.32, [.024, .056, .150], [.105, .160, .300], [.330, .285, .360], [1.05, .430, .270], [0, 0, 0], [.105, .120, .185]],
   [.44, [.024, .062, .165], [.100, .145, .275], [.300, .235, .280], [1.00, .400, .200], [0, 0, 0], [.115, .120, .172]],
-  [.50, [.022, .062, .165], [.095, .140, .260], [.270, .205, .220], [.900, .390, .160], [4.6, 1.90, .70], [.105, .112, .155]],
+  [.50, [.022, .062, .165], [.095, .140, .260], [.270, .205, .220], [.900, .390, .160], [5.0, 2.05, .72], [.105, .112, .155]],
   [.62, [.024, .070, .182], [.095, .148, .255], [.260, .205, .180], [.720, .380, .175], [6.0, 3.10, 1.30], [.100, .112, .150]],
   [.82, [.032, .096, .230], [.115, .185, .300], [.290, .250, .210], [.680, .430, .235], [6.6, 4.00, 1.95], [.118, .132, .162]],
   [1,   [.050, .145, .310], [.160, .250, .370], [.360, .330, .280], [.740, .550, .350], [7.0, 4.85, 2.85], [.155, .168, .190]]];
@@ -85,7 +85,7 @@ export const GLSL = /* glsl */`
   vec3 ctSky(vec3 d){
     float h = max(d.y, 0.); vec2 a = normalize(d.xz + vec2(1e-5)), s = normalize(uSun.xz); float az = dot(a, s) * .5 + .5, e2 = az * az * az;
     vec3 hor = mix(uHor, uEast, e2 * exp(-h * 5.2)), c = mix(hor, uMid, 1. - exp(-h * 4.6)); c = mix(c, uZen, smoothstep(.10, .85, h));
-    float m = max(dot(d, uSun), 0.); c += uSunC * (.006 * pow(m, 10.) + .016 * pow(m, 90.) + .035 * pow(m, 700.)) * uDisc;
+    float m = max(dot(d, uSun), 0.); c += uSunC * (.006 * pow(m, 10.) + .016 * pow(m, 90.) + .060 * pow(m, 900.)) * uDisc;
     return c; }
   float ctHand(vec2 q, float a, float len, float w, float s){                 // a spade hand: tapering, a disc near its tip, a tail
     vec2 d = vec2(sin(a), cos(a)); float u = dot(q, d), v = abs(q.x * d.y - q.y * d.x), t = clamp(u / len, 0., 1.);
@@ -95,7 +95,7 @@ export const GLSL = /* glsl */`
   /* how much of the sun gets through the dial at q (from its centre), s = how soft the edges are by now (u) */
   float ctDial(vec2 q, float s){
     float r = length(q); vec2 uv = q / ${(2 * FACE.EXT).toFixed(1)} + .5; vec2 x = textureLod(uDialT, uv, log2(max(1., s * ${(1024 / (2 * FACE.EXT)).toFixed(3)}))).rg;
-    float t = (1. - x.r) * (1. - .62 * min(1., x.g)); t *= smoothstep(${(FACE.RIM + 1.2).toFixed(1)} + s, ${(FACE.RIM).toFixed(1)}, r);
+    float t = (1. - x.r) * (1. - .40 * min(1., x.g)); t *= smoothstep(${(FACE.RIM + 1.2).toFixed(1)} + s, ${(FACE.RIM).toFixed(1)}, r);
     return t * (1. - ctHand(q, uHand.x, ${DIAL.MIN.toFixed(1)}, .85, s * .5 + .04)) * (1. - ctHand(q, uHand.y, ${DIAL.HOUR.toFixed(1)}, 1.35, s * .5 + .04)); }
   float ctGear(vec2 q, float R, vec2 A, float s){
     float r = length(q); if (r > R + 1.) return 1.; float a = atan(q.y, q.x) - A.x, k = 6.2831853 / A.y, d = abs(mod(a + k * .5, k) - k * .5) * r;
@@ -104,9 +104,9 @@ export const GLSL = /* glsl */`
   /* the sun at p, 0..1 */
   float ctLight(vec3 p){
     if (uDisc <= 0.) return 0.; float sz = -uSun.z, t = (p.z - (${DIAL.Z.toFixed(1)})) / sz; if (t <= 0.) return 1.;
-    vec3 q = p + uSun * t; float s = .08 + t * .0040, L = ctDial(q.xy - vec2(0., ${DIAL.Y.toFixed(1)}), s); { vec2 w = vec2(q.x, max(0., q.y - 64.)); L = max(L, smoothstep(${OPEN.toFixed(1)} + 1., ${OPEN.toFixed(1)} + 4., length(w))); }
+    vec3 q = p + uSun * t; float s = .05 + t * .0014, L = ctDial(q.xy - vec2(0., ${DIAL.Y.toFixed(1)}), s); { vec2 w = vec2(q.x, max(0., q.y - 64.)); L = max(L, smoothstep(${OPEN.toFixed(1)} + 1., ${OPEN.toFixed(1)} + 4., length(w))); }
     if (L < .003) return 0.;
-    for (int i = 0; i < 4; i++){ float g = (p.z - uGear[i].z) / sz; if (g > 1.8) L *= ctGear((p + uSun * g).xy - uGear[i].xy, uGear[i].w, uGearA[i], 0.06 + g * .0045); }
+    for (int i = 0; i < 4; i++){ float g = (p.z - uGear[i].z) / sz; if (g > 1.8) L *= ctGear((p + uSun * g).xy - uGear[i].xy, uGear[i].w, uGearA[i], 0.06 + g * .0036); }
     float b = (p.z - uBob.z) / sz; if (b > 7.) L *= smoothstep(uBob.w - .5, uBob.w + .5, length((p + uSun * b).xy - uBob.xy));
     return L * uDisc; }
   /* before the sun the glass is the lamp: the east dial, a disc of dawn, falling on a face n at p; the panes the tune has lit are warm */

@@ -20,7 +20,7 @@ export function makeSky(U){
         // the sun: a disc with an edge, and the bar of cloud it has to climb over
         float se = asin(clamp(d.y, -1., 1.)), sz = abs(atan(d.x, -d.z) - atan(uSun.x, -uSun.z)), lip = .118 + .010 * (n2(vec2(d.x * 26., 3.)) - .5) + .004 * n2(vec2(d.x * 90., 9.)), bar = smoothstep(lip + .002, lip - .004, se) * smoothstep(.030, .075, se) * smoothstep(.62, .22, sz) * smoothstep(.30, .42, uDay) * smoothstep(.80, .60, uDay);
         c = mix(c, uMid * .75 + uEast * .13, bar * .9); c += (uEast * .9 + uSunC * uDisc * .10) * exp(-pow((se - lip) / .0045, 2.)) * smoothstep(.34, .0, sz) * smoothstep(.36, .44, uDay) * smoothstep(.80, .60, uDay);
-        float q = acos(clamp(dot(d, uSun), -1., 1.)); c = mix(c, uSunC * vec3(.30, .235, .17) * (1. - .30 * smoothstep(.0, .034, q)), uDisc * (1. - bar) * smoothstep(.0350, .0332, q)); c += uSunC * uDisc * (.050 * exp(-max(0., q - .033) * 34.) + .014 * exp(-q * 9.)); 
+        float q = acos(clamp(dot(d, uSun), -1., 1.)); c = mix(c, uSunC * vec3(.52, .44, .36) * (1. - .30 * smoothstep(.0, .034, q)), uDisc * (1. - bar) * smoothstep(.0350, .0332, q)); c += uSunC * uDisc * (.050 * exp(-max(0., q - .033) * 34.) + .014 * exp(-q * 9.)); 
         gl_FragColor = vec4(min(c, vec3(3.4)), 1.); }` }));
   dome.renderOrder = -10; dome.frustumCulled = false; group.add(dome);
 
@@ -32,8 +32,8 @@ export function makeSky(U){
   const HEIGHT = `uniform float uWave[10];
       float bill(vec2 p){ float a = 0., w = .56; for (int i = 0; i < 4; i++){ float n = n2(p) * 2. - 1.; a += w * (1. - abs(n)) ; w *= .46; p = mat2(1.62, 1.18, -1.18, 1.62) * p + 13.7; } return a; }
       float cloudH(vec2 q){ float r = length(q); vec2 d = q + vec2(uT * 1.1, uT * .35); float n = bill(d * .0075), m = n2(d * .0023 + 4.);
-        float far = smoothstep(420., 1300., r), h = -86. + (n * n) * mix(38., 60., far) + m * mix(14., 40., far) + far * 44.;
-        for (int i = 0; i < 5; i++){ if (uWave[2 * i] > 20.) break; float x = (r - 60. - uWave[2 * i] * 95.) / 17., y = x + 1.9; h += 26. * uWave[2 * i + 1] * (exp(-x * x) - .7 * exp(-y * y)) * exp(-uWave[2 * i] * .20); } return h; }`;
+        float far = smoothstep(420., 1300., r), h = -86. + (n * n) * mix(38., 60., far) + m * mix(14., 40., far) + far * 44. + 17. * smoothstep(215., 135., r);      // (it lies up against the feet of the walls)
+        for (int i = 0; i < 5; i++){ if (uWave[2 * i] > 20.) break; float x = (r - 150. - uWave[2 * i] * 95.) / 17., y = x + 1.9; h += 26. * smoothstep(128., 172., r) * uWave[2 * i + 1] * (exp(-x * x) - .7 * exp(-y * y)) * exp(-uWave[2 * i] * .20); } return h; }`;
   const cloud = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: U, fog: false, side: THREE.DoubleSide,
     vertexShader: `varying vec3 vW; uniform float uT; ${NOISE} ${HEIGHT} void main(){ vec3 w = position; w.y = cloudH(w.xz); vW = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
     fragmentShader: `varying vec3 vW; ${NOISE} ${GLSL} ${HEIGHT}
@@ -44,7 +44,7 @@ export function makeSky(U){
         vec3 c = mix(uZen * .85 + uMid * .22, uMid * .62 + uHor * .30, crest * (.6 + .4 * N.y));                                     // the troughs stay blue
         c += (uEast * .55 * (.35 + .65 * az) + uSunC * uDisc * .10) * nl * (.30 + .70 * crest) + (uEast * .38 + uSunC * uDisc * .07) * thru * (.5 + .6 * fine);
         { vec2 s = normalize(uSun.xz); float along = -dot(q, s), across = abs(q.x * s.y - q.y * s.x); c *= 1. - .42 * uDisc * smoothstep(125., 85., across) * smoothstep(60., 130., along) * smoothstep(1500., 200., along); }   // the tower's own shadow, going west
-        for (int i = 0; i < 5; i++){ if (uWave[2 * i] > 20.) break; float x = (r - 60. - uWave[2 * i] * 95.) / 13., y = (x + 1.9 * 17. / 13.) / 1.3, w = min(1., uWave[2 * i + 1] * 1.15) * exp(-uWave[2 * i] * .20); c *= 1. - .55 * w * exp(-y * y); c += (uEast * .95 + vec3(.20, .24, .32) + uSunC * uDisc * .05) * w * exp(-x * x); }   // a bright crest, a dark trough behind
+        for (int i = 0; i < 5; i++){ if (uWave[2 * i] > 20.) break; float x = (r - 150. - uWave[2 * i] * 95.) / 13., y = (x + 1.9 * 17. / 13.) / 1.3, w = min(1., uWave[2 * i + 1] * 1.15) * smoothstep(128., 172., r) * exp(-uWave[2 * i] * .20); c *= 1. - .55 * w * exp(-y * y); c += (uEast * .95 + vec3(.20, .24, .32) + uSunC * uDisc * .05) * w * exp(-x * x); }   // a bright crest, a dark trough behind
         vec3 fogC = ctSky(normalize(vec3(V.x, .012, V.z))); c = mix(c, fogC, 1. - exp(-pow(r * .00088, 1.7)));
         gl_FragColor = vec4(min(c, vec3(2.4)), 1.); }` }));
   cloud.renderOrder = -9; cloud.frustumCulled = false; group.add(cloud);

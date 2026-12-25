@@ -37,7 +37,7 @@ function escapeGeometry(){                                                   // 
    pallet goes in between two teeth the other comes out */
 const PITCH = TAU / 16, HALF = 3.5 * PITCH / 2, ESC_R = 9.2, UP = ESC_R / Math.cos(HALF);
 const ESC_OFF = Math.PI / 2 + HALF - .40 * PITCH;                            // (a tooth rests against the entry pallet)
-function palletGeometry(){ const px = ESC_R * Math.sin(HALF), py = ESC_R * Math.cos(HALF) - UP, X = k => v => k * v; return merge([-1, 1].map(k => { const x = X(k); return ext(quadShape([[x(px + .56), py - .42], [x(px + 1.05), py + .60], [x(px + .10), py + 1.1], [x(px - .62), py + .16]]), 1.7, .06); })); }   // two rubies
+function palletGeometry(){ const px = ESC_R * Math.sin(HALF), py = ESC_R * Math.cos(HALF) - UP, X = k => v => k * v; return merge([-1, 1].map(k => { const x = X(k); return ext(quadShape([[x(px + .56), py - .42], [x(px + 1.05), py + .60], [x(px + .10), py + 1.1], [x(px - .62), py + .16]]), 1.7, .17); })); }   // two rubies
 function anchorGeometry(){
   const px = ESC_R * Math.sin(HALF), py = ESC_R * Math.cos(HALF) - UP, q = [];
   for (const k of [-1, 1]){ const s = new THREE.Shape(), X = v => k * v; s.moveTo(X(.3), .95); s.quadraticCurveTo(X(px + 1.4), 1.5, X(px + 1.15), py + .7); s.lineTo(X(px + .42), py - .25); s.lineTo(X(px - .50), py + .30); s.lineTo(X(px + .1), py + 1.3); s.quadraticCurveTo(X(px - .5), -.1, X(.3), -.75); s.closePath(); q.push(ext(s, 1.1, .12, 0, 24)); }
@@ -68,7 +68,7 @@ export function makeTrain(U, envMap, floor, walls){
   const group = new THREE.Group(); group.name = 'movement';
   const wear = `{ float n = n2(vLP.xy * .35 + vLP.z) * .6 + .4 * n2(vLP.xy * 1.9); diffuseColor.rgb *= .60 + .60 * n; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.09, .19, .17), smoothstep(.70, .92, n2(vLP.xy * .22 + 40.)) * .35); roughnessFactor = clamp(.20 + .42 * n, .1, 1.); }`;
   const brass = litMat(U, { color: 0xc08a42, metalness: .95, roughness: .34, envMap, envMapIntensity: .8 }, { glow: true, detail: wear }), plain = litMat(U, { color: 0xc28e48, metalness: .95, roughness: .32, envMap, envMapIntensity: .95 }, { detail: wear });
-  const { iron, blue } = walls.mats, ruby = new THREE.MeshStandardMaterial({ color: 0x8e0f24, roughness: .08, metalness: .1, envMap, envMapIntensity: 1.5, emissive: 0xb01024, emissiveIntensity: .55 });
+  const { iron, blue } = walls.mats, ruby = new THREE.MeshPhysicalMaterial({ color: 0x6a0718, roughness: .05, metalness: 0, ior: 1.77, clearcoat: 1, clearcoatRoughness: .03, envMap, envMapIntensity: 2.4, emissive: 0x9c0a1c, emissiveIntensity: .13 });
   const none = o => { o.userData.boxes = []; return o; }, M = (g, m, name, to = group) => { const o = none(new THREE.Mesh(g, m)); o.name = name; to.add(o); return o; };
 
   // the wheels
@@ -81,7 +81,7 @@ export function makeTrain(U, envMap, floor, walls){
       for (const w of W){ pipe([w.x, w.y, z + dz], [xo, w.y, z + dz], .75); pipe([w.x, w.y, z + dz], [xo, w.y - 7, z + dz], .34); pipe([w.x, w.y, z + dz], [xo, w.y + 7, z + dz], .34); F.push(new THREE.CylinderGeometry(w.R * .11 + .4, w.R * .11 + .4, 1.6, 28).rotateX(Math.PI / 2).translate(w.x, w.y, z + dz), new THREE.CylinderGeometry(w.R * .06 + .2, w.R * .06 + .2, 7, 20).rotateX(Math.PI / 2).translate(w.x, w.y, z - 2)); } } }
   // the beam the pendulum hangs from, and the beams that carry the key's arbor
   for (const y of [112, 116]) pipe([-68, y, PIVOT.z], [68, y, PIVOT.z], .9); for (let i = -8; i < 8; i++) pipe([i * 8.5, i % 2 ? 112 : 116, PIVOT.z], [(i + 1) * 8.5, i % 2 ? 116 : 112, PIVOT.z], .4);
-  for (const x of [-60, 60]) pipe([x, 114, PIVOT.z], [x, 114, -92], .8); F.push(new THREE.BoxGeometry(5, 7, 4).translate(0, 112, PIVOT.z));
+  for (const x of [-60, 60]) pipe([x, 114, PIVOT.z], [x, 114, -92], .8); F.push(new THREE.BoxGeometry(5, 7, 4).translate(0, 112, PIVOT.z)); for (const s of [-1, 1]) pipe([s * 91, 118, -87], [s * 89.2, 118, -76], .55);
   M(merge(F), iron, 'frames');
 
   // the escapement, in front of the first wheel
@@ -95,7 +95,7 @@ export function makeTrain(U, envMap, floor, walls){
     const T = none(instanced(new THREE.BoxGeometry(r1 - r0, .10, 1.25), iron, tr)), Q = none(instanced(new THREE.CylinderGeometry(.045, .045, 1.5, 6), plain, post)); T.name = 'stair'; Q.name = 'stair posts'; group.add(T, Q);
     class Helix extends THREE.Curve { getPoint(t, o = new THREE.Vector3()){ const i = t * (n - 1), a = i * da + 1.2; return o.set(SPINE_AT[0] + Math.cos(a) * r1, floor + 1.7 + i * dy, SPINE_AT[1] + Math.sin(a) * r1); } }
     H.push(new THREE.TubeGeometry(new Helix(), 420, .085, 6)); { const y = floor + .2 + n * dy; H.push(ext(annulus(SPINE.R * 1.2, r1 + .5), .3, .06, 0, 48).rotateX(-Math.PI / 2).translate(SPINE_AT[0], y, SPINE_AT[1])); for (const h of [.8, 1.5]) H.push(new THREE.TorusGeometry(r1 + .3, .07, 8, 72).rotateX(Math.PI / 2).translate(SPINE_AT[0], y + h, SPINE_AT[1])); for (let i = 0; i < 24; i++) H.push(new THREE.CylinderGeometry(.05, .05, 1.5, 6).translate(SPINE_AT[0] + Math.cos(i / 24 * TAU) * (r1 + .3), y + .75, SPINE_AT[1] + Math.sin(i / 24 * TAU) * (r1 + .3))); } M(merge(H), plain, 'stair rail'); }
-  const gilt = litMat(U, { color: 0xe2a94e, metalness: .92, roughness: .26, envMap, envMapIntensity: 1.5, emissive: 0x6b3c10, emissiveIntensity: .42 }, { sheen: 1.7, lamp: .6 });
+  const gilt = litMat(U, { color: 0xb07e34, metalness: .95, roughness: .30, envMap, envMapIntensity: 1.35, emissive: 0x5a300c, emissiveIntensity: .30 }, { sheen: 1.25, lamp: .55, cap: 2.6, detail: `{ float n = n2(vec2(length(vLP.xy) * 3.4, atan(vLP.y, vLP.x) * 1.6)) * .55 + n2(vLP.xy * 1.1) * .45; diffuseColor.rgb *= .72 + .52 * n; roughnessFactor = clamp(.16 + .42 * n, .1, 1.); }` });
   const key = M(keyGeometry(), gilt, 'the key'); key.position.set(KEY.x, KEY.y, KEY.z); M(keyTrim(), blue, 'key trim', key);
   { const z = KEY.z - SHAFT + 1.2; M(merge([plateGeometry().translate(KEY.x, KEY.y, z), new THREE.CylinderGeometry(3.5, 4.2, z + 56 - 2.6, 48, 1, true).rotateX(Math.PI / 2).translate(KEY.x, KEY.y, (z - 56 + 2.6) / 2)]), gilt, 'keyhole plate'); M(new THREE.CircleGeometry(1.7, 32).translate(KEY.x, KEY.y, z - .3), iron, 'the hole'); }
 
@@ -106,19 +106,24 @@ export function makeTrain(U, envMap, floor, walls){
   const bob = M(merge([lens, new THREE.TorusGeometry(3.4, .10, 8, 64).translate(0, 0, .98), ext(quadShape([[-1.5, 5], [1.5, 5], [1.2, 7.4], [-1.2, 7.4]]), 1.4, .2), new THREE.CylinderGeometry(.6, .6, 2.4, 6).translate(0, -6.6, 0), new THREE.ConeGeometry(.42, 1.6, 20).rotateX(Math.PI).translate(0, -8.4, 0)]), litMat(U, { color: 0xe0b060, metalness: 1, roughness: .16, envMap, envMapIntensity: 1.3 }, { sheen: 1.5 }), 'bob', pend);
 
   // THE WEIGHTS, on their chains, in the open corners at the back
-  const WX = 78, WZ = -80, wt = none(new THREE.InstancedMesh(merge([new THREE.CylinderGeometry(3.4, 3.4, 15, 48), new THREE.CylinderGeometry(3.7, 3.7, .9, 48).translate(0, 6, 0), new THREE.CylinderGeometry(3.7, 3.7, .9, 48).translate(0, -6, 0), new THREE.ConeGeometry(3.4, 2.6, 48).translate(0, 8.8, 0), new THREE.TorusGeometry(.9, .24, 8, 24).translate(0, 10.8, 0)]), plain, 2)); wt.name = 'weights'; wt.frustumCulled = false; group.add(wt);
-  const ch = none(new THREE.InstancedMesh(new THREE.CylinderGeometry(.16, .16, 1, 8).translate(0, -.5, 0), iron, 2)); ch.name = 'chains'; ch.frustumCulled = false; group.add(ch);
+  const WX = 86, WZ = -76, TOPY = 118, SPR = 3.2, LINK = 1.5, LINKS = 90, wt = none(new THREE.InstancedMesh(merge([new THREE.CylinderGeometry(3.4, 3.4, 15, 48), new THREE.CylinderGeometry(3.7, 3.7, .9, 48).translate(0, 6, 0), new THREE.CylinderGeometry(3.7, 3.7, .9, 48).translate(0, -6, 0), new THREE.ConeGeometry(3.4, 2.6, 48).translate(0, 8.8, 0), new THREE.TorusGeometry(.9, .24, 8, 24).translate(0, 10.8, 0)]), plain, 2)); wt.name = 'weights'; wt.frustumCulled = false; group.add(wt);
+  const ring = new THREE.TorusGeometry(.62, .17, 8, 18).scale(.62, 1.42, 1), ch = none(new THREE.InstancedMesh(ring, iron, 2 * LINKS)); ch.name = 'chains'; ch.frustumCulled = false; group.add(ch);      // real links: they go up over the wheel as the weight comes down
+  // the wheel each chain goes over, with a ratchet beside it, on a bracket from the pier
+  const chg = () => { const s = new THREE.Shape(), n = 14; for (let i = 0; i < n; i++) for (const [u, r] of [[0, SPR + .1], [.62, SPR + .9], [.70, SPR + .1]]){ const a = (i + u) / n * TAU, x = Math.cos(a) * r, y = Math.sin(a) * r; i || u ? s.lineTo(x, y) : s.moveTo(x, y); } s.closePath(); const h = new THREE.Path(); h.absarc(0, 0, SPR * .72, 0, TAU, true); s.holes.push(h);
+    const L = [ext(s, .7, .08, -1.1, 24), ext(annulus(SPR * .70, SPR), 1.2, .14, .3, 48), new THREE.CylinderGeometry(.75, .75, 3.6, 24).rotateX(Math.PI / 2)]; for (let i = 0; i < 5; i++) L.push(ext(quadShape([[-.26, .5], [.26, .5], [.2, SPR * .74], [-.2, SPR * .74]]), .7, .08, 0).rotateZ(i / 5 * TAU)); return merge(L); };
+  const cw = none(new THREE.InstancedMesh(chg(), plain, 2)); cw.name = 'chain wheels'; cw.frustumCulled = false; group.add(cw);
 
-  const mt = new THREE.Matrix4(), sc = new THREE.Vector3(1, 1, 1), qi = new THREE.Quaternion(), pv = new THREE.Vector3();
+  const hide = new THREE.Matrix4().makeScale(0, 0, 0), quarter = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), qz = new THREE.Quaternion(), zAx = new THREE.Vector3(0, 0, 1), mt = new THREE.Matrix4(), sc = new THREE.Vector3(1, 1, 1), qi = new THREE.Quaternion(), pv = new THREE.Vector3();
   return { group, spine, wheels,
     update(G, t, wakes){
       for (let k = 0; k < TRAIN.length; k++){ const w = TRAIN[k], teeth = G.wheel(k, t, wakes[k]), s = G.slip(k, t, wakes[k]), f = G.flash(k, t, wakes[k]), g = wheels[k], r = w.R * .055 + .28;
         g.rotation.z = w.phase + w.dir * (teeth % w.N) / w.N * TAU; g.position.z = w.z + DRAWN * s + .55 * f * Math.sin(Math.min(1, (1 - f) * 2.2) * Math.PI);      // (it seats with a small bounce)
         jw.setMatrixAt(k, mt.compose(pv.set(w.x, w.y, g.position.z + 2.0), qi, sc.set(r, r, .5))); } jw.instanceMatrix.needsUpdate = true;
-      const u = G.free(t); esc.rotation.z = ESC_OFF + wheels[0].rotation.z - TRAIN[0].phase; anc.rotation.z = -.085 * G.tick(t) * (1 - u); anc.position.y = e0.y + UP + 1.5 * u;    // (when the train runs, the anchor is lifted clear of it)
+      const u = G.free(t); esc.rotation.z = ESC_OFF + TRAIN[0].dir * (G.escape(t) % 16) * PITCH; anc.rotation.z = -.085 * G.tick(t) * (1 - u); anc.position.y = e0.y + UP + 1.5 * u;    // (when the train runs, the anchor is lifted clear of it)
       key.rotation.z = -G.key(t); spine.update(G.turn(t));
       const a = G.pendulum(t); pend.rotation.z = a; rods.scale.y = G.rod - 5; bob.position.y = -G.rod;
-      const y = -12 + 90 * G.weight(t); for (const i of [0, 1]){ const x = i ? WX : -WX; wt.setMatrixAt(i, mt.compose(pv.set(x, y, WZ), qi, sc.set(1, 1, 1))); ch.setMatrixAt(i, mt.compose(pv.set(x, 118, WZ), qi, sc.set(1, 118 - y - 11, 1))); } wt.instanceMatrix.needsUpdate = ch.instanceMatrix.needsUpdate = true;
+      const y = -12 + 90 * G.weight(t); for (const i of [0, 1]){ const x = i ? WX : -WX; wt.setMatrixAt(i, mt.compose(pv.set(x, y, WZ), qi, sc.set(1, 1, 1))); for (let j = 0; j < LINKS; j++){ const ly = y + 11.6 + j * LINK; ch.setMatrixAt(i * LINKS + j, ly > TOPY + .4 ? hide : mt.compose(pv.set(x, ly, WZ), j % 2 ? quarter : qi, sc.set(1, 1, 1))); }
+        cw.setMatrixAt(i, mt.compose(pv.set(x + (i ? SPR : -SPR), TOPY, WZ), qz.setFromAxisAngle(zAx, (i ? 1 : -1) * y / SPR), sc.set(1, 1, 1))); } cw.instanceMatrix.needsUpdate = true; wt.instanceMatrix.needsUpdate = ch.instanceMatrix.needsUpdate = true;
       U.uBob.value.set(PIVOT.x + Math.sin(a) * G.rod, PIVOT.y - Math.cos(a) * G.rod, PIVOT.z, 5.6);
       BIG.forEach((k, i) => { const w = TRAIN[k]; U.uGear.value[i].set(w.x, w.y, wheels[k].position.z, w.R); U.uGearA.value[i].set(wheels[k].rotation.z % TAU, w.arms); });
     },

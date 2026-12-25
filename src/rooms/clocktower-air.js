@@ -6,10 +6,10 @@ import { rng, STAGE } from './common.js';
    ctLight how much sun is there; and brass dust, which only shows inside a beam. */
 export function makeAir(U){
   const group = new THREE.Group(); group.name = 'air';
-  const frag = `varying vec3 vW; ${NOISE} ${GLSL} uniform float uK; uniform vec3 uAx;
+  const frag = `varying vec3 vW; ${NOISE} ${GLSL} uniform float uK, uHaze; uniform vec3 uAx;
     void main(){ vec3 V = normalize(vW - cameraPosition); float face = abs(dot(V, uAx)), near = smoothstep(4., 22., distance(vW, cameraPosition)); face = smoothstep(.45, .80, face); if (face * near < .004) discard;
-      float L = ctLight(vW); if (L < .004) discard; float d = .55 + .9 * n2(vW.xy * .045 + vec2(uT * .05, vW.z * .05)) * n2(vW.zy * .06 + 5.), m = max(dot(V, uSun), 0.), ph = .10 + .55 * pow(m, 3.) + 1.1 * pow(m, 14.);
-      gl_FragColor = vec4(uSunC * L * d * ph * face * near * uK * mix(.35, 1., smoothstep(-90., -40., vW.z)) * smoothstep(-24., -4., vW.y), 1.); }`;
+      float L = ctLight(vW); if (L < .004) discard; float d = .55 + .9 * n2(vW.xy * .045 + vec2(uT * .05, vW.z * .05)) * n2(vW.zy * .06 + 5.), m = max(dot(V, uSun), 0.), ph = .035 + .16 * pow(m, 3.) + .55 * pow(m, 24.) + 1.5 * pow(m, 160.);      // (the haze gathers round the sun: everywhere else the iron stays black)
+      gl_FragColor = vec4(uSunC * L * d * ph * face * near * uK * uHaze * mix(.35, 1., smoothstep(-90., -40., vW.z)) * smoothstep(-24., -4., vW.y), 1.); }`;
   const vert = `varying vec3 vW; void main(){ vec4 w = vec4(position, 1.);
       #ifdef USE_INSTANCING
         w = instanceMatrix * w;
