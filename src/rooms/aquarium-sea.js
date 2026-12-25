@@ -17,16 +17,19 @@ export function seaUniforms(){
   const v4 = n => Array.from({ length: n }, () => new THREE.Vector4());
   return { uT: { value: 0 }, uLean: { value: 0 }, uLight: { value: 1 }, uFall: { value: 0 }, uRise: { value: 0 }, uBelt: { value: new THREE.Vector2(0, -12) },
     uRing: { value: v4(RINGS) }, uCRing: { value: v4(RINGS) }, uWh: { value: v4(WPTS) }, uWOn: { value: 0 }, uBeat: { value: 0 }, uLamps: { value: 0 }, uOut: { value: 0 },
-    uFront: { value: v4(4) }, uSu: { value: v4(SURGES) }, uSuK: { value: new Float32Array(SURGES) }, uSink: { value: 0 } };
+    uFront: { value: v4(4) }, uSu: { value: v4(SURGES) }, uSuK: { value: new Float32Array(SURGES) }, uSink: { value: 0 }, uDark: { value: new THREE.Vector2(0, -1) } };
 }
 export const SEA_GLSL = /* glsl */`
   uniform float uT, uLean, uLight, uFall, uRise, uWOn, uBeat, uLamps, uOut; uniform vec2 uBelt;
   uniform vec4 uRing[${RINGS}]; uniform vec4 uWh[${WPTS}];
-  uniform vec4 uFront[4], uSu[${SURGES}]; uniform float uSuK[${SURGES}], uSink;
+  uniform vec4 uFront[4], uSu[${SURGES}]; uniform float uSuK[${SURGES}], uSink; uniform vec2 uDark;
   const vec3 LD = vec3(.20, .955, .22);                                   // toward the light
   float h21(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + 1.), f.x), f.y); }
   float fbm(vec2 p){ return .5 * vn(p) + .27 * vn(p * 2.03 + 7.1) + .15 * vn(p * 4.1 + 3.7) + .08 * vn(p * 8.3 + 1.9); }
+  // the lights of the street in the two descents. 1 = burning. h 0..1: how high (they go out from the top down); when the tune comes back they
+  // come on again from the lens to the far end of the avenue and from the pavement up, the first of them on the beat
+  float alight(float z, float h){ float down = 1. - smoothstep(1. - uDark.x - .02, 1. - uDark.x + .02, h * .95 + .01); return max(down, smoothstep(0., .16, uDark.y - max(0., 34. - z) * .0085 - h * .42)); }
   // one wave: n its way, k its number, a how hard it bends light. grad is where the light lands, H how it bunches
   void wave(vec2 p, vec2 n, float k, float w, float ph, float a, inout vec2 g, inout vec3 H){ float f = dot(p, n) * k + w * uT + ph, c = a * cos(f); g += n * (a / k * sin(f)); H += c * vec3(n.x * n.x, n.x * n.y, n.y * n.y); }
   void waves(vec2 p, float s, out vec2 g, out vec3 H){ g = vec2(0.); H = vec3(0.);
@@ -40,22 +43,23 @@ export const SEA_GLSL = /* glsl */`
   float fronts(vec2 p){ float s = 0., u = p.x + .28 * p.y; for (int i = 0; i < 4; i++){ vec4 f = uFront[i]; if (f.y <= 0.) continue; float x = (u - f.x) * f.z; s += f.y * (x > 0. ? exp(-x * x * .05) : exp(-x * x * .0045)); } return s; }
   float caustic(vec2 x){ float a = focus(x, .62), b = focus(x * mat2(.8, .6, -.6, .8) + 31., 1.18); return a * (.45 + .5 * b) * .62 * (.66 + fronts(x)); }
   // the great chords: a shell of pressure from the whale's belly, out through everything
-  float shell(vec3 P){ float s = 0.; for (int i = 0; i < ${SURGES}; i++){ if (uSuK[i] <= 0.) continue; float d = distance(P, uSu[i].xyz), x = (d - uSu[i].w) / (4. + .10 * uSu[i].w); s += uSuK[i] * (x > 0. ? exp(-x * x * 2.) : exp(-x * x * .30)); } return s; }
+  float shell(vec3 P){ float s = 0.; for (int i = 0; i < ${SURGES}; i++){ if (uSuK[i] <= 0.) continue; float d = distance(P, uSu[i].xyz), x = (d - uSu[i].w) / (4. + .05 * uSu[i].w); s += uSuK[i] * smoothstep(8., 40., uSu[i].w) * (x > 0. ? exp(-x * x * 2.) : exp(-x * x * .22)); } return s; }
   float whaleShade(vec3 P){ if (uWOn < .5) return 1.; float m = 1.; for (int i = 0; i < ${WPTS - 1}; i++){ vec4 a = uWh[i], b = uWh[i + 1]; float up = (a.y + b.y) * .5 - P.y; if (up < 0.) continue; vec2 q = P.xz + LD.xz / LD.y * up, ab = b.xz - a.xz; float u = clamp(dot(q - a.xz, ab) / dot(ab, ab), 0., 1.), r = mix(a.w, b.w, u), soft = 1.5 + up * .12; m = min(m, mix(1., smoothstep(r - soft * .5, r + soft, distance(q, a.xz + ab * u)), smoothstep(0., 7., up))); } return mix(.10, 1., m); }
   // what the open water looks like in a direction: bright above, the avenue glowing far down the street, ink below
   vec3 seaCol(vec3 d){ float y = d.y; vec3 c = mix(vec3(.0050, .0265, .0370), vec3(.066, .215, .160), smoothstep(-.05, .85, y)); c = mix(c, vec3(.004, .010, .024), smoothstep(.08, -.45, y));
     float down = max(0., dot(normalize(vec3(d.x, d.y * 1.5 - .10, d.z)), vec3(0., 0., -1.))); c += vec3(.070, .175, .125) * pow(down, 6.) * .60 + vec3(.36, .42, .22) * pow(down, 40.) * .30;
-    return c * (.30 + .70 * uLight); }
+    return c * (.14 + .86 * uLight); }
   vec3 seaFogK(vec3 c, vec3 P, float K){ vec3 v = P - cameraPosition; float l = length(v), d = l * K; v *= K; return c * exp(-d * vec3(.0125, .0042, .0050)) + seaCol(v / d) * (1. - exp(-max(0., d - 24.) * .0068)); }
   vec3 seaFog(vec3 c, vec3 P){ return seaFogK(c, P, 1.); }
-  float gCaus;
+  float gCaus, gShell = 1.;
   vec3 seaLit(vec3 P, vec3 N, vec3 V, vec3 A, float gloss){
     vec2 q = P.xz + LD.xz / LD.y * (P.y + 5.5); float sh = whaleShade(P), c = caustic(q); gCaus = c * sh;
     float nl = max(0., (dot(N, LD) + .22) / 1.22), deep = exp(-max(0., ${SURF.toFixed(1)} - P.y) * .0075);
-    vec3 key = vec3(1.05, .94, .62) * uLight * sh * deep * nl * (.08 + .92 * c * c * .55 + .30 * c);
+    float bright = .08 + .506 * c * c + .30 * c; bright = bright < 1.2 ? bright : 1.2 + (bright - 1.2) / (1. + .42 * (bright - 1.2));      // (the brightest lines are held back: from above they burn out)
+    vec3 key = vec3(1.05, .94, .62) * uLight * sh * deep * nl * bright;
     vec3 hemi = mix(vec3(.022, .042, .044), vec3(.050, .150, .145), .5 + .5 * N.y) * (.35 + .65 * uLight) * (.55 + .45 * sh);
     vec3 R = reflect(-V, N); float f = pow(max(0., 1. - max(0., dot(N, V))), 4.); vec3 s = seaCol(R) * (.12 + f) * gloss * 1.6 + vec3(.9, 1., .85) * pow(max(0., dot(R, LD)), 40.) * gloss * 2.2 * c * sh * uLight;
-    float su = shell(P); return A * (key * (1. + 2.2 * su) + hemi * (1. + 3. * su) + vec3(.08, .26, .19) * su) + s; }`;
+    float su = shell(P) * gShell; return A * (key * (1. + 2.2 * su) + hemi * (1. + 3. * su) + vec3(.20, .62, .46) * su * (.45 + .55 * abs(N.y))) + s; }`;
 
 /* a material of the street. v: GLSL after w (world position) and n are set · f: GLSL that may change A (albedo), E (its own light), N, gloss, ao, alpha */
 export function seaMat(U, { name = 'sea', color = 0xffffff, decl = '', vdecl = '', v = '', fdecl = '', f = '', uniforms = {}, haze = 1, ...opt } = {}){
@@ -131,8 +135,10 @@ export function makeWater(U){
   const r = rng(77), N = 12, sh = new THREE.PlaneGeometry(1, 1, 1, 1).translate(0, .5, 0), im = new THREE.InstancedMesh(sh, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: U,
     vertexShader: `varying vec2 vUv; varying vec3 vP; varying float vS; ${SEA_GLSL} void main(){ vUv = uv; vec4 b = instanceMatrix * vec4(0., 0., 0., 1.); vS = b.x * 1.7 + b.z; float wid = instanceMatrix[0][0]; vec3 to = cameraPosition - b.xyz; vec2 side = normalize(vec2(to.z, -to.x));
       float h = uv.y * ${(SURF + 5).toFixed(1)}; vec3 w = vec3(b.x, -5.5, b.z) + vec3(LD.x / LD.y * h * 1.5, h, LD.z / LD.y * h); w.xz += side * position.x * wid * (1.25 - .5 * uv.y); vP = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
-    fragmentShader: `varying vec2 vUv; varying vec3 vP; varying float vS; ${SEA_GLSL} void main(){ float x = abs(vUv.x - .5) * 2.; float a = (1. - smoothstep(.1, 1., x)); float k = .35 + .9 * vn(vec2(vUv.x * 7. + vS, uT * .16 + vS)) * (.55 + .8 * vn(vec2(vUv.x * 19. - vS, uT * .27))); float near = smoothstep(14., 46., distance(vP, cameraPosition));
-      a *= k * smoothstep(0., .5, vUv.y) * smoothstep(.97 - .40 * uSink, .62 - .40 * uSink, vUv.y) * near * uLight * uLight * whaleShade(vP) * (.8 + .5 * uFall + .3 * uRise) * (1. + 1.6 * shell(vP)); gl_FragColor = vec4(vec3(.62, .78, .46) * a * .27 * exp(-distance(vP, cameraPosition) * .004), 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }), N);
+    fragmentShader: `varying vec2 vUv; varying vec3 vP; varying float vS; ${SEA_GLSL} void main(){ // (three beams of different strength in each, none with an edge; they thin out toward the sand and dissolve near the lens)
+      float a = 0.; for (int i = 0; i < 3; i++){ float q = float(i), c = .24 + .26 * q + .09 * (h21(vec2(vS, q)) - .5) + .02 * sin(uT * .21 + vS + q * 2.), w = .055 + .055 * h21(vec2(q + 3., vS)), x = (vUv.x - c) / w; a += exp(-x * x) * (.45 + .75 * h21(vec2(vS + 7., q))); } a *= smoothstep(0., .16, vUv.x) * smoothstep(1., .84, vUv.x);
+      float k = (.35 + .9 * vn(vec2(vUv.x * 7. + vS, uT * .16 + vS)) * (.55 + .8 * vn(vec2(vUv.x * 19. - vS, uT * .27)))) * (.55 + .9 * vn(vec2(vUv.y * 5. - uT * .07, vS + vUv.x * 2.))); float near = smoothstep(25., 72., distance(vP, cameraPosition));
+      a *= k * 1.35 * smoothstep(0., .62, vUv.y) * smoothstep(.97 - .40 * uSink, .62 - .40 * uSink, vUv.y) * near * uLight * uLight * whaleShade(vP) * (.8 + .5 * uFall + .3 * uRise) * (1. + 1.6 * shell(vP)); gl_FragColor = vec4(vec3(.62, .78, .46) * a * .27 * exp(-distance(vP, cameraPosition) * .004), 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }), N);
   const spots = [[-30, -48, 13], [-12, -56, 9], [8, -46, 12], [24, -62, 16], [44, -36, 10], [-50, -20, 11], [-6, -92, 22], [40, -104, 20], [-42, -110, 24], [16, 2, 6], [-24, 14, 6], [-1, -34, 7]];
   const M = new THREE.Matrix4(); for (let i = 0; i < N; i++) im.setMatrixAt(i, M.makeScale(spots[i][2], 1, 1).setPosition(spots[i][0], 0, spots[i][1])); still(im); im.renderOrder = 6; im.name = 'aquarium:shafts';
 
@@ -143,6 +149,12 @@ export function makeWater(U){
     vertexShader: `attribute float aS; uniform float uPx; varying float vA; ${SEA_GLSL} void main(){ vec3 B = vec3(90., 60., 90.), p = position; float h = fract(position.x * 7.3); p.y -= uT * (.35 + .5 * h); p.x += uLean * 1.1 + sin(uT * .31 + h * 40.) * .8; p.z += cos(uT * .23 + h * 60.) * .8 + uT * .12; p = mod(p - cameraPosition, B) - B * .5 + cameraPosition; float d = distance(p, cameraPosition); vA = smoothstep(45., 22., d) * smoothstep(1.2, 5., d) * step(-5.4, p.y) * whaleShade(p) * (.25 + .75 * uLight) * (1. + 3.5 * shell(p));
       vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = max(1., aS * .085 * uPx * projectionMatrix[1][1] / -v.z); vA *= min(1., aS * .085 * uPx * projectionMatrix[1][1] / -v.z); }`,
     fragmentShader: `varying float vA; void main(){ vec2 q = gl_PointCoord - .5; float a = smoothstep(.25, .02, dot(q, q)) * vA; gl_FragColor = vec4(vec3(.62, .85, .74) * a * .55, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }))); snow.renderOrder = 7;
+
+  // THE WATER BEFORE THE LENS: what the first metres of it scatter back. It is thin, and it only shows on what is black: lacquer under
+  // water is never black, it is the sea's own colour. Drawn over everything, added
+  { const veil = still(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false, uniforms: U,
+      vertexShader: `varying vec3 vD; void main(){ vec4 v = inverse(projectionMatrix) * vec4(position.xy, 1., 1.); vD = transpose(mat3(viewMatrix)) * (v.xyz / v.w); gl_Position = vec4(position.xy, 0., 1.); }`,
+      fragmentShader: `varying vec3 vD; ${SEA_GLSL} void main(){ vec3 d = normalize(vD); gl_FragColor = vec4((vec3(.0035, .0140, .0125) + seaCol(d) * .055) * (.45 + .55 * uLight), 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }))); veil.renderOrder = 60; veil.name = 'aquarium:veil'; }
 
   // THE BUBBLES: each is a note of the tune on its way up (aquarium-score.js)
   const uBub = { value: Array.from({ length: BUBBLES }, () => new THREE.Vector4()) };

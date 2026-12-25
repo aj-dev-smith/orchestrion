@@ -46,8 +46,8 @@ export default {
     if (renderer?.getSize){ const v = renderer.getSize(new THREE.Vector2()); resize(v.x, v.y, renderer.getPixelRatio()); }
     const top = (l, t) => { let m = 0; for (const p of l){ const v = p.at(t); if (v > m) m = v; } return m; };
 
-    return { group, ...STAGE, far: 900, fog: new THREE.FogExp2(0x3c6c60, .0095), background: new THREE.Color(0x0c3a3c),
-      mood: { ambient: [0x3a6f66, 2.0], hemi: [0xcdf0d6, 0xb89c66, 2.1] }, footing,
+    return { group, ...STAGE, far: 900, fog: new THREE.FogExp2(0x3a6a5e, .0135), background: new THREE.Color(0x0c3a3c),
+      mood: { ambient: [0x34786a, 2.6], hemi: [0xaeeecb, 0xb0a068, 2.6] }, footing,
       place(anchors, plan){
         const live = anchors.slice(0, MAX_PAD), f = street.floor, belt = anchors.find(a => a.kind === 'belt'); if (belt) U.uBelt.value.set(belt.x, belt.z);
         lit = live.map(a => { col.set(a.color || '#bfe8d8'); const l = Math.max(col.r, col.g, col.b, .01); return { pulse: makePulse(a.cue, { P: a.P, start: a.start, decay: .55 }), r: col.r / l, g: col.g / l, b: col.b / l }; });
@@ -62,7 +62,7 @@ export default {
         // the two pianos' water: a slow swell while they play, a push with each figure, and one front of light over the sand for each
         G.figure(G.falls, t, fig); U.uFall.value = Math.min(1, .55 * Math.min(1, 1.5 * top(falls, t)) + 1.1 * fig[3] * push(fig[4])); G.figure(G.rises, t, fig); U.uRise.value = Math.min(1, .55 * Math.min(1, 1.5 * top(rises || [], t)) + 1.1 * fig[3] * push(fig[4]));
         for (let i = 0; i < 4; i++){ G.figure(i < 2 ? G.falls : G.rises, t, fig, i % 2); const u = fig[4] / FRONT, s = i < 2 ? 1 : -1; U.uFront.value[i].set(s * (-64 + 134 * u), u < 1 ? 3.1 * fig[3] * Math.min(1, 12 * u) * (1 - u) ** .6 : 0, s, 0); }
-        for (let k = 0; k < SURGES; k++){ G.surge(t, k, fig); U.uSu.value[k].set(fig[0], fig[1], fig[2], 4 + 72 * fig[3]); U.uSuK.value[k] = fig[4]; } U.uSink.value = G.sink(t);
+        for (let k = 0; k < SURGES; k++){ G.surge(t, k, fig); U.uSu.value[k].set(fig[0], fig[1], fig[2], 4 + 72 * fig[3]); U.uSuK.value[k] = fig[4]; } U.uSink.value = G.sink(t); G.dark(t, fig); U.uDark.value.set(fig[0], fig[1]);
         U.uLamps.value = G.lamps(t); U.uOut.value = G.lampsOut(t);
         const bx = U.uBelt.value.x, bz = U.uBelt.value.y;
         G.bubbles(t, buf, BUBBLES); for (let i = 0; i < BUBBLES; i++) water.uBub.value[i].fromArray(buf, 4 * i);
