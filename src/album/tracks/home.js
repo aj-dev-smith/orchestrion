@@ -325,19 +325,127 @@ for (const l of Object.keys(D)){ const best = new Map(); for (const e of D[l]){ 
 for (const k of Object.keys(P)){ const best = new Map(); for (const e of P[k]){ const id = e[0] + e[1], o = best.get(id); if (!o || o[2] < e[2]) best.set(id, e); }
   P[k] = [...best.values()].sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1])); }
 
+// ---- THE STAGE: track 1's own places (it is the same clock), and the three newcomers in the gaps ------------------------------------
+const STAGE = {
+  belt: [0, -10, 0], organ: [-22, -26, .35], bells: [22, -27, -.35], staircase: [-35, -16, .9, 3], harpcolumn: [34, -19, -.8, 2],
+  bowwheel: [-20, -9, .45], drums: [24, -9, -.3], horns: [-32.5, -1, .95], marimba: [-20.5, 7, .6], bass: [31.5, 5, -1], musicbox: [18.5, 8, -.55],
+  dulcimer: [-30, 20, .8], kalimba: [-14, 19, .4], handbells: [28, 20, -.8], theremin: [13.5, 21, -.4], riff: [-20.5, 32.5, .55], glassharp: [20, 33, -.55],
+};
+
+// ---- THE WORLD (src/rooms/clocktower.js, and clocktower-home*.js for what only this song has) ------------------------------------------
+/** the notes that quote a world: [beat, midi, velocity, voice] from [machine, from, to, gain, voice]…; the belt is 'lead' / 'alto' */
+const quote = (...src) => src.flatMap(([k, a, b, g = 1, v = 0]) => {
+  const l = k === 'lead' || k === 'alto' ? (() => { let x = k === 'lead' ? 0 : alto.delay; return (k === 'lead' ? lead : alto.notes).map(([n, d, u = 1]) => { const e = [x, n, u]; x += d; return e; }); })() : k === 'drum' ? D.floorHigh.map(([x, u]) => [x, 'C2', u]) : P[k];
+  return l.filter(e => e[0] >= a - 1e-6 && e[0] < b - 1e-6).map(e => [r4(e[0]), num(/^[A-G]#?\d/.exec(e[1])[0]), v2((e[2] ?? 1) * g), v]); }).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+const WORLD = {
+  day: [[0, .82], [ARAB, 1], [EMPTY + 4, 1], [LAST - 1, 0], [END, 0]], reset: .1,            // the clock's own hour of light; at the end back to before dawn: track 1's first
+  grain: [[ALONE, 2], [CHORALE, 1], [ARAB, .5], [SEA, 2], [FORGE, .5], [MOON, 4], [HYMN, 1], [HOME, .125], [EMPTY, 2]], stop: LAST + 2,
+  rate: [[0, 1], [ARAB, 2], [SEA, 1], [FORGE, 3], [MOON, 1], [HYMN, 2], [HOME, 5], [EMPTY, 1]], clock: { six: ALONE, beats: 4 },
+  pendulum: { release: 0, catch: 256, period: 32 },
+  bass: [...Array(12).keys()].map(i => HOME + 4 * i), waves: [[BEE, .6], [FORGE, 1], [FORGE + 3, .8], [HOME, 1.4], [B(56), .9], [CODA, .8], [EMPTY, 1.4]],
+  wheels: [[0, 'belt'], [CHORALE, 'organ', 'bells'], [24, 'bowwheel'], [32, 'horns', 'bass', 'handbells', 'musicbox'], [ARAB, 'harpcolumn', 'kalimba', 'drums'], [BEE, 'marimba', 'staircase'], [FUGUE, 'dulcimer'], [SEA, 'glassharp'], [FORGE, 'riff', 'theremin']],
+  drain: [-1.5, -5.38], drop: 276,
+  tick: [...new Set(D.hat.map(h => h[0]).filter(b => b % 2 === 0 && !(b >= FORGE && b < HYMN)))],
+  home: { full: HOME, noon: EMPTY, eclipse: [MOON - 8, MOON + 2, HYMN - 3, HYMN + 4], back: [EMPTY + 4, 2], hours: [6.275, 5.508],
+    worlds: [
+      { key: 'arabesque', at: ARAB, notes: quote(['harpcolumn', ARAB, BEE], ['kalimba', ARAB, BEE], ['kalimba', B(55), B(56)], ['harpcolumn', EMPTY, LAST], ['kalimba', EMPTY, LAST]) },
+      { key: 'bumblebee', at: BEE, notes: quote(['marimba', BEE, FUGUE], ['marimba', B(53), B(54)], ['marimba', B(55), B(56)], ['marimba', B(57), B(58)]) },
+      { key: 'little-fugue', at: FUGUE, notes: quote(['dulcimer', FUGUE, B(22)], ['organ', B(22), B(24), 1, 1], ['organ', B(24), RAG, 1, 2], ['lead', FUGUE, RAG, 1, 3], ['dulcimer', B(53), B(54)], ['bass', B(54), CODA, .7, 2], ['horns', B(56), CODA, .8, 1]) },
+      { key: 'maple-leaf', at: RAG, notes: quote(['dulcimer', RAG, SEA], ['dulcimer', B(54), B(59), .6], ['dulcimer', B(59), CLIMB]) },
+      { key: 'aquarium', at: SEA, notes: quote(['glassharp', SEA, FORGE], ['kalimba', SEA, FORGE, .9, 1], ['musicbox', SEA, FORGE, .8, 1], ['harpcolumn', HOME, CLIMB, .5, 1], ['glassharp', EMPTY, LAST]) },
+      { key: 'furnace', at: FORGE, notes: quote(['riff', FORGE, MOON], ['drum', FORGE, MOON, 1, 1], ['riff', HOME, EMPTY + 1, .9]) },
+      { key: 'clair-de-lune', at: MOON, notes: quote(['dulcimer', MOON, HYMN], ['theremin', MOON, HYMN, 1, 1], ['bells', HOME, EMPTY + 1, .8]) },
+      { key: 'jupiter', at: HYMN, notes: quote(['theremin', HYMN - 2, HOME], ['horns', HYMN - 2, HOME, .8, 1], ['theremin', HOME, EMPTY + 1], ['horns', HOME, CODA, .8, 1]) },
+    ] },
+};
+
+// ---- THE FILM ----------------------------------------------------------------------------------------
+/** a pose [eye, aim, lens] on a machine, in its own terms (as in track 1): `off` rad round from its front, `d` u away, eye height, aim height,
+    lens, aim slid `side` u along it */
+const on = (k, off, d, y, ay, fov, side = 0) => { const [x, z, yaw] = STAGE[k], a = yaw + off, X = x + side * Math.cos(yaw), Z = z - side * Math.sin(yaw), r = v => +v.toFixed(2);
+  return [r(X + d * Math.sin(a)), y, r(Z + d * Math.cos(a)), r(X), ay, r(Z), fov]; };
+/** a shot: cut in on b0 and be moving until b1 (more poses, each with its beat, may stand between) */
+const shot = (b0, b1, from, ...to) => { const last = to.pop(); return [[b0, 'c', ...from], ...to.map(([b, ...q]) => [b, 'g', ...q]), [b1 - .01, 'g', ...last]]; };
+const FILM = [
+  // IN: the album's first picture again, in the morning. (Before songTime 0 the player holds beat -5.2: one still frame, port over pad.) Then up: eight pearls
+  shot(-10.5, 0, [-10.8, 5.4, 2.6, -8.2, 8, -6, 72], [-5.2, -10.8, 5.4, 2.6, -8.2, 8, -6, 72], [-7, 3.4, 11, 0, 62, -22, 62]),
+  // ALONE
+  shot(0, 8, [-6, 8.6, 0, -1, 8, -8.6, 42], [-3.2, 7.4, .6, -.8, 7.6, -8.6, 36]),
+  shot(8, 16, [0, 17, 64, 0, 28, -96, 58], [0, 12, 50, 0, 30, -96, 60]),
+  // CHORALE: the organ breathes in, then the others, one by one
+  shot(16, 24, on('organ', .5, 17, 1, 3.5, 54), on('organ', .15, 14, 4, 4, 54)),
+  shot(24, 28, on('bowwheel', .5, 12, 2.6, 1, 48), on('bowwheel', .1, 11, 1.4, 1.4, 48)),
+  shot(28, 32, [8, 6, 3, -1, 8, -9, 46], [5, 7, 4, -.6, 8, -9, 46]),
+  shot(32, 38, on('handbells', .5, 8, .4, -2.6, 42, 2), on('handbells', .2, 7.4, 0, -2.6, 42, -2)),
+  shot(38, 43, on('musicbox', .5, 11, 2.2, -1, 48), on('musicbox', .1, 9, 1.4, -1.2, 46)),
+  shot(43, 48, [-10, 10, 18, 0, 84, -30, 62], [-6, 14, 16, 0, 46, -35, 58]),
+  // ARABESQUE
+  shot(48, 54, [-9, 35, -7, 0, 41, -35, 48], [2, 38, -10, 0, 41, -35, 44]),
+  shot(54, 57, on('harpcolumn', -.6, 10, 3, 1.4, 48), on('harpcolumn', -.9, 7.6, 1.6, 1.6, 48)),
+  shot(57, 61, on('kalimba', -.3, 8, 1, -3.6, 48), on('kalimba', .25, 7, .2, -3.6, 48)),
+  shot(61, 64, [-3, 1, 12, 0, 22, -20, 62], [0, 1.6, 13, 0, 22, -20, 62]),
+  // THE BEE
+  shot(64, 69, [-4, 38.5, -16, -2, 39.5, -35, 44], [7, 43, -7, 0, 41, -35, 42]),
+  shot(69, 72, on('marimba', -.5, 10, 2.2, -1.6, 50), on('marimba', .1, 9, 1.4, -1.6, 50)),
+  shot(72, 76, on('staircase', .3, 10, 5, 1.6, 46, -1), on('staircase', .1, 7, 4, 2, 46, 2)),
+  shot(76, 80, on('drums', .3, 13, 3, 2.7, 56), on('drums', .05, 11.6, 3, 2, 56)),
+  // THE FUGUE
+  shot(80, 84, [-4, 40, -8, 0, 41, -35, 46], [0, 40, -13, 0, 42, -35, 46]),
+  shot(84, 88, on('dulcimer', -.95, 9, 4, -2.6, 46), on('dulcimer', -.6, 7.6, 3, -2.4, 46)),
+  shot(88, 92, on('organ', -.3, 15, 1, 4, 54), on('organ', .1, 13, 3, 5, 54)),
+  shot(92, 96, [2.5, 45, -17, 1, 44, -35, 44], [-7, 38, -9, 0, 41, -35, 44]),
+  shot(96, 100, on('bass', .5, 9, -.6, -.4, 54), on('bass', .2, 8.4, -2.2, .2, 54)),
+  shot(100, 104, [-26, 10, 34, 8, 34, -40, 62], [-18, 9, 30, 8, 36, -40, 62]),
+  // THE RAG
+  shot(104, 107, [-2, 36, -13, -1, 36.5, -35, 46], [1, 42, -9.6, 0, 42.4, -35, 46]),
+  shot(107, 112, on('dulcimer', -.4, 10, 2.4, -2.6, 46), on('dulcimer', 0, 8.6, 1.4, -2.6, 46)),
+  shot(112, 116, [-9, 10, -1.6, 1.4, 7.6, -8.8, 42], [-6, 7.4, .4, 1.6, 7.4, -8.6, 40]),
+  shot(116, 120, [30, 9, 46, -8, 22, -30, 62], [22, 10, 44, -6, 24, -30, 62]),
+  // THE SEA
+  shot(120, 126, [-9, 41, -9, 0, 41, -35, 46], [5, 39, -8, 0, 41, -35, 44]),
+  shot(126, 132, on('glassharp', .4, 7.5, -.6, -3.4, 46), on('glassharp', .1, 6.6, -1.4, -3.2, 46)),
+  shot(132, 138, [0, 60, 34, 0, -5, -2, 56], [0, 46, 30, 0, -5, -4, 60]),
+  shot(138, 144, [14, 86, -46, 38, 86.5, -66, 50], [19, 90, -45, 38, 87.5, -66, 46]),
+  // THE FORGE
+  shot(144, 145.5, [5, 34, -8, 0, 41, -35, 44], [4, 34.6, -10, 0, 41, -35, 42]),
+  shot(145.5, 147, on('riff', .3, 9, .6, -2.4, 50), on('riff', .15, 8, 0, -2.4, 50)),
+  shot(147, 148.5, on('drums', .2, 13, 4, 2, 54), on('drums', .1, 11.6, 3.4, 2, 54)),
+  shot(148.5, 150, [-2, 42, -17.6, -1, 41, -35, 44], [0, 42, -18.6, 0, 41.4, -35, 44]),
+  shot(150, 152, on('marimba', .5, 9, 1.6, -1.6, 50), on('marimba', .1, 8.4, 1, -1.6, 50)),
+  shot(152, 156, on('riff', -.4, 10, -2, -1.4, 56), on('riff', -.1, 9, -2.6, -1, 56)),
+  // THE MOON: it goes over the sun
+  shot(156, 168, [-5, 13, 47, -1, 38, -60, 58], [160, -7, 14.6, 44, -3, 39, -57, 54], [-13, 19, 36, -11, 42.4, -45, 40]),
+  shot(168, 174, on('dulcimer', .8, 11, 2.4, -2, 48), on('dulcimer', .4, 10, 1.6, -2, 48)),
+  shot(174, 180, [-10.5, 33, -6, -6.5, 38, -35, 54], [-3, 31.6, -11, -.6, 34.6, -35, 46]),
+  shot(180, 184, on('theremin', .6, 8.6, -1.6, -1.4, 50), on('theremin', .2, 7.8, -1, -1.2, 50)),
+  // THE HYMN
+  shot(184, 190, [-12, 33, -8, 0, 41, -35, 48], [2, 36, -9, 0, 41, -35, 44]),
+  shot(190, 196, on('horns', 2.6, 11, 4.5, 1, 56), on('horns', 2.9, 9, 4, 1, 56)),
+  shot(196, 201, [10.5, 8.4, -.4, 0, 7.8, -9.4, 46], [7, 7, 1.6, 0, 7.6, -9.4, 46]),
+  shot(201, 208, [-12, 3, -1, 30, 40, 50, 74], [-12, 5, 1, 30, 37, 50, 78]),
+  // HOME
+  shot(208, 216, [30, 34, 100, 0, 30, -8, 54], [78, 76, 206, 0, 25, -4, 44]),
+  shot(216, 220, [-8, 5, 4, 0, 9, -9, 52], [-4, 4, 6, 1, 10, -9, 54]),
+  shot(220, 224, on('marimba', -.4, 11, -1.6, 2, 62), on('marimba', 0, 10, -2, 3, 62)),
+  shot(224, 232, [-30, 16, 70, 2, 34, -20, 60], [-14, 14, 66, 2, 35, -20, 60]),
+  shot(232, 240, [0, 72, 26, 0, -5, -2, 56], [0, 50, 24, 0, -5, -4, 60]),
+  shot(240, 252, [-40, 30, 96, 4, 34, -16, 52], [30, 40, 104, -2, 33, -12, 54]),
+  // EMPTY: XII, and its shadow comes down the aisle. Then a tick, a world, an hour
+  shot(252, 258, [0, 1.6, 62, 0, 34, -96, 62], [0, 2.4, 65, 0, 35, -96, 62]),
+  shot(258, 264, [46, 46, 118, 0, 34, -8, 52], [43, 44, 113, 0, 37, -8, 52]),
+  shot(264, 268, [0, 20, 58, 0, 40, -96, 56], [0, 18, 52, 0, 40, -96, 56]),
+  // LAST: one tick, one note; and down after it
+  shot(268, 278.4, [-4.8, 7.8, 3.6, -.4, 9.2, -8.6, 52], [272, -4.4, 7.6, 1.8, -1, 8, -8, 46], [274, -4.4, 8.4, 1.6, -1, 9, -7.8, 46], [275, -4.4, 8.5, 1.4, -.9, 7.4, -7, 45], [276, -3.4, 7.4, .6, -.9, 1.4, -6.2, 45], [277, -2.2, 4.6, -1.4, -1.4, -5.2, -5.2, 46], [-1.6, 1.6, -2.4, -1.5, -5.5, -5, 44]),
+].flat();
+
 export default {
   label: 'Home', sub: 'the marble\'s tune, with every world it came through',
   bpm: 120, barBeats: 4,
   scale: ['D', 'E', 'F#', 'G', 'A', 'B', 'C#', 'A#'],
   room: 'clocktower',
   album: { n: 10, note: 'D4' },
-  // for the room: the light, the escapement's beats, and who passes through ([beat, album track])
-  world: {
-    day: [[0, .82], [CHORALE, .9], [ARAB, 1], [SEA, .8], [FORGE, .55], [MOON, .3], [HYMN, .5], [HOME - 1, .8], [HOME, 1], [EMPTY, 1], [LAST, .85], [END, .82]],
-    tick: [...new Set(D.hat.map(h => h[0]).filter(b => b % 2 === 0 && !(b >= FORGE && b < HYMN)))],
-    guests: [[ALONE, 'wind-the-key'], [ARAB, 'arabesque'], [BEE, 'bumblebee'], [FUGUE, 'little-fugue'], [RAG, 'maple-leaf'], [SEA, 'aquarium'], [FORGE, 'furnace'], [MOON, 'clair-de-lune'], [HYMN - 2, 'jupiter'], [HOME, 'home']],
-    strokes: [], mesh: 0,
-  },
+  stage: STAGE,
+  world: WORLD,
   mix: {                                                                              // (measured machine by machine, section by section: docs/album/home.md)
     organ: [[0, .7], [BEE, .45], [FUGUE, .75], [SEA, .75], [FORGE, .32], [MOON, .75], [HYMN, .38], [HOME, .22], [EMPTY, .4], [EMPTY + 3, .8]],
     bowwheel: [[0, 1], [ARAB, .75], [SEA, .85], [FORGE, .55], [MOON, .9], [HYMN, .7], [HOME, .5], [EMPTY, .6], [EMPTY + 3, 1]],
@@ -351,9 +459,9 @@ export default {
     staircase: .5, dulcimer: [[0, .85], [RAG, .62], [FORGE, .8], [MOON, 1], [HYMN, .6], [HOME, .46]], riff: [[0, 1], [HOME, .55]],
   },
   master: { near: .25, trim: .6, fade: .8,
-    gain: [[0, -0.1], [CHORALE, -0.6], [B(8), -1.6], [ARAB, -2.6], [BEE, -2.6], [RAG, -2.1], [SEA - .2, -2.1], [SEA, -1.1], [FORGE - .2, -2.1], [FORGE, -1.1], [MOON - 2, -1.6], [MOON, -1.6], [HYMN, -1.6], [HYMN + 14, -3.1], [HOME - .2, -3.6], [HOME, -1.7], [EMPTY, -1.5], [EMPTY + 4, -1.1], [END, -0.1]],
+    gain: [[0, -0.1], [CHORALE, -0.6], [B(8), -1.6], [ARAB, -2.6], [BEE, -2.6], [RAG, -2.1], [SEA - .2, -2.1], [SEA, -1.1], [FORGE - .2, -2.1], [FORGE, -1.1], [MOON - 2, -1.6], [MOON, -1.6], [HYMN, -1.6], [HYMN + 14, -3.1], [HOME - .2, -3.6], [HOME, -1.7], [EMPTY, -1.5], [EMPTY + 4, -1.1], [274, -.2], [275.3, -45], [END + 4, -45]],     // (shut before 275.56: the next lap's marble lands on its pad there, a D nobody has written)
     width: [[0, 0], [HOME - .1, 0], [HOME, 2], [EMPTY + 3, 2], [EMPTY + 8, 0], [END, 0]] },
-  film: [],
+  film: FILM, filmCarry: true,                        // [beat, cut | glide, eye, aim, lens]; a move is already under way at its cut
   melody: lead, alto, parts: P, drums: D,
 };
 export const _form = { ALONE, CHORALE, ARAB, BEE, FUGUE, RAG, SEA, FORGE, MOON, HYMN, HOME, CODA, CLIMB, EMPTY, LAST, END };
