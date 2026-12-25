@@ -12,14 +12,14 @@ const FRAG = /* glsl */`varying vec3 vW; uniform vec4 uPad[${MAX_PAD}]; uniform 
     float iron = smoothstep(43.6, 44., abs(p.x)); iron = max(iron, smoothstep(-32., -33., p.y)); iron = max(iron, smoothstep(47., 48., p.y));
     float n1 = vn(vec3(p * .13, 1.)), n2 = vn(vec3(p * .9, 2.)), n3 = vn(vec3(p * 5., 3.));
     // sand: raked lines that swirl round what stands in it
-    float sw = p.x * .8 + 3.2 * vn(vec3(p * .055, 7.)) * 3.; float rk = sin(sw * 5.2 + p.y * .9); vec3 Ns = normalize(vec3(cos(sw * 5.2 + p.y * .9) * .26 * fine + (n2 - .5) * .35, 1., (n3 - .5) * .35 * fine + (vn(vec3(p * .9, 9.)) - .5) * .35)); vec3 aS = vec3(.050, .044, .043) * (.62 + .55 * n1 + .22 * rk * fine + .25 * (n3 - .5)); float flake = step(.965, h2(floor(p * 7.))) * fine;
+    float sw = p.x * .8 + 3.2 * vn(vec3(p * .055, 7.)) * 3.; float rk = sin(sw * 5.2 + p.y * .9); vec3 Ns = normalize(vec3(cos(sw * 5.2 + p.y * .9) * .26 * fine + (n2 - .5) * .35, 1., (n3 - .5) * .35 * fine + (vn(vec3(p * .9, 9.)) - .5) * .35)); vec3 aS = vec3(.050, .044, .043) * (.62 + .55 * n1 + .22 * rk * fine + .25 * (n3 - .5)); float flake = step(.985, h2(floor(p * 34.))) * fine * fine;
     // iron plate: big squares, checkered, worn
     vec2 pl = abs(fract(p / 7.) - .5); float seam = smoothstep(.480, .492, max(pl.x, pl.y)); vec2 ck = fract(vec2(p.x + p.y, p.x - p.y) * .9) - .5; float chk = smoothstep(.30, .22, abs(ck.x)) * smoothstep(.12, .06, abs(ck.y)) * fine; vec3 aI = vec3(.052, .050, .056) * (.6 + .6 * n1 + .5 * chk) * (1. - .7 * seam); aI = mix(aI, vec3(.09, .05, .032), smoothstep(.55, .8, n2 * .6 + n1 * .5) * .6); vec3 Ni = normalize(vec3((n2 - .5) * .10 + ck.x * chk * .5, 1., (vn(vec3(p * .9, 9.)) - .5) * .10));
     vec3 N = normalize(mix(Ns, Ni, iron)), alb = mix(aS, aI, iron); vec3 c = lit(vW, N, V, alb, mix(.42 - .12 * n1, .15 + .16 * n2, iron), mix(.10 + .5 * flake, .34 * (1. - seam), iron));
     for (int i = 0; i < ${MAX_PAD}; i++){ if (i >= uNP) break; vec2 d = p - uPad[i].xy; float r = uPad[i].z; c += alb * uPadC[i] * exp(-dot(d, d) / (r * r)) * 7.; }
     float sd = abs(abs(p.x) - ${SOW.toFixed(1)}); c += alb * heat(.75) * uSow * exp(-sd * .55) * smoothstep(-24., -14., p.y) * smoothstep(40., 30., p.y) * 5.;
     float wd = distance(p, vec2(${SUN.x.toFixed(1)}, ${SUN.z.toFixed(1)})) - ${WELL.toFixed(1)}; c += alb * heat(.2 + .6 * uHeat) * uHeat * exp(-wd * .12) * 2.;
-    float dd = distance(p, uDrain.xy); c += alb * vec3(1., .68, .28) * uDrain.z * exp(-dd * dd / 30.) * 6.;
+    float dd = distance(p, uDrain.xy); c += alb * vec3(1., .68, .28) * uDrain.z * exp(-dd * dd / 14.) * 3.5;
     gl_FragColor = vec4(air(c, vW), 1.); ${OUT} }`;
 const VW = 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
 /* a runner: one flat strip that is a channel: metal in the middle, a lip of sand each side, light on the sand beyond.

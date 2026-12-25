@@ -15,24 +15,24 @@ export const NOISE = /* glsl */`
     return mix(mix(mix(h1(i), h1(i + vec3(1,0,0)), f.x), mix(h1(i + vec3(0,1,0)), h1(i + vec3(1,1,0)), f.x), f.y),
                mix(mix(h1(i + vec3(0,0,1)), h1(i + vec3(1,0,1)), f.x), mix(h1(i + vec3(0,1,1)), h1(i + vec3(1,1,1)), f.x), f.y), f.z); }
   float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++){ s += a * vn(p); p = p * 2.03 + 17.1; a *= .5; } return s; }`;
-export const HEAT = /* glsl */`vec3 heat(float T){ float k = .25 + 1.05 * T * T; return k * vec3(smoothstep(.05, .5, T), .84 * pow(smoothstep(.2, 1.12, T), 1.45), .62 * pow(smoothstep(.55, 1.32, T), 1.7)); }`;
+export const HEAT = /* glsl */`vec3 heat(float T){ float k = .25 + 1.05 * T * T; return k * vec3(smoothstep(.05, .5, T), .05 * smoothstep(.05, .5, T) + .79 * pow(smoothstep(.2, 1.12, T), 1.45), .62 * pow(smoothstep(.55, 1.32, T), 1.7)); }`;
 /* lit(): what a surface at W, facing N, seen along V, sends back. alb = its colour, rg = how rough, f0 = its shine.
    air(): the smoke between it and the eye, brighter toward the ball. */
 export const LIT = /* glsl */`
   uniform vec4 uSun; uniform vec3 uSunC, uMoonC; uniform float uAmb, uT, uCold, uHeat; uniform vec4 uFire[2];
   vec3 lit(vec3 W, vec3 N, vec3 V, vec3 alb, float rg, float f0){
     vec3 d = uSun.xyz - W; float r = length(d); vec3 L = d / r; float nl = dot(N, L), dif = clamp((nl + .3) / 1.3, 0., 1.); dif *= dif;
-    float fall = 1. / (1. + r * r / 5200.); vec3 E = uSunC + uMoonC;
+    float fall = 1. / (1. + r * r / 4200.); vec3 E = uSunC + uMoonC;
     vec3 R = reflect(-V, N); float ang = acos(clamp(dot(R, L), -1., 1.)) - asin(min(.99, uSun.w / r)); float sp = exp(-pow(max(0., ang) / rg, 2.)) * smoothstep(-.1, .25, nl);
     float fr = f0 + (1. - f0) * pow(1. - clamp(dot(N, V), 0., 1.), 5.);
     float up = N.y * .5 + .5; vec3 cold = mix(vec3(.020, .016, .022), vec3(.052, .074, .118), up) * uAmb;
     float rim = pow(1. - clamp(dot(N, V), 0., 1.), 3.);
     vec3 fire = vec3(0.); for (int i = 0; i < 2; i++){ vec3 e = uFire[i].xyz - W; float q = length(e); fire += vec3(1., .40, .09) * uFire[i].w * clamp((dot(N, e / q) + .45) / 1.45, 0., 1.) / (1. + q * q / 260.); }
-    return alb * (E * dif * fall * 1.5 + cold * 1.6 + fire * 2.2) + E * sp * fr * fall * (.9 / (1. + rg * 5.)) + vec3(.05, .07, .11) * uAmb * rim * f0 * 1.4; }
+    vec3 tin = mix(vec3(1.), alb / max(1e-3, max(alb.r, max(alb.g, alb.b))), clamp(f0 * 1.5, 0., .85)); return alb * (E * dif * fall * 1.15 + cold * 1.6 + fire * 2.2) + E * tin * sp * fr * fall * (.9 / (1. + rg * 5.)) + vec3(.05, .07, .11) * uAmb * rim * f0 * 1.4; }
   vec3 air(vec3 c, vec3 W){
     vec3 v = W - cameraPosition; float D = length(v); vec3 dir = v / D; vec3 s = uSun.xyz - cameraPosition; float along = clamp(dot(s, dir), 0., D), miss = length(s - dir * along);
-    float h = 1. - exp(-max(0., D - 25.) * .0021); float g = exp(-max(0., miss - uSun.w * .8) / 46.) * smoothstep(0., 90., along);
-    vec3 smoke = vec3(.014, .017, .026) * uAmb + (uSunC * .040 + uMoonC * .045) * (.18 + g);
+    float h = 1. - exp(-max(0., D - 25.) * .0021); float g = exp(-max(0., miss - uSun.w * .8) / 34.) * smoothstep(0., 90., along);
+    vec3 smoke = vec3(.014, .017, .026) * uAmb + (uSunC * .015 + uMoonC * .030) * (.07 + g);
     return c * (1. - h * .78) + smoke * h * 1.5; }`;
 export const OUT = /* glsl */`
     #include <tonemapping_fragment>

@@ -353,9 +353,9 @@ export default {
   // where the machines stand (x, z, yaw, lift): tall ones at the back on either side, a window in the middle for the
   // ball, a clear way in to the belt
   stage: {
-    belt: [0, -4, 0], organ: [-24, -22, .3], horns: [24, -21, -.3, 3], riff: [-21.5, -5, .42, 1.6], drums: [21, -3, 0, 1.6],
+    belt: [0, -4, 0], organ: [-24, -22, .3], horns: [24, -21, -.3, 3], riff: [-21.5, -5, .42, 1.6], drums: [22, -3, 0, 1.6],
     staircase: [35, 11, -1.0, 2.4], pogo: [-35, 9, 1.0, 2.2], marimba: [-26, 25, .7], bass: [27, 27, -.8],
-    bowwheel: [-14, 12, .4], dulcimer: [15, 13, -.4], theremin: [-9, 31, .25], chimes: [0, 21, 0], bowls: [11, 32, -.3],
+    bowwheel: [-14, 12, .4], dulcimer: [15, 13, -.4], theremin: [-12.5, 34.5, .3], chimes: [-6.5, 23.5, .15], bowls: [13.5, 32, -.3],
   },
   // what the room is played by (all in beats): rooms/furnace-score.js
   world: {

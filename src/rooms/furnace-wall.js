@@ -24,8 +24,8 @@ const FRAG = /* glsl */`varying vec3 vW; uniform sampler2D uTab; uniform float u
     // inside a mouth: a brick room two metres deep, fire at the back, and an iron shutter that slides up
     float aa = px * .7 + .012, hole = 1. - smoothstep(-aa, aa, d); float glow = .05 + .05 * rnd;
     if (hole > .001){ vec3 v = -V; vec3 l = vec3(dot(v, Tn), v.y, -dot(v, N0)); l.z = max(l.z, .05); float t1 = 2.6 / l.z; vec3 hp = vec3(q, 0.) + l * t1; float side = max(abs(hp.x) - W, 0.); float tx = side > 0. ? (W - sign(l.x) * q.x) / max(abs(l.x), 1e-3) : t1; hp = vec3(q, 0.) + l * tx; float z = clamp(hp.z / 2.6, 0., 1.);
-      float fl = fbm(vec3(hp.x * 1.3 + rnd * 30., hp.y * 1.1 - uT * (2.2 + rnd), hp.z + uT * .7)); float T = (.30 + .78 * op) * (.62 + .62 * fl) * mix(.72, 1., z) * (1.08 - .16 * hp.y) * (.80 + .35 * uHeat);
-      vec3 fire = heat(T * (.86 + .26 * tb.r)) * 1.15; float lip = y0 + op * 2.35 + .07 * uHeat; float plate = smoothstep(-aa * .6, aa * .6, q.y - lip); vec3 sh = lit(vW, normalize(N0 + .3 * vec3(0., sin(q.y * 9.), 0.) * (1. - far)), V, vec3(.055, .052, .056) * (.7 + .5 * rnd), .3, .3); sh += heat(.42) * exp(-(q.y - lip) * 7.) * step(lip, q.y) * uHeat * (.35 + op);
+      float fl = fbm(vec3(clamp(hp.x, -2., 2.) * 1.3 + rnd * 30., clamp(hp.y, -2., 5.) * 1.1 - uT * (2.2 + rnd), hp.z + uT * .7)); float T = (.25 + .60 * op) * (.62 + .62 * fl) * mix(.72, 1., z) * (1.08 - .16 * clamp(hp.y, 0., 3.2)) * (.80 + .35 * uHeat);
+      vec3 fire = heat(T * (.86 + .30 * tb.r)) * 1.3; float lip = y0 + op * 2.35 + .07 * uHeat; float plate = smoothstep(-aa * .6, aa * .6, q.y - lip); vec3 sh = lit(vW, normalize(N0 + .3 * vec3(0., sin(q.y * 9.), 0.) * (1. - far)), V, vec3(.055, .052, .056) * (.7 + .5 * rnd), .3, .3); sh += heat(.42) * exp(-(q.y - lip) * 7.) * step(lip, q.y) * uHeat * (.35 + op);
       col = mix(col, mix(fire, sh, plate), hole); }
     // what spills: light on the stone round an open mouth, and metal over its lip
     float sp1 = op * tb.r; col += alb * heat(.95) * sp1 * exp(-max(d, 0.) * 1.5) * 4.2 * (1. - hole);

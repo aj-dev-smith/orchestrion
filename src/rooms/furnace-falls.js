@@ -11,7 +11,7 @@ const STREAM_V = /* glsl */`attribute vec3 aS; varying vec3 vS; varying vec3 vW,
 /* aS: along the fall 0..1, across −1..1, which slot of uLv. kind −1 = the pool in a basin */
 const STREAM_F = /* glsl */`varying vec3 vS, vW, vN; uniform vec4 uLv[${2 * STEPS + 2}]; ${NOISE} ${HEAT} ${LIT}
   void main(){ int i = int(vS.z + .5); vec4 L = uLv[i]; float T;
-    if (vS.x < -.5){ float n = fbm(vec3(vW.xz * .9, uT * .5 + vS.z)); float sk = smoothstep(.42, .62, n); T = mix(.24, 1.08, max(L.x, L.w * .72)) - (1. - max(L.x, .25)) * sk * .22; T *= mix(.12, 1., clamp(uHeat * 2.5, 0., 1.)); vec3 c = heat(T * .96); if (T < .2) c += vec3(.02) * uAmb; gl_FragColor = vec4(air(c, vW), 1.); }
+    if (vS.x < -.5){ float n = fbm(vec3(vW.xz * .9, uT * .5 + vS.z)); float sk = smoothstep(.42, .62, n); T = mix(.20, 1.10, max(L.x, L.w * .72)) - (1. - max(L.x, .25)) * sk * .22; T *= mix(.12, 1., clamp(uHeat * 2.5, 0., 1.)); vec3 c = heat(T * .96); if (T < .2) c += vec3(.02) * uAmb; gl_FragColor = vec4(air(c, vW), 1.); }
     else { float e = .06 * sin(vS.y * 9. + vS.z * 3.); if (vS.x > L.y + e || vS.x < L.z + e) discard; float n = vn(vec3(vS.y * 4.5 + vS.z, vS.x * 2.2 - uT * 5., vS.z * 3.)), edge = 1. - smoothstep(.55, 1., abs(vS.y)); T = .80 + .34 * n * edge - .22 * (1. - edge) + .1 * (1. - vS.x); gl_FragColor = vec4(air(heat(T), vW), 1.); }
     ${OUT} }`;
 export function makeFalls(U){
@@ -39,7 +39,7 @@ export function makeFalls(U){
   const lv = Array.from({ length: 2 * STEPS + 2 }, () => new THREE.Vector4()), str = new THREE.Mesh(sg, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...U, uLv: { value: lv } }, vertexShader: STREAM_V, fragmentShader: STREAM_F }));
   group.add(new THREE.Mesh(I.geo(), iron), new THREE.Mesh(L.geo(), lat), new THREE.Mesh(LP.geo(), lipM), new THREE.Mesh(hk.geo(), lat), str); group.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   const T = [new Float32Array(4 * STEPS), new Float32Array(4 * STEPS)];
-  return { group, update(G, t){ const po = G.pour(t), K = G.heat(t); hot.value = .22 + .55 * K; for (let w = 0; w < 2; w++){ stairAt(G, w, t, T[w]); let e = 0, px = 0, py = 0, pz = 0, open = 0;
+  return { group, update(G, t){ const po = G.pour(t), K = G.heat(t); hot.value = .12 + .30 * K; for (let w = 0; w < 2; w++){ stairAt(G, w, t, T[w]); let e = 0, px = 0, py = 0, pz = 0, open = 0;
       for (let i = 0; i < STEPS; i++){ const a = T[w], l = a[i * 4], v = lv[w * STEPS + i]; v.set(l, a[i * 4 + 1], a[i * 4 + 2], a[i * 4 + 3]); const k = l * l + .4 * (a[i * 4 + 1] > a[i * 4 + 2] ? 1 : 0), b = basin(w ? 1 : -1, i); e += k; px += b[0] * k; py += b[1] * k; pz += b[2] * k; open = Math.max(open, l); }
       const f = U.uFire.value[w]; if (e > 1e-4) f.set(px / e, py / e + 2, pz / e + 2, Math.min(2.6, .9 * Math.sqrt(e)) * Math.min(1, .3 + K)); else f.set((w ? 1 : -1) * 55, 20, -40, 0);
       pots[w].rotation.x = .10 + .30 * K + .62 * po; lv[2 * STEPS + w].set(0, Math.min(1, Math.max(0, po * 1.6 + (K > .75 ? (K - .75) * 5 : 0))), 0, 0); } } };

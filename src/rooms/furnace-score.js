@@ -62,10 +62,10 @@ export function envelope(points){
 
 /* ---- the smith: which spot under which blow, turning the ball as little as may be (a beam search) ---- */
 /** the moon, face to us: its north a little to the left, as it stands in a northern sky */
-export const FACE = (() => { const down = axis([1, 0, 0], 13 * D2R), roll = axis([0, 0, 1], 9 * D2R); return qmul(down, roll); })();
+export const FACE = (() => { const down = axis([1, 0, 0], -10 * D2R), roll = axis([0, 0, 1], 9 * D2R); return qmul(down, roll); })();
 function forge(blows){
   const R = rng(1874), pool = [...SEAS.map(s => ({ p: geo(s[0], s[1]), r: s[2] * D2R, sea: 1, rays: 0 })), ...CRATERS.map(s => ({ p: geo(s[0], s[1]), r: s[2] * D2R, sea: 0, rays: s[3] || 0, named: 1 }))];
-  const last = { p: geo(TYCHO[0], TYCHO[1]), r: TYCHO[2] * D2R, sea: 0, rays: 1 };
+  const last = { p: geo(TYCHO[0], TYCHO[1]), r: TYCHO[2] * D2R, sea: 0, rays: 1.5 };
   for (let k = 0; k < 900 && pool.length < 150; k++){                                                    // the rest of the highlands, mostly south and east
     const lat = -78 + 140 * R(), lon = -78 + 156 * R(), r = (1.1 + 2.3 * R() * R()) * D2R, p = geo(lat, lon); if (R() > (lat < -12 ? 1 : lon > 5 ? .35 : .15)) continue;
     if ([...pool, last].every(o => Math.acos(clamp(dot(o.p, p), -1, 1)) > (o.r + r) * (o.sea ? .85 : 1.05))) pool.push({ p, r, sea: 0, rays: 0 });
@@ -121,7 +121,7 @@ export function solveFurnace(cues){
   const wrap = t => t < 0 ? t : t % P;
   const HOLD = .1, STILL = .09;                              // (still for a moment after the blow, and just before the next)
   function q(t, out = [0, 0, 0, 1]){ const u = wrap(t), i = prevHit(u); if (!n){ for (let k = 0; k < 4; k++) out[k] = FACE[k]; return out; }
-    if (i < 0) return slerp(hits[0].q, hits[0].q, 0, out);
+    if (i < 0) return t >= P ? slerp(FACE, hits[0].q, smooth(u / Math.max(.1, Math.min(2.2, hits[0].t - .1))), out) : slerp(hits[0].q, hits[0].q, 0, out);   // (a new lap: from the face, back to work)
     if (i === n - 1) return slerp(hits[i].q, FACE, smooth((u - faceT[0]) / (faceT[1] - faceT[0])), out);
     const a = hits[i], b = hits[i + 1], g = b.t - a.t, T = Math.min(g - Math.min(HOLD, g * .25) - Math.min(STILL, g * .22), 1.7), t0 = b.t - Math.min(STILL, g * .22) - T;
     return slerp(a.q, b.q, smooth((u - t0) / T), out); }
@@ -139,7 +139,7 @@ export function solveFurnace(cues){
     if (nx === undefined){ const w = lastT + 1.2 + order.indexOf(h) * 1.5, y = up(u - pv, 1.4, REST); return y + (PARK - REST) * smooth((u - Math.max(w, pv + 1.4)) / 2.2); }
     const g = pv === null ? 9 : nx - pv, S = strokeFor(g), f = down(g), x = (u - (nx - f)) / f;
     if (x > 0) return S * (1 - x * x * (.55 + .45 * x));                                                    // the stroke down: from rest, always faster
-    if (pv === null) return S;                                                                             // (drawn back before the first note)
+    if (pv === null) return t < P ? S : PARK + (S - PARK) * smooth(u / Math.max(.1, Math.min(2, nx - f)));                                                                             // (drawn back before the first note)
     if (g <= 1.6) return up(u - pv, g - f - DWELL, S);
     const wind = Math.min(1.2, g * .4); return up(u - pv, .8, REST) + (S - REST) * smooth((u - (nx - f - wind)) / wind);   // a long wait: rest, then the threat
   }
@@ -166,7 +166,7 @@ export function solveFurnace(cues){
 
   const G = { P, at, beat, rollT, hits, all, wails, notes: choir, tune, lastT, q, turned, gap, kick, prevHit, wrap,
     first: hits[0]?.t ?? at(0),
-    heat: t => heatE(Math.max(0, wrap(t))),
+    heat: t => heatE(Math.max(0, wrap(t))) * (t < P ? 1 : smooth(((t % P) - .15) / 1.9)),
     cold: t => list(W.cold).length ? cold(Math.max(0, wrap(t))) : smooth((wrap(t) - P * .82) / (P * .1)),
     /** last lap's moon, going out while the next lap's black shell comes up under it (0 on a first lap) */
     carry: t => t < P ? 0 : 1 - smooth(((t % P) - .1) / 1.5),
@@ -183,7 +183,7 @@ const SECTOR = [[2, 3, 4, 13, 14], [19, 20, 21, 9, 10], [0, 1, 22, 23, 11, 12], 
 export function choirTable(G, t, out){
   out.fill(0); const u = G.wrap(t), N = G.notes;
   for (let i = 0; i < N.length; i++){ const n = N[i]; if (n.t > u + .06) break; const since = u - n.end; if (since > 3) continue;
-    const on = clamp((u - n.t + .06) / .06), off = since > -.04 ? Math.exp(-(since + .04) / .12) : 1, k = n.voice === 4 ? .5 : 1, o = k * (.35 + .65 * n.v) * on * off, g = k * n.v * on * (since > 0 ? Math.exp(-since / .8) : 1);
+    const on = clamp((u - n.t + .06) / .06), off = since > -.04 ? Math.exp(-(since + .04) / .12) : 1, k = n.voice === 4 ? .62 : 1, o = k * (.35 + .65 * n.v) * on * off, g = k * n.v * on * (since > 0 ? Math.exp(-since / .8) : 1);
     for (const b of SECTOR[n.voice]){ const j = (n.row * BAYS + b) * 4; out[j] = Math.max(out[j], o * 255); out[j + 1] = Math.max(out[j + 1], g * 255); } }
   return out;
 }
@@ -202,4 +202,4 @@ export function stairAt(G, w, t, out){
 }
 /** heat (0 cold iron … 1.2 white) → [r, g, b], the same ramp as the shaders' */
 const ss = (a, b, x) => smooth((x - a) / (b - a));
-export function heatRGB(T, out = [0, 0, 0]){ const k = .25 + 1.05 * T * T; out[0] = ss(.05, .5, T) * k; out[1] = .84 * ss(.2, 1.12, T) ** 1.45 * k; out[2] = .62 * ss(.55, 1.32, T) ** 1.7 * k; return out; }
+export function heatRGB(T, out = [0, 0, 0]){ const k = .25 + 1.05 * T * T; out[0] = ss(.05, .5, T) * k; out[1] = (.05 * ss(.05, .5, T) + .79 * ss(.2, 1.12, T) ** 1.45) * k; out[2] = .62 * ss(.55, 1.32, T) ** 1.7 * k; return out; }

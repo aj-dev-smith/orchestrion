@@ -7,7 +7,7 @@ import { SUN, CROWN, TILT, HAMMERS, MAUL } from './furnace-score.js';
 export const CROWN_R = 84;
 const sector = (r0, r1, a0, a1, n = 60) => { const s = new THREE.Shape(); for (let i = 0; i <= n; i++){ const a = a0 + (a1 - a0) * i / n; i ? s.lineTo(Math.cos(a) * r1, Math.sin(a) * r1) : s.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); } for (let i = n; i >= 0; i--){ const a = a0 + (a1 - a0) * i / n; s.lineTo(Math.cos(a) * r0, Math.sin(a) * r0); } s.closePath(); return s; };
 export function makeHammers(U){
-  const group = new THREE.Group(); group.name = 'furnace:crown'; const iron = forgeMat(U, { col: [.075, .072, .078], rg: .26, f0: .36, rust: .45, scale: .22, plates: 5.2 }), dark = forgeMat(U, { col: [.045, .044, .05], rg: .34, f0: .28, rust: .7, scale: .3 }), steel = forgeMat(U, { col: [.12, .12, .13], rg: .12, f0: .62, rust: .05, scale: .5 }), brass = forgeMat(U, { col: [.34, .20, .07], rg: .16, f0: .55, rust: .1, scale: .5 });
+  const group = new THREE.Group(); group.name = 'furnace:crown'; const iron = forgeMat(U, { col: [.075, .072, .078], rg: .26, f0: .36, rust: .45, scale: .22, plates: 5.2 }), dark = forgeMat(U, { col: [.045, .044, .05], rg: .34, f0: .28, rust: .7, scale: .3 }), steel = forgeMat(U, { col: [.12, .12, .13], rg: .12, f0: .62, rust: .05, scale: .5 }), brass = forgeMat(U, { col: [.20, .105, .032], rg: .18, f0: .75, rust: .1, scale: .5 });
   const crown = new THREE.Group(); crown.position.set(SUN.x, SUN.y, SUN.z); crown.rotation.x = TILT; group.add(crown);
   const mesh = (bag, m, to = group) => { const o = new THREE.Mesh(bag.geo(), m); to.add(o); return o; }, TAU = Math.PI * 2;
 
@@ -52,7 +52,7 @@ export function makeHammers(U){
   const cup = r => new THREE.TorusGeometry(r, 1.5, 10, 72).rotateX(Math.PI / 2); L.add(cup(rc * cr + 5.5), at(SUN.x, SUN.y + rc * cy - 4.5, SUN.z)); L.add(cup(24), at(SUN.x, 12, SUN.z)); L.add(cup(22), at(SUN.x, -14, SUN.z));
   const rg = new Bag(); rg.add(new THREE.CylinderGeometry(rr, rr, 6.4, 24).rotateZ(Math.PI / 2)); for (let k = 0; k < 8; k++) rg.add(new THREE.BoxGeometry(6.6, .5, .7), at(0, Math.cos(k / 8 * TAU) * rr, Math.sin(k / 8 * TAU) * rr, -k / 8 * TAU)); const rgeo = rg.geo();
   for (let k = 0; k < 8; k++){ const a = (k + .5) / 8 * TAU, x = Math.sin(a), z = Math.cos(a), P = new THREE.Vector3(SUN.x + x * rc * cr, SUN.y + rc * cy, SUN.z + z * rc * cr), o = new THREE.Group(); o.position.copy(P); o.rotation.y = a; const m = new THREE.Mesh(rgeo, steel); o.add(m); group.add(o); roll.push(m);
-    const p = (r, y) => [SUN.x + x * r, y, SUN.z + z * r]; for (const s of [-1, 1]){ const q = new THREE.Matrix4().makeRotationY(a).setPosition(P.x, P.y - 1.6, P.z); L.add(slab(1.3, 8, 7, .25).translate(s * 4.4, 0, 1.4), q); }
+    const p = (r, y) => [SUN.x + x * r, y, SUN.z + z * r]; for (const s of [-1, 1]){ const q = new THREE.Matrix4().makeRotationY(a).setPosition(P.x, P.y - 1.6, P.z); L.add(slab(1.3, 5.4, 6, .25).translate(s * 4.4, -1, 1.4), q); }
     bar(L, p(rc * cr + 5, SUN.y + rc * cy - 4), p(24, 12), 2.4, 3.4); bar(L, p(24, 12), p(22, -14), 2.4, 3.4); bar(L, p(22, -14), p(33, -46), 2.4, 3.4); }
   mesh(L, iron); mesh(LD, dark);
   bolt.dispose(); nut.dispose(); group.traverse(o => { if (o.isMesh) o.frustumCulled = false; });

@@ -15,6 +15,6 @@ export function ingotStyle(){
     k.box('deck', -hw, hw, T - D + .1, T, -hd, hd); const y = T - D - .10, e = .16;
     k.edge(-hw + e, hw - e, y, y + .17, hd - e - .02, hd - e, p.color, p.pulse); k.edge(-hw + e, hw - e, y, y + .17, -hd + e, -hd + e + .02, p.color, p.pulse); k.edge(hw - e - .02, hw - e, y, y + .17, -hd + e, hd - e, p.color, p.pulse); k.edge(-hw + e, -hw + e + .02, y, y + .17, -hd + e, hd - e, p.color, p.pulse); return true; };
   return { key: 'ingots', mats(kit, ctx = {}){ if (made) return made; const M = (color, map, o) => new THREE.MeshStandardMaterial({ color, map, envMap: ctx.envMap ?? null, envMapIntensity: .55, ...o });
-      made = { base: M(0x4a4442, castTex(0), { roughness: .72, metalness: .35 }), steel: M(0x6a6462, castTex(0), { roughness: .42, metalness: .7 }), deck: M(0x77706c, castTex(1), { roughness: .46, metalness: .55 }) }; return made; },
+      made = { base: M(0x746a64, castTex(0), { roughness: .72, metalness: .35 }), steel: M(0x8a817c, castTex(0), { roughness: .42, metalness: .7 }), deck: M(0x77706c, castTex(1), { roughness: .46, metalness: .55 }) }; return made; },
     low: raised, mid: raised, high: raised, dispose(){ if (made) for (const m of Object.values(made)){ m.map?.dispose(); m.dispose(); } made = null; } };
 }

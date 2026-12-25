@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { STAGE } from './common.js';
 import { makePulse } from './pulse.js';
 import { makeSpine } from '../album/spine.js';
-import { solveFurnace, heatRGB, SUN } from './furnace-score.js';
+import { solveFurnace, SUN } from './furnace-score.js';
 import { makeUniforms, forgeMat } from './furnace-light.js';
 import { makeSun } from './furnace-sun.js';
 import { makeHammers } from './furnace-hammers.js';
@@ -35,7 +35,7 @@ export default {
   build(scene, { envMap, renderer }){
     const group = new THREE.Group(); group.name = 'furnace'; const U = makeUniforms();
     const sun = makeSun(U), ham = makeHammers(U), wall = makeWall(U, envMap), falls = makeFalls(U), floor = makeFloor(U), air = makeAir(U), footing = ingotStyle();
-    const spine = makeSpine({ envMap, floor: STAGE.FLOOR, top: 172, brass: forgeMat(U, { col: [.42, .24, .085], rg: .14, f0: .6, rust: .12, scale: .3 }), iron: forgeMat(U, { col: [.05, .048, .052], rg: .3, f0: .3, rust: .5, scale: .4 }) }); spine.group.position.set(SPINE_AT[0], 0, SPINE_AT[1]);
+    const spine = makeSpine({ envMap, floor: STAGE.FLOOR, top: 172, brass: forgeMat(U, { col: [.17, .088, .026], rg: .17, f0: .78, rust: .12, scale: .3 }), iron: forgeMat(U, { col: [.05, .048, .052], rg: .3, f0: .3, rust: .5, scale: .4 }) }); spine.group.position.set(SPINE_AT[0], 0, SPINE_AT[1]);
     group.add(wall.group, floor.group, ham.group, falls.group, spine.group, sun.ball, sun.halo, air.group);
 
     let G = null, seen = null, lit = [], drain = [4.5, 6]; const col = new THREE.Color(), rgb = [0, 0, 0], fog = new THREE.FogExp2(0x120d0f, .0028), bg = new THREE.Color(0x05060a);
@@ -51,7 +51,7 @@ export default {
       place(anchors){
         const live = anchors.filter(a => a.cue?.length).slice(0, MAX_PAD), belt = anchors.find(a => a.key === 'belt');
         lit = live.map((a, i) => { col.set(a.color || '#ffd9a0'); const l = Math.max(col.r, col.g, col.b, .01), T = a.cue.map(c => c.t).sort((x, y) => x - y); floor.u.uPad.value[i].set(a.x, a.z, Math.max(4.5, Math.max(a.w || 6, a.d || 6) * .72), 1);
-          return { pulse: makePulse(a.cue, { P: a.P, start: a.start, decay: .42 }), slow: makePulse(a.cue, { P: a.P, start: a.start, decay: 2.2 }), T, P: a.P, start: a.start ?? -1e9, r: col.r / l, g: col.g / l, b: col.b / l, up: a.kind === 'hung' ? .5 : 1 }; });
+          return { pulse: makePulse(a.cue, { P: a.P, start: a.start, decay: .42 }), slow: makePulse(a.cue, { P: a.P, start: a.start, decay: 2.2 }), T, P: a.P, start: a.start ?? -1e9, r: .62 + .38 * col.r / l, g: .26 + .30 * col.g / l, b: .08 + .30 * col.b / l, up: a.kind === 'hung' ? .5 : 1 }; });
         floor.u.uNP.value = live.length; if (belt) drain = [belt.x + 4.5, belt.z + 5.9]; floor.u.uDrain.value.set(drain[0], drain[1], 0, 0);
         // the pig bed: down each side, then in to each machine at its own depth (as clear of the others as it can be)
         const paths = [], rects = live.map(a => [a.x - (a.w || 6) / 2 - .8, a.x + (a.w || 6) / 2 + .8, a.z - (a.d || 6) / 2 - .8, a.z + (a.d || 6) / 2 + .8]); const used = [];
@@ -66,10 +66,10 @@ export default {
         score(cues); const t = songTime, u = G.wrap(t), K0 = G.heat(t), kick = G.kick(t), carry = G.carry(t), cold = Math.max(G.cold(t), carry);
         let open = 0; if (G.hits.length) for (let i = 0; i < 4; i++) open += .25 * smooth((u - (G.hits[Math.min(i, G.hits.length - 1)].t - .01)) / .16); else open = 1;
         const K = K0, seal = carry > 0 ? 1 : G.tune.reduce((s, x, i) => s + (i === 5 ? .45 : .06) * smooth((u - x) / .8), .25);
-        heatRGB(.30 + .74 * K, rgb); const I = smooth(K / .12) * (.05 + .95 * open) * (.30 + 1.15 * K + .75 * kick * (.3 + .7 * K)); U.uSunC.value.set(rgb[0] * I * 1.25, rgb[1] * I * 1.25, rgb[2] * I * 1.25);
+        rgb[0] = 1; rgb[1] = .10 + .27 * Math.min(1, K) + .10 * kick; rgb[2] = .012 + .04 * K * K + .05 * kick; const I = smooth(K / .12) * (.05 + .95 * open) * (.25 + 1.25 * K + .9 * kick * (.3 + .7 * K)); U.uSunC.value.set(rgb[0] * I * 1.2, rgb[1] * I * 1.2, rgb[2] * I * 1.2);
         const m = cold * seal; U.uMoonC.value.set(.66 * m, .76 * m, .94 * m).multiplyScalar(.95); U.uHeat.value = K; U.uCold.value = cold; U.uT.value = u; U.uAmb.value = .75 + .35 * cold;
         sun.update(t); ham.update(G, t); wall.update(G, t); falls.update(G, t); spine.update(songTime / G.beat);
-        for (let i = 0; i < MAX_PAD; i++){ const L = lit[i], v = floor.u.uPadC.value[i], r = floor.run[i]; if (!L){ v.set(0, 0, 0); r.set(0, 0, 0, 0); continue; } const s = L.up * (.04 + .5 * L.pulse.at(t) + .10 * L.pulse.next(t)); v.set(L.r * s, L.g * s, L.b * s);
+        for (let i = 0; i < MAX_PAD; i++){ const L = lit[i], v = floor.u.uPadC.value[i], r = floor.run[i]; if (!L){ v.set(0, 0, 0); r.set(0, 0, 0, 0); continue; } const s = L.up * (.04 + .5 * L.pulse.at(t) + .10 * L.pulse.next(t)); v.set(L.r * s, (L.g + .30 * U.uCold.value) * s, (L.b + .55 * U.uCold.value) * s);
           // the slug: as far from the pad as it has time left
           let lo = 0, hi = L.T.length; while (lo < hi){ const q = (lo + hi) >> 1; if (L.T[q] > u) hi = q; else lo = q + 1; } let nx = lo < L.T.length ? L.T[lo] - u : 99; if (t + nx < L.start) nx = 99; r.set(L.slow.at(t) * Math.min(1, K * 1.6), nx * SLUG, nx < 1.6 ? 1 : 0, 0); }
         const last = smooth((u - (G.at(0) + 0)) / 1) * smooth((cold - .5) * 2); floor.run[MAX_PAD - 1].set(0, 999, 0, last * seal); for (const w of [0, 1]) floor.run[MAX_PAD + w].set(Math.min(1, .25 * K + .6 * U.uFire.value[w].w), 999, 0, .35 * last * seal);
