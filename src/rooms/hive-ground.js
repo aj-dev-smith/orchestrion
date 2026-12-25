@@ -13,7 +13,7 @@ export const CLUMPS = [];                                                   // [
 { const R = rng(77);
   for (let i = 0; i < 400 && CLUMPS.length < 26; i++){ const a = R() * 6.2832, d = 56 + 31 * Math.sqrt(R()), x = Math.sin(a) * d, z = HIVE.Z - Math.cos(a) * d, r = 3 + 4.5 * R(), h = 1.5 + (d - 50) / 37 * (4 + 8 * R());
     if (Math.abs(x) < STAGE.HW + r + 6 && z > STAGE.BACK - r - 4 && z < STAGE.FRONT + r + 12) continue;            // (the stage and the way in stay clear)
-    if (Math.hypot(x - POUR.x, z - POUR.z) < POUR.R + r + 3 || Math.hypot(x - HIVE.SPINE[0], z - HIVE.SPINE[1]) < 9 + r || (Math.abs(x + 54) < 22 && z < -44 && z > -76)) continue;
+    if (Math.hypot(x - POUR.x, z - POUR.z) < POUR.R + r + 13 || Math.hypot(x - HIVE.SPINE[0], z - HIVE.SPINE[1]) < 9 + r || (Math.abs(x + 54) < 22 && z < -44 && z > -76)) continue;
     if (CLUMPS.some(c => Math.hypot(x - c[0], z - c[1]) < (r + c[2]) * .8)) continue; CLUMPS.push([x, z, r, h]); } }
 void BLADES;
 
@@ -24,10 +24,10 @@ export function makeGround(air){
   for (const [cx, cz, r, h] of CLUMPS){ const n = Math.ceil(r / (a * 2)) + 1; for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++){ const x = (i + (j & 1 ? .5 : 0)) * a * 2, z = j * a * 1.732, d = Math.hypot(x, z) / r; if (d > 1 + .2 * R()) continue;
     const H = Math.max(.25, h * (1 - d * d * .85) * (.55 + .6 * R())); M.push(m4.clone().makeScale(1, H, 1).setPosition(cx + x, HIVE.FLOOR, cz + z)); seed.push(R()); } }
   const g = new THREE.CylinderGeometry(a * 1.02, a * 1.13, 1, 6, 1).translate(0, .5, 0).toNonIndexed(); g.computeVertexNormals(); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(seed), 1));
-  const stump = new THREE.ShaderMaterial({ uniforms: { ...air }, vertexShader: VS, fragmentShader: WAX + `varying vec3 vP, vN, vO; varying float vS, vTop; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float up = .5 + .5 * N.y, s = sunIn(vP), h = clamp((vP.y + 5.5) / 9., 0., 1.), e = pow(1. - max(dot(N, V), 0.), 3.), r = length(vO.xz), honey = vTop * step(.66, vS) * smoothstep(.80, .74, r);
+  const stump = new THREE.ShaderMaterial({ uniforms: { ...air }, vertexShader: VS, fragmentShader: WAX + `varying vec3 vP, vN, vO; varying float vS, vTop; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float up = .5 + .5 * N.y, s = sunIn(vP), h = clamp((vP.y + 5.5) / 9., 0., 1.), e = fres(N, V, 3.), r = length(vO.xz), honey = vTop * step(.66, vS) * smoothstep(.80, .74, r);
       vec3 toSun = normalize(vec3(.61, .10, -.79)); float lit = max(dot(N, toSun), 0.) * .7 + .3;
       vec3 c = vec3(.80, .50, .20) * (.72 + .5 * hn(vP.xy * 1.7 + vP.z)) * (vec3(.10, .10, .22) * uCrown * (.2 + .8 * up) + vec3(1., .56, .24) * (.04 + .09 * uSun)) + vec3(1., .50, .13) * s * (.10 + .75 * lit * (.35 + .65 * h) + .5 * e) + vTop * smoothstep(.70, .90, r) * vec3(1., .62, .26) * .10 * (s * 4. + .3);
-      c = mix(c, vec3(1., .42, .04) * (.10 + 1.1 * s) + vec3(1., .8, .5) * e * .4 * (s + .1), honey); gl_FragColor = vec4(air(grade(c), vP, cameraPosition, .0023), 1.);
+      c = mix(c, vec3(1., .42, .04) * (.10 + 1.1 * s) + vec3(1., .8, .5) * e * .4 * (s + .1), honey); c += vec3(.80, .50, .20) * heroAt(vP, N); gl_FragColor = vec4(air(grade(c), vP, cameraPosition, .0023), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
@@ -40,10 +40,10 @@ export function makeGround(air){
   const dg = cellGeometry(true); dg.setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(ds), 1));
   const du = { ...air, uGold: { value: new THREE.Vector4(0, 9, 0, 0) } }, dm = new THREE.ShaderMaterial({ uniforms: du, side: THREE.DoubleSide,
     vertexShader: `attribute float aD, aFloor, aSeed; varying vec3 vP, vN, vL; varying float vD, vF, vS; void main(){ vec3 q = position; float lv = .50 + .36 * aSeed; vec3 n = normal; if (aFloor > .5){ q.z += -.86 + .80 * lv + .05 * aD * aD; n = normalize(vec3(-position.xy * .5, 1.)); } vec4 l = instanceMatrix * vec4(q, 1.), w = modelMatrix * l; vL = l.xyz; vP = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * n); vD = aD; vF = aFloor; vS = aSeed; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: WAX + `uniform vec4 uGold; varying vec3 vP, vN, vL; varying float vD, vF, vS; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.) N = -N; float up = .5 + .5 * N.y; vec3 b = uGold.xyz - vL; float d = length(b), hit = uGold.w * (.30 + .70 * max(dot(N, b / max(d, .01)), 0.)) / (1. + .22 * d * d), rim = pow(1. - max(dot(N, V), 0.), 3.);
+    fragmentShader: WAX + `uniform vec4 uGold; varying vec3 vP, vN, vL; varying float vD, vF, vS; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.) N = -N; float up = .5 + .5 * N.y; vec3 b = uGold.xyz - vL; float d = length(b), hit = uGold.w * (.30 + .70 * max(dot(N, b / max(d, .01)), 0.)) / (1. + .22 * d * d), rim = fres(N, V, 3.);
       vec3 amb = vec3(.13, .12, .20) * uCrown * up + vec3(1., .58, .22) * (.06 + .20 * uSun), c;
       if (vF < .5) c = vec3(.90, .52, .16) * amb * mix(1.1, .40, smoothstep(.1, 1., vD)) + vec3(1., .62, .20) * hit * mix(.9, 1.6, smoothstep(.1, .9, vD));      // (thin wax: it glows through)
-      else { vec3 Rr = reflect(-V, N); c = vec3(1., .40, .02) * (amb * 1.1 + .06) + vec3(1., .50, .07) * hit * 2.6 + vec3(1., .86, .6) * (pow(max(dot(Rr, normalize(vec3(.6, .5, -.55))), 0.), 30.) * uSun * .7 + pow(max(dot(Rr, b / max(d, .01)), 0.), 40.) * uGold.w * 1.6) + rim * vec3(1., .72, .42) * .22; }
+      else { vec3 Rr = reflect(-V, N); c = vec3(1., .40, .02) * (amb * 1.1 + .06) + vec3(1., .50, .07) * hit * 2.6 + vec3(1., .86, .6) * (pow(clamp(dot(Rr, normalize(vec3(.6, .5, -.55))), 0., 1.), 30.) * uSun * .7 + pow(clamp(dot(Rr, b / max(d, .01)), 0., 1.), 40.) * uGold.w * 1.6) + rim * vec3(1., .72, .42) * .22; }
       gl_FragColor = vec4(air(grade(c), vP, cameraPosition, .0023), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

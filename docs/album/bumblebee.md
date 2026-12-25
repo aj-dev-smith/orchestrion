@@ -48,21 +48,31 @@ Inside a skep of comb 200 units across, and the wall of it is a keyboard. `hive-
 from the cues; the other `hive-*.js` files only draw it.
 
 - **The wall** (`hive-wall.js`): an isomorphic hex keyboard, 96 cells round. Right is a semitone, up-right +4, up-left +3.
-  Each of the 769 sixteenths lights the cell of its own pitch, and that cell keeps some honey. The tune is nearly all
+  Each sixteenth of the line lights the cell of its own pitch, and that cell keeps some honey. The tune is nearly all
   semitones, so the light crawls. The drum turns (at most .42 rad/s) to keep the live cell within .75 rad of the middle.
 - **The bumblebee** visits the machine that has the line (`world.line`). She sleeps on the flag comb until `WAKE`.
-- **The swarm** is 1500 bees on her path, some beats behind. Over beats 162-169 they gather into one giant bee (lit by its own
-  shape, glossy eyes), which bursts outward from the point of contact on the second swat, every bee pointing the way it flies.
+- **The swarm** is 1900 bees on her path, some beats behind. The top is three events on three downbeats (critic: not a slow morph): at 160 they
+  SNAP to her in a ball, at 168 they ARE one giant bee, at 176 it rears and opens its wings; a ring of light runs round the wall each time. She looks
+  it in the face, slips round behind and sits on its tail, head down, tail up against the comb: the second swat lands within two units of
+  somebody (tested), and it bursts outward from the point of contact (400 u/s), every bee pointing the way it flies.
 - **The swatter** rides the brass spine. Its head is flat on the comb exactly at 116, 184 and 210, and she is elsewhere.
   In the empty bar only crumbs fall and she slips back; at 118.75 ("bzz?") she is sitting on it.
-- **The honey**: the line lights 266 cells and its loud notes spill into 306 more below them (`spill`); 455 are lit by beat 184.
+- **The honey**: the line's cells, and more below them that its loud notes spill into (`spill`). **A swat empties the wall**: as the shock
+  (190 u/s) passes a cell its honey falls to a seventh over .4 s, and only what is played after that fills it again (278 cells over .3
+  before the first swat, 4 after it; 223 and 4 at the second). A fresh cell is bright, an old one dark honey (~1.7 s); the last flick (201-208)
+  stays lit behind the run like a comet until the bang, which sends a ring round the wall from the cell it ended in.
+- **The honey rope** (`hive-comb.js`): a flattened, twisting ribbon with a swelling for every bass note, folding into the vat; the vat rises
+  through the song, is brim full just before HIGH and runs over the side.
+- **The light goes with the tune** (`lead(t, machine)`): the machine that has the line this half bar gets a shaft of sun and a pool on the floor; the others drop back.
+- **The gold marble lights the room** on its way in and out (`world.hero`, `hero(t)`: port, pad, magnet; pin, drain).
 - **The light** is a place and an hour: the sun stands behind the RIGHT of the wall, the left is violet shade, three beams come down
   from the crown. `tint` gives each section its colour: pale morning (FLIGHT), amber-red (BUZZ), full gold (HIGH), plum (TAUNT).
 - **The ground** (`hive-ground.js`): stumps of comb and standing honey outside the stage; round the drain a ring of honey cells that
   takes the marble's gold and lets it fade, and a small bee (`guest`) that comes to look in after it.
-- **Bee vision**: over `HUM` the light is ultraviolet and a ring opens from each note of the marble's tune.
+- **Bee vision**: over `HUM` the light is ultraviolet, ordinary honey goes dim, and each of the six notes of the marble's tune opens a slow bloom on a
+  cell of its own pitch (`TUNE_AT`), up on the wall above the belt, where the camera sees them all.
 - **For the camera** (x, y, z): the sleeping bee (-51.5, 18.5, -56.7); the swats at x -52.5, z -56.7, heights 19, 55, 40;
-  the giant's body about (0, 46, -44), then (-40, 55, -41) by 184; the honey rope falls at (50, -43); the crown is overhead
+  the giant about (0, 44, -42), (2, 50, -40) reared, its tail at (-50, 55, -50) by 184; the honey rope falls at (50, -43); the crown is overhead
   at y 180. The wall is best from (0, 14, 66) looking at (-6, 26, -40), fov 58.
 - The machines stand by hand (`stage`). Nothing is within 7 units of the marble's pad, or 11 of its drain.
 
@@ -75,11 +85,14 @@ She is in nearly every shot, and the swatter is always seen before it falls.
 - **The wall as the subject**: 40-44 and 140-143.5, close on the live cell, a sixteenth at a time, the caps falling past.
 - **BUZZ**: over her shoulder as she dives at the horns; from under the bells, her above them; one push in on her face, the swarm behind, 60-68;
   then from the floor behind the grand.
-- **RECAP**: 128-136 one take at her height, back and forth over grand, kalimba and marimba. 155-160 the honey rope.
-- **Peak**: 160-184, the swarm gathers; 176-180 from high on the wall, past the giant's shoulder, how small the band is.
-- **Swats**: 114-120 one take, still from the hit until *bzz?*. 183.99-186 the giant in profile, the swatter on the left third, the
-  burst, she gets out low and to the right. 209-212 from the other side, with the swarm caught in it.
-- **Out**: 212-216.6 she goes up into the light; then down with the marble to the drain. It ends on a small bee looking into the hole.
+- **Hand to hand**: close-ups of the hocket itself at 28-33 (over the tines at the grand; the hammers), 131.5 (grand), 150-152 (marimba).
+- **CLIMB**: from the top of the staircase down it, then from its foot up. **RECAP** opens from straight above (128-131.5), her shadow going from
+  machine to machine; 143.5-150 from behind the staircase; 156.5-160 the honey, she comes to look, it runs over.
+- **Peak**: 160 wide, 168 from under the giant, 172-178 in profile as it rears, 178-180.4 from behind its shoulder, how small the band is, 180.4 she looks it in the face.
+- **Swats**: 114-120 one take, still from the hit until *bzz?*. 182.3-186 high on the left: her on its tail, the red head raised, the
+  swing, the burst, all in one shot. 208 low, her and the raised swatter on one diagonal. 209.2-212 from the other side.
+- **TAUNT**: through the bow wheel (192), from under the hand bells (196.4).
+- **Out**: 212-216.6 she goes up into the light; then down with the marble, along the belt, to the drain. It ends on a small bee looking into the hole.
 - **The clock**: `main.js filmBeat` stands at beat -7.28 while songTime < 0, so the pose on -7.28 is the whole opening.
 - **Render with `--from -2.2 --secs 84.57`** (P is 82.37): without `--secs` the film stops at beat 217, before the drain.
 - **The seam**: the belt's plan swaps balls at songTime 0, so the gold marble jumps from x -9.5 to x 7.7 there. The cut on -7.27 hides all but
@@ -112,7 +125,7 @@ the drums, the length of the last note, and all the scoring.
 
 ## Measured (offline render)
 
-−16.1 LUFS integrated, true peak −1.4 dBFS, loudness range 9.7 LU. RMS, dBFS: flight −25, buzz −18 to −22 with the line
-alone 3 to 5 under it, landing (line alone) −27 falling to −31, first swat −14, the empty bar −40 to −46, *bzz?* −26, flee −26 rising to −20,
-high −19 / −16 / −13, the bar before the second swat −21, the swat −15, taunt −23 rising to −17.
+−16.4 LUFS integrated, true peak −1.8 dBFS, loudness range 8.4 LU (the rendered film). RMS per beat, dBFS (mono, about 2.4 lower than a stereo film meter): flight −22 to −26,
+buzz −16 to −20, the marble's tune −21 to −25, first swat −16.5, the empty bar −40, recap −20, sub. p at 152 −23, high −17 / −16.5 / −16.2 with the line 4.5 to 5 under the mix,
+the bar before the second swat −23.5, the swat −13.4 (the loudest thing before the last two bangs), the last flick −27 rising to −15.6, the bangs −13.8 and −12.8.
 Three same-pitch bow-wheel repeats (beats 44, 45.5, 84) join the stroke before them; every other note is struck.

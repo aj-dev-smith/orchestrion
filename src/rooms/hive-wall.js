@@ -54,7 +54,7 @@ export function makeWall(air, dot, envMap){
   // ---- light in the air in front of the last cells played
   const hp = new Float32Array(TRAIL * 3), hc = new Float32Array(TRAIL * 2), hg = new THREE.BufferGeometry(), hPos = new THREE.BufferAttribute(hp, 3), hA = new THREE.BufferAttribute(hc, 2); hg.setAttribute('position', hPos); hg.setAttribute('aA', hA);
   const haloM = new THREE.ShaderMaterial({ uniforms: { ...air, uMap: { value: dot }, uPx: { value: 360 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: WAX + `attribute vec2 aA; uniform float uPx; varying float vA; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vA = aA.x * mix(.22, 1., smoothstep(24., 80., -mv.z)); gl_PointSize = 26. * aA.y * projectionMatrix[1][1] * uPx / -mv.z; gl_Position = projectionMatrix * mv; }`,
+    vertexShader: WAX + `attribute vec2 aA; uniform float uPx; varying float vA; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vA = aA.x * mix(.07, 1., smoothstep(24., 90., -mv.z)); gl_PointSize = 26. * aA.y * projectionMatrix[1][1] * uPx / -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: WAX + `uniform sampler2D uMap; varying float vA; void main(){ float a = texture2D(uMap, gl_PointCoord).a; gl_FragColor = vec4(gradeGlow(vec3(1., .62, .22)) * vA * .55, a); }` });
   const halo = new THREE.Points(hg, haloM); halo.frustumCulled = false; group.add(halo);
 
@@ -69,7 +69,7 @@ export function makeWall(air, dot, envMap){
   const pinions = [-.72, .62, 2.5].map(a => { const m = new THREE.Mesh(pg, brass); m.position.set(Math.sin(a) * (Rg - pr - .2), HIVE.FLOOR + .5, -Math.cos(a) * (Rg - pr - .2)); m.userData.boxes = []; m.userData.a = a; fixed.add(m); return m; });
 
   // ---- one song on it
-  let G = null, order = null; const s3 = [0, 0, 0], v = new THREE.Vector3(), W = new THREE.Vector3();
+  let G = null, order = null; const s3 = [0, 0, 0, 0], v = new THREE.Vector3(), W = new THREE.Vector3();
   function score(g){ G = g; kind.set(base); state.fill(0);
     order = g.cells; let n = 0; for (const k of order){ if (n < MAX_CAPS && k.idx < N){ kind[k.idx] = (kind[k.idx] % 1); caps.setMatrixAt(n, frame(k.r, k.c, M, PITCH * rowOf(k.r).s * .02)); k.cap = n++; } else k.cap = -1; }
     caps.count = n; caps.instanceMatrix.needsUpdate = true; aKind.needsUpdate = true; }
@@ -77,16 +77,14 @@ export function makeWall(air, dot, envMap){
   const where = (r, c, turn, out) => { const o = rowOf(r), a = cellAngle(r, c) + turn, q = o.rad - 1.5; return out.set(HIVE.X + Math.sin(a) * q, o.y, HIVE.Z - Math.cos(a) * q); };
   return { group, fixed, mat, haloM, where, tex, score,
     update(t){ if (!G) return; const tau = G.tauOf(t), turn = G.turn(t); group.rotation.y = -turn;
-      for (const k of order){ G.cellState(k, tau, s3); const i = k.idx * 4; state[i] = s3[0]; state[i + 1] = s3[1]; state[i + 2] = s3[2]; if (k.cap >= 0) capAge[k.cap] = s3[2]; }
-      for (const k of G.spill){ G.spillState(k, tau, s3); const i = k.idx * 4; state[i] = s3[0]; state[i + 1] = s3[1]; state[i + 2] = s3[2]; }
+      for (const k of order){ G.cellState(k, tau, s3); const i = k.idx * 4; state[i] = s3[0]; state[i + 1] = s3[1]; state[i + 2] = s3[3]; if (k.cap >= 0) capAge[k.cap] = s3[2]; }
+      for (const k of G.spill){ G.spillState(k, tau, s3); const i = k.idx * 4; state[i] = s3[0]; state[i + 1] = s3[1]; state[i + 2] = s3[3]; }
       tex.needsUpdate = true; aAge.needsUpdate = true;
       let j = -1; { let lo = 0, hi = G.notes.length; while (lo < hi){ const m = (lo + hi) >> 1; if (G.notes[m].t <= tau) lo = m + 1; else hi = m; } j = lo - 1; }
       for (let i = 0; i < TRAIL; i++){ const e = G.notes[j - i]; let a = 0; if (e){ const d = tau - e.t; a = e.w * (i ? .5 : 1) * (.85 * Math.exp(-d / .09) + .15 * Math.exp(-d / .3)); const o = rowOf(e.r), an = cellAngle(e.r, e.c); hp[i * 3] = Math.sin(an) * (o.rad - 3.5); hp[i * 3 + 1] = o.y; hp[i * 3 + 2] = -Math.cos(an) * (o.rad - 3.5); } else hp[i * 3] = hp[i * 3 + 1] = hp[i * 3 + 2] = 0; hc[i * 2] = a; hc[i * 2 + 1] = i ? .5 : .72 + .28 * a; }
       hPos.needsUpdate = hA.needsUpdate = true;
       for (const p of pinions) p.rotation.y = -turn * teeth / pn + p.userData.a;
-      const U = mat.uniforms.uBloomC.value; for (let i = 0; i < 6; i++){ const e = G.tune[i]; if (!e || tau < e.t){ U[i].w = 99; continue; } const r = 11; let c = ((e.m - 48 - 4 * r) % 12 + 12) % 12, best = 1e9, bc = c;   // (any octave: the one nearest the middle of the stage)
-        const turnAt = G.turn(e.t); for (let q = c; q < COLS; q += 12){ let a = cellAngle(r, q) + turnAt - .12; a = Math.abs(a - Math.round(a / 6.2832) * 6.2832); if (a < best){ best = a; bc = q; } }
-        where(r, bc, turn, W); U[i].set(W.x, W.y, W.z, tau - e.t); }
+      const U = mat.uniforms.uBloomC.value; for (let i = 0; i < 6; i++){ const e = G.tune[i]; if (!e || tau < e.t){ U[i].w = 99; continue; } where(e.r, e.c, turn, W); U[i].set(W.x, W.y, W.z, tau - e.t); }
       void v; } };
 }
 export { TOP_ROW };

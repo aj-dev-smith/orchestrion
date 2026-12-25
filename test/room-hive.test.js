@@ -5,7 +5,8 @@ import room from '../src/rooms/hive.js';
 import { HIVE, TOP_ROW, SW, solveHive, touching, colOf, cellAngle, rowOf, midiOf, DA, OUT } from '../src/rooms/hive-score.js';
 import { BLADES, POUR, inBlade } from '../src/rooms/hive-comb.js';
 import { CLUMPS } from '../src/rooms/hive-ground.js';
-import { giantForm, SWARM } from '../src/rooms/hive-bees.js';
+import { giantForm, giantAt, SWARM } from '../src/rooms/hive-bees.js';
+import { filmAt, sanitizeFilm } from '../src/film/cameras.js';
 import song from '../src/album/tracks/bumblebee.js';
 /* ============================================================
    The Hive (src/rooms/hive.js): what is particular to it. The generic contract runs for every room in
@@ -37,16 +38,29 @@ describe('The Hive: the wall is a keyboard', () => {
     for (let t = 0; t < G.P - .1; t += .05) expect(Math.abs(G.turn(t + .05) - G.turn(t)) / .05).toBeLessThan(.42);
     const gap = (G.turn(G.P - 1e-6) - G.turn(0)) / (2 * Math.PI); expect(Math.abs(gap - Math.round(gap))).toBeLessThan(1e-3);
   });
-  it('honey: none before a cell is first played, more each time, gone by the next lap', () => {
-    const k = G.cells.reduce((m, c) => c.t.length > m.t.length ? c : m), o = [0, 0, 0];
-    G.cellState(k, k.t[0] - .01, o); expect(o).toEqual([0, 0, -1]);
-    G.cellState(k, k.t[0] + .001, o); expect(o[0]).toBeGreaterThan(.3 * k.w[0]);
-    let last = 0; for (let i = 0; i < k.t.length; i++) if (!(k.t[i + 1] - k.t[i] < .4)){ G.cellState(k, k.t[i] + .4, o); expect(o[1]).toBeGreaterThan(last); last = o[1]; }
+  it('honey: none before a cell is first played, more each time (until a blow empties it), gone by the next lap', () => {
+    const k = G.cells.reduce((m, c) => c.t.length > m.t.length ? c : m), o = [0, 0, 0, 0], era = t => k.drain.filter(d => d <= t).length;
+    G.cellState(k, k.t[0] - .01, o); expect(o).toEqual([0, 0, -1, 0]);
+    G.cellState(k, k.t[0] + .001, o); expect(o[0]).toBeGreaterThan(.3 * k.w[0]); expect(o[3]).toBeGreaterThan(.99);
+    let last = 0; for (let i = 0; i < k.t.length; i++) if (!(k.t[i + 1] - k.t[i] < .4) && era(k.t[i]) === era(k.t[i] + .4)){ if (i && era(k.t[i - 1]) !== era(k.t[i])) last = 0; G.cellState(k, k.t[i] + .4, o); expect(o[1]).toBeGreaterThan(last); last = o[1]; }
     G.cellState(k, G.P - .01, o); expect(o[1]).toBeLessThan(.01);
   });
   it('what a loud note spills fills cells of its own, after the note, and is gone by the next lap', () => {
-    const own = new Set(G.cells.map(k => k.idx)), o = [0, 0, 0]; expect(G.spill.length).toBeGreaterThan(150); expect(new Set(G.spill.map(k => k.idx)).size).toBe(G.spill.length);
-    for (const k of G.spill){ expect(own.has(k.idx)).toBe(false); G.spillState(k, k.t - .01, o); expect(o[1]).toBe(0); G.spillState(k, k.t + 1, o); if (k.t < G.P - 6) expect(o[1]).toBeGreaterThan(0); G.spillState(k, G.P - .01, o); expect(o[1]).toBeLessThan(.01); }
+    const own = new Set(G.cells.map(k => k.idx)), o = [0, 0, 0, 0]; expect(G.spill.length).toBeGreaterThan(150); expect(new Set(G.spill.map(k => k.idx)).size).toBe(G.spill.length);
+    for (const k of G.spill){ expect(own.has(k.idx)).toBe(false); expect(k.t.every((t, i) => !i || t > k.t[i - 1])).toBe(true); G.spillState(k, k.t[0] - .01, o); expect(o[1]).toBe(0); G.spillState(k, k.t[0] + .5, o); if (k.t[0] < G.P - 6) expect(o[1]).toBeGreaterThan(0); G.spillState(k, G.P - .01, o); expect(o[1]).toBeLessThan(.01); }
+  });
+  it('each of the first two swats knocks the honey out of the wall, and the tune fills it again', () => {
+    const o = [0, 0, 0, 0], full = t => G.cells.filter(k => G.cellState(k, t, o)[1] > .3).length + G.spill.filter(k => G.spillState(k, t, o)[1] > .3).length;
+    expect(G.blows).toEqual([F.SWAT, F.FALL].map(at));
+    for (const [t, next] of [[at(F.SWAT), at(F.HIGH)], [at(F.FALL), at(F.TOP)]]){ const before = full(t - .02), after = full(t + 1.2); expect(before).toBeGreaterThan(120); expect(after).toBeLessThan(before * .12); expect(full(next)).toBeGreaterThan(before * .5); }
+    // (no cell jumps: it runs out, it does not blink out)
+    for (const k of G.cells.slice(0, 60)) for (const d of k.drain){ const a = G.cellState(k, d - 1e-4, o)[1], b = G.cellState(k, d + 1e-4, o)[1]; expect(Math.abs(a - b)).toBeLessThan(.02); }
+  });
+  it('the marble\'s own tune blooms on six cells of its own pitches, clear of the belt from where the camera stands', () => {
+    expect(G.tune.map(e => e.m)).toEqual(song.melody.reduce((l, [n, d]) => { if (l.b >= F.tune[0] && l.b < F.tune[1] && d >= .5) l.o.push(midiOf(n)); l.b += d; return l; }, { b: 0, o: [] }).o); expect(G.tune.length).toBe(6);
+    const film = sanitizeFilm(song.film), ndc = (q, p) => { const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nz = a => a.map(v => v / Math.hypot(...a)), f = nz(sub(q.aim, q.eye)), r = nz(cr(f, [0, 1, 0])), u = cr(r, f), d = sub(p, q.eye), z = dot(d, f), k = Math.tan(q.fov * Math.PI / 360); return [dot(d, r) / z / k * 9 / 16, dot(d, u) / z / k]; };
+    for (const e of G.tune){ expect(((e.c + 48 + 4 * e.r - e.m) % 12 + 12) % 12).toBe(0);
+      if (e.t > at(F.SWAT - 2)) continue; const q = filmAt(film, (e.t - rollT) / beat + .2, song.filmCarry), [x, y] = ndc(q, G.cellPos(e.r, e.c, e.t)); expect(Math.abs(x)).toBeLessThan(.85); expect(y).toBeLessThan(.9); expect(y).toBeGreaterThan(ndc(q, [0, 15.9, -12.3])[1]); }
   });
   it('a sixteenth is a flash, not a glow: most of it is gone when the next one comes', () => {
     const k = G.cells.find(k => k.t.length === 1 && k.w[0] > .4), a = [0, 0, 0], b = [0, 0, 0]; G.cellState(k, k.t[0] + .001, a); G.cellState(k, k.t[0] + beat / 4, b); expect(b[0]).toBeLessThan(a[0] * .55);
@@ -70,6 +84,9 @@ describe('The Hive: three swats, three misses', () => {
   it('she sits there until the last moment, and is not there when it lands', () => {
     for (const [i, w] of G.swats.entries()){ const h = head(w); if (i !== 1){ G.bee(w.t - .2, b); expect(Math.hypot(b[0] - h[0], b[1] - h[1], b[2] - h[2])).toBeLessThan(HIVE.HEAD); } G.bee(w.t, b); expect(Math.abs(b[1] - w.y) > HIVE.HEAD || b[2] - h[2] > 4).toBe(true); }
   });
+  it('the second one lands on the giant: somebody of its tail is within two units of the head, and the comb is behind', () => {
+    const w = G.swats[1], g = [0, 0, 0, 0, 0, 0, 0], h = head(w); G.giant(w.t, g); let d = 1e9; for (const e of giantForm()) if (Math.abs(e.hinge) < .5){ const p = giantAt(e.p, g, w.t / beat); d = Math.min(d, Math.hypot(Math.max(0, Math.hypot(p[0] - h[0], p[1] - h[1]) - HIVE.HEAD), p[2] - h[2])); } expect(d).toBeLessThan(2);
+  });
   it('the empty bar: nothing of hers in it until "bzz?", when she is sitting on the swatter', () => {
     G.bee(at(118.75), b); expect(b[1]).toBeGreaterThan(G.swats[0].y + 4); expect(Math.abs(b[0] - head(G.swats[0])[0])).toBeLessThan(2); G.swat(at(118.75), s); expect(s[0]).toBeLessThan(.02);
     G.bee(at(117), b); expect(b[1]).toBeGreaterThan(G.swats[0].y + 15);
@@ -92,6 +109,10 @@ describe('The Hive: the bees', () => {
     expect(G.swarm.length).toBe(SW * 16); expect(G.swarm.every(Number.isFinite)).toBe(true);
     const f = giantForm(); expect(f.length).toBe(SWARM); for (const b of [0, 1, 2, 3, 4]) expect(f.filter(e => e.band === b).length, `band ${b}`).toBeGreaterThan(40);
     const z = f.map(e => e.p[2]); expect(Math.max(...z) - Math.min(...z)).toBeGreaterThan(30);
+  });
+  it('every number is a number, on every beat of the form and every note of the tune', () => {
+    const o = new Float32Array(16), marks = [...Object.values(F).flat().filter(Number.isFinite).map(at), ...G.tune.map(e => e.t), ...G.rings.map(r => r.t)];
+    for (const m of marks) for (const t of [m - 1e-6, m, m + 1e-6]){ for (const f of ['mood', 'tint', 'bee', 'swat', 'giant', 'bass', 'hero']) expect([...G[f](t, o)].every(Number.isFinite), `${f} ${t}`).toBe(true); expect(Number.isFinite(G.flash(t) + G.turn(t) + G.lead(t, 'marimba'))).toBe(true); for (const k of [...G.cells, ...G.spill].slice(0, 40)) expect((k.h ? G.spillState : G.cellState)(k, t, [0, 0, 0, 0]).every(Number.isFinite)).toBe(true); }
   });
   it('any other song works too: no world, no drums, no cues at all', () => {
     for (const c of [CUES, { ...CUES, drums: null }, null, undefined]){ const g = solveHive(c), o = new Float32Array(16); for (const t of [-2, 0, 5, 40]){ for (const f of ['mood', 'tint', 'bee', 'swat', 'giant', 'bass']) expect([...g[f](t, o)].every(Number.isFinite), f).toBe(true); expect(Number.isFinite(g.turn(t))).toBe(true); } }

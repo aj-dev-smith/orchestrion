@@ -6,11 +6,14 @@ import * as THREE from 'three';
    is the hive's own colour script (garnet when it is angry, a bee's ultraviolet when it is quiet), `air` the haze.
    ============================================================ */
 export const makeAir = () => ({ uSun: { value: .85 }, uUv: { value: 0 }, uGar: { value: 0 }, uCrown: { value: .9 }, uT: { value: 0 }, uShock: { value: new THREE.Vector4(0, 0, 0, 0) },
-  uKey: { value: new THREE.Vector3(1, 1, 1) }, uHot: { value: .8 }, uDusk: { value: .7 } });
+  uKey: { value: new THREE.Vector3(1, 1, 1) }, uHot: { value: .8 }, uDusk: { value: .7 }, uShockK: { value: 1 }, uFlash: { value: 0 }, uHero: { value: new THREE.Vector4(0, 0, 0, 0) } });
 
 export const WAX = /* glsl */`
-  uniform float uSun, uUv, uGar, uCrown, uT, uHot, uDusk; uniform vec4 uShock; uniform vec3 uKey;
+  uniform float uSun, uUv, uGar, uCrown, uT, uHot, uDusk, uShockK, uFlash; uniform vec4 uShock, uHero; uniform vec3 uKey;
   #define SUN_A .66
+  float fres(vec3 N, vec3 V, float k){ return pow(clamp(1. - abs(dot(N, V)), 0., 1.), k); }   // (clamped: a normal stretched a hair past 1 is a NaN here, and one NaN pixel is a black square once the bloom has spread it)
+  vec3 fin(vec3 c){ return c.r + c.g + c.b < 1e4 && c.r + c.g + c.b > -1e4 ? c : vec3(.02, .01, .005); }
+  vec3 heroAt(vec3 p, vec3 N){ if (uHero.w < .001) return vec3(0.); vec3 b = uHero.xyz - p; float d = length(b); return vec3(1., .66, .24) * uHero.w * (.35 + .65 * max(dot(N, b / max(d, .01)), 0.)) / (1. + .035 * d * d); }   // the gold marble's own light, on whatever it goes past
   float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float hn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + 1.), f.x), f.y); }
   float sunIn(vec3 p){                                       // the sun behind the wall at p: it stands on the RIGHT. A hot patch, a wide warm third, and the far side in shade
@@ -24,7 +27,7 @@ export const WAX = /* glsl */`
     return mix(c, l * vec3(.34, .30, 1.42) + vec3(.004, .004, .022), uUv); }
   vec3 gradeGlow(vec3 c){ float l = dot(c, vec3(.4, .4, .2)); return mix(c, l * vec3(.38, 1.05, 1.5), uUv); }   // (lit honey fluoresces)
   vec3 airC(vec3 p){ float s = sunIn(vec3(p.x, max(p.y, 8.), p.z)); return grade(vec3(.60, .29, .080) * (.012 + .80 * s)) + mix(vec3(.021, .010, .027), vec3(.010, .012, .045), uUv) * uDusk * .40 + vec3(.05, .07, .16) * .22 * uCrown * smoothstep(40., 170., p.y); }
-  vec3 air(vec3 c, vec3 p, vec3 eye, float dens){ float d = length(p - eye) * dens * 2.35; return mix(airC(p), c, exp(-d * d)); }   // (pale on the sun's side, violet on the other: the far wall lifts off what stands before it)
+  vec3 air(vec3 c, vec3 p, vec3 eye, float dens){ float d = length(p - eye) * dens * 2.35; return fin(mix(airC(p), c, exp(-d * d))); }   // (pale on the sun's side, violet on the other: the far wall lifts off what stands before it)
 `;
 
 /** one honeycomb cell, a pitch wide (flat to flat), its mouth at z = 0 facing +z, pointy side up. aKind of vertex:
@@ -66,8 +69,8 @@ export function combMat(air, { wall = false, state = null, cols = 96, rows = 1, 
         #endif
         vec3 c0 = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz; float bl = 0.;
         #ifdef WALL
-          for (int i = 0; i < 6; i++){ float a = uBloomC[i].w; if (a < 9.){ float d = distance(c0, uBloomC[i].xyz), R = 4. + 34. * (1. - exp(-a * 1.5)); bl += (.10 + .90 * uUv) * exp(-a * .75) * (.95 * exp(-d * d / 60.) + .6 * exp(-(d - R) * (d - R) / 26.)); } }
-          { float w = distance(c0, uShock.xyz) - 190. * uShock.w; bl += step(1e-4, uShock.w) * exp(-uShock.w * 3.4) * .6 * exp(-w * w / 160.); }   // a blow runs round the whole wall
+          for (int i = 0; i < 6; i++){ float a = uBloomC[i].w; if (a < 9.){ float d = distance(c0, uBloomC[i].xyz), R = 3. + 40. * (1. - exp(-a * 1.1)); bl += (.05 + .95 * uUv) * (1.9 * (.45 + .55 * exp(-a * 1.1)) * exp(-d * d / 34.) + 1.5 * exp(-a * 1.05) * exp(-(d - R) * (d - R) / 11.)); } }
+          { float w = distance(c0, uShock.xyz) - 190. * uShock.w; bl += step(1e-4, uShock.w) * exp(-uShock.w * 2.4) * .75 * uShockK * exp(-w * w / 130.); }   // a blow runs round the whole wall
         #endif
         vB = bl; vR = aD; vPl = step(.001, S.g);
         if (aFloor > .5){ float r = aD, z = -.86, dome = 0.;
@@ -88,12 +91,13 @@ export function combMat(air, { wall = false, state = null, cols = 96, rows = 1, 
         vec3 cool = vec3(.10, .115, .20) * uCrown * (.10 + .90 * up) * (.22 + .78 * smoothstep(0., 150., vP.y));                    // the crown's daylight, from above
         vec3 warm = vec3(1., .52, .20) * (.035 + .075 * uSun);                                                                      // the hive lighting itself
         vec3 wax = mix(vec3(.74, .42, .14), vec3(.92, .68, .36), vSeed) * vT * old * grain, c;
-        float g = vS.r, hot = g * g; vec3 lit = vec3(0.);
+        float eyeD = distance(cameraPosition, vP), close = smoothstep(12., 62., eyeD), fresh = vS.b, lee = .34 + .86 * smoothstep(.02, .36, sunIn(vP) / max(uSun, .05)), lip = mix(1.30, .42, smoothstep(-.36, .40, vQ.y)), quiet = 1. - .78 * uUv;   // (how new the honey is; the sun's side and the other; every cell dark under its lip and bright at the foot, where the honey lies)
+        float g = vS.r * mix(.62, 1., close), hot = g * g; vec3 lit = vec3(0.);
         if (vF < .5){                                        // ---- the walls and their rims
           float rim = 1. - smoothstep(0., .10, vD);
           vec3 thru = mix(vec3(1.0, .52, .12), vec3(.80, .20, .02), smoothstep(0., .9, vD));                                      // light through the wax: pale where thin, red where thick
           c = wax * (cool + warm) * mix(.55, 1.15, rim) + thru * sun * mix(.42 * (1. - .45 * vD), .30, rim) * vT;
-          lit = mix(vec3(1., .42, .07), vec3(1., .86, .52), rim * .6 + hot * .4) * (g * (1.35 - .5 * vD) + vS.a * .7 * (1. - .4 * vD) + .34 * vPl * vS.g * (.45 + uSun * .75));
+          lit = mix(vec3(1., .42, .07), vec3(1., .86, .52), rim * .6 + hot * .4) * (g * (1.35 - .5 * vD) + vS.a * .7 * (1. - .4 * vD) + .34 * vPl * vS.g * (.30 + .70 * fresh) * lee * quiet * (.45 + uSun * .75));
           c *= 1. - .25 * smoothstep(.55, 1., vD);
         } else if (vK < .5){                                 // ---- an empty cell: the membrane, three leaning facets, the sun straight through
           float a = atan(vQ.y, vQ.x), f3 = floor(mod(a / 2.0944 + .25, 3.)); 
@@ -102,8 +106,10 @@ export function combMat(air, { wall = false, state = null, cols = 96, rows = 1, 
           c = wax * vec3(.95, .80, .66) * (cool * 1.2 + warm * 1.1) * (.8 + .4 * hn(vQ * 22. + vSeed * 90.)) + vec3(.80, .33, .08) * sun * .34 * (1. - .4 * vR * vR);
         } else if (vK < 2.5){                                // ---- honey: deep = garnet, thin = straw
           float h = vS.g, dep = h * (1.25 - .35 * vR * vR); vec3 T = exp(-vec3(.30, 1.25, 4.2) * dep);
-          c = vec3(1., .70, .26) * T * (sun * 1.45 + .13); lit = vec3(1., .56, .12) * (g * 2.6 + PLAYED * h * (.45 + uSun * .75)) * mix(vec3(1.), T, .55) + vec3(1., .93, .72) * hot * 2.2 * (1. - vR * .7);
-          vec3 R = reflect(-V, N); float sky = smoothstep(.55, .95, R.y); c += cool * .45 * sky + vec3(1., .85, .6) * pow(max(dot(R, normalize(vec3(.35, .42, -.83))), 0.), 24.) * uSun * .5 + (.03 + .4 * pow(1. - max(dot(N, V), 0.), 4.)) * (cool * .5 + warm) * .6;
+          c = vec3(1., .70, .26) * T * (sun * 1.45 + .13) * mix(1., lip, .55); lit = vec3(1., .56, .12) * g * mix(1.5, 2.6, close) * mix(vec3(1.), T, .55) + vec3(1., .93, .72) * hot * mix(.8, 2.2, close) * (1. - vR * .7);
+          lit += mix(vec3(1., .40, .035), vec3(1., .60, .15), fresh) * PLAYED * h * (.33 + .62 * fresh) * (.68 + .5 * vSeed) * lee * lip * quiet * (.45 + uSun * .75) * mix(vec3(1.), T, .75);   // what was played: a few seconds bright, then dark honey
+          vec3 R = reflect(-V, N); float sky = smoothstep(.55, .95, R.y); c += cool * .45 * sky + vec3(1., .85, .6) * pow(clamp(dot(R, normalize(vec3(.35, .42, -.83))), 0., 1.), 24.) * uSun * .5 + (.03 + .4 * fres(N, V, 4.)) * (cool * .5 + warm) * .6;
+          { vec3 gl = normalize(vec3(-vP.x, 0., -6. - vP.z) + vec3(1e-4)) + vec3(0., .36, 0.); c += vec3(1., .88, .62) * pow(clamp(dot(R, normalize(gl)), 0., 1.), 110.) * (.25 + uSun * .85) * h * (1. - .6 * uUv) * mix(1., .16, smoothstep(30., 90., eyeD)); }   // (the crown, seen in the honey: a glint that walks as you do)
           float bub = smoothstep(.075, .05, distance(vQ, vec2(cos(vSeed * 44.), sin(vSeed * 71.)) * .25)); c += bub * .10 * (sun + g);
         } else { c = vT * (cool + warm * 1.6 + sun * .28) * (.62 + .62 * hn(vQ * 26. + vSeed * 50.)); }
         #ifndef WALL
@@ -112,7 +118,7 @@ export function combMat(air, { wall = false, state = null, cols = 96, rows = 1, 
         #ifdef WALL
           { float s = fract(vSeed * 37.31), b = step(.955, s) * (1. - smoothstep(.16, .5, uSun)) * (1. - .8 * uUv) * (1. - vPl); lit += b * vec3(1., .44, .09) * (vF > .5 ? .55 : .28) * (.12 + .88 * pow(.5 + .5 * sin(uT * 1.35 + s * 600.), 3.)); }   // (asleep: here and there one breathes)
         #endif
-        lit += vec3(1., .80, .48) * vB * (vF > .5 ? 1.25 : .7);
+        lit += vec3(1., .80, .48) * vB * (vF > .5 ? 1.25 : .7); c += wax * heroAt(vP, N) * .9;
         c = grade(c) + gradeGlow(lit); c = air(c, vP, cameraPosition, uDens);
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>

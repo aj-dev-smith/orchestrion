@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from './common.js';
-import { HIVE, rowOf, PITCH } from './hive-score.js';
+import { HIVE, rowOf, PITCH, smooth } from './hive-score.js';
 import { WAX, combMat, cellGeometry } from './hive-wax.js';
 /* ============================================================
    WHAT HANGS IN IT, AND DOES NOT TURN: wild comb, built the way bees build it (two layers of cells back to back,
@@ -49,7 +49,7 @@ export function makeCombs(air, envMap){
 
   // ---- wax welds from the flag to the spine's collars, and the honey vat
   const waxM = new THREE.ShaderMaterial({ uniforms: { ...air }, vertexShader: `varying vec3 vP, vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: WAX + `varying vec3 vP, vN; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float up = .5 + .5 * N.y, s = sunIn(vP), e = pow(1. - max(dot(N, V), 0.), 2.); vec3 c = vec3(.90, .66, .36) * (.85 + .3 * hn(vP.xy * 1.4 + vP.z)) * (vec3(.14, .18, .34) * uCrown * (.2 + .7 * up) + vec3(1., .56, .24) * (.06 + .12 * uSun)) + vec3(1., .46, .12) * s * (.16 + .7 * e);
+    fragmentShader: WAX + `varying vec3 vP, vN; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float up = .5 + .5 * N.y, s = sunIn(vP), e = fres(N, V, 2.); vec3 c = vec3(.90, .66, .36) * (.85 + .3 * hn(vP.xy * 1.4 + vP.z)) * (vec3(.14, .18, .34) * uCrown * (.2 + .7 * up) + vec3(1., .56, .24) * (.06 + .12 * uSun)) + vec3(1., .46, .12) * s * (.16 + .7 * e);
       gl_FragColor = vec4(air(grade(c), vP, cameraPosition, .0023), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -62,23 +62,37 @@ export function makeCombs(air, envMap){
   const brass = new THREE.MeshStandardMaterial({ color: 0xc08a3a, metalness: .9, roughness: .3, envMap, envMapIntensity: 1.2, emissive: 0x3a1c04, emissiveIntensity: .4 });
   const bands = new THREE.Mesh(mergeGeometries([1.1, 4.6].map(y => new THREE.CylinderGeometry(POUR.R * (.9 + .1 * y / POUR.H) + .14, POUR.R * (.9 + .1 * y / POUR.H) + .1, .7, 6, 1, true).translate(POUR.x, FLOOR + y, POUR.z))), brass); brass.side = THREE.DoubleSide; bands.userData.boxes = []; group.add(bands);
 
-  // ---- the honey: a rope whose thickness is the bass, a coil that turns once a beat, a pool that rises through the song
-  const honeyU = { ...air, uB: { value: Array.from({ length: 6 }, () => new THREE.Vector2(99, 0)) }, uTurn: { value: 0 }, uLevel: { value: 0 }, uFlow: { value: 1 } };
-  const HF = WAX + `varying vec3 vP, vN; varying float vThick; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.) N = -N; float f = max(dot(N, V), 0.), s = sunIn(vec3(vP.x, vP.y + 20., vP.z)); vec3 T = exp(-vec3(.22, 1.1, 3.8) * (.25 + vThick * f)); vec3 R = reflect(-V, N);
-      vec3 c = vec3(1., .84, .5) * T * (.22 + s * 1.5) + vec3(1., .9, .7) * (pow(max(dot(R, normalize(vec3(-.3, .75, .55))), 0.), 40.) * .9 + pow(1. - f, 3.) * .25) * (.25 + uSun * .6) + vec3(.4, .5, .8) * uCrown * smoothstep(.7, 1., R.y) * .22;
-      gl_FragColor = vec4(air(grade(c) , vP, cameraPosition, .0023), 1.);
+  // ---- the honey: a ribbon whose thickness is the bass, that folds round once a beat where it lands; a pool that rises through the song, is brim
+  // full at HIGH, and then runs over
+  const honeyU = { ...air, uB: { value: Array.from({ length: 6 }, () => new THREE.Vector2(99, 0)) }, uTurn: { value: 0 }, uLevel: { value: 0 }, uOver: { value: 0 } }, TOPY = FLOOR + POUR.H + .30, LOW = FLOOR + 1.2;
+  const HF = WAX + `varying vec3 vP, vN; varying float vThick; uniform float uOver; void main(){
+      #ifdef RUN
+        float a = atan(vP.z - ${POUR.z.toFixed(1)}, vP.x - ${POUR.x.toFixed(1)}) * 6., q = hn(vec2(a * 1.3, 3.)) * .55 + hn(vec2(a * 3.1, 8.)) * .45, low = ${TOPY.toFixed(2)} - uOver * (1.2 + 11. * q * q), tip = smoothstep(low, low + .5, vP.y); if (vP.y < low) discard;
+      #endif
+      vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.) N = -N; float f = clamp(dot(N, V), 0., 1.), s = sunIn(vec3(vP.x, vP.y + 20., vP.z)), back = clamp(dot(-V, normalize(vec3(.61, .12, -.79))) * .5 + .5, 0., 1.);
+      vec3 T = exp(-vec3(.16, 1.15, 4.6) * (.16 + vThick * f)), R = reflect(-V, N);                                                                       // looked through: straw at its thin edges, amber in its heart
+      vec3 thru = vec3(1., .78, .36) * T * (.10 + s * .9 + uSun * .62 * back * back), edge = vec3(1., .72, .30) * pow(1. - f, 2.5) * (.06 + .42 * back * uSun);
+      vec3 sp = vec3(1., .95, .82) * (pow(clamp(dot(R, normalize(vec3(-.45, .72, .52))), 0., 1.), 70.) * 1.5 + pow(clamp(dot(R, normalize(vec3(.70, .35, .62))), 0., 1.), 120.) * 1.1) * (.25 + uSun * .8) + vec3(.4, .5, .8) * uCrown * smoothstep(.75, 1., R.y) * .10;
+      gl_FragColor = vec4(air(grade(thru + edge) + sp, vP, cameraPosition, .0023), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`;
-  const ropeM = new THREE.ShaderMaterial({ uniforms: honeyU, vertexShader: `uniform vec2 uB[6]; uniform float uTurn, uLevel, uFlow, uT; varying vec3 vP, vN; varying float vThick;
-      void main(){ float s = position.y; float yb = ${(FLOOR + 1).toFixed(2)} + uLevel * 4. + 2.2, y = mix(${(POUR.y).toFixed(2)}, yb, s), r = mix(.62, .20, smoothstep(0., .45, s)) + .05 * sin(s * 30. - uT * 9.); r += 1.3 * smoothstep(.12, 0., s);
-        for (int i = 0; i < 6; i++){ float d = s * ${(POUR.y - FLOOR).toFixed(1)} - 22. * uB[i].x; r += .62 * uB[i].y * exp(-d * d / 1.6) * step(uB[i].x, 2.); } r *= uFlow;
-        float sway = smoothstep(.6, 1., s); vec3 p = vec3(position.x * r + sway * .9 * cos(uTurn), y, position.z * r + sway * .9 * sin(uTurn)); vThick = r * 1.6; vec4 w = vec4(p + vec3(${POUR.x.toFixed(1)}, 0., ${POUR.z.toFixed(1)}), 1.); vP = w.xyz; vN = normalize(vec3(position.x, .1, position.z)); gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: HF });
-  const rg = new THREE.CylinderGeometry(1, 1, 1, 14, 120, true).translate(0, .5, 0), rope = new THREE.Mesh(rg, ropeM); rope.frustumCulled = false; rope.userData.boxes = []; rope.name = 'honey-rope'; group.add(rope);
-  // the coil: a helix lying on the pool, turning so that its top is always under the rope
-  class Coil extends THREE.Curve { getPoint(t, o = new THREE.Vector3()){ const a = t * Math.PI * 2 * 5, r = 1 + 1.1 * t; return o.set(Math.cos(a) * r, 2.2 * (1 - t) ** 1.2, Math.sin(a) * r); } }
-  const flat = `varying vec3 vP, vN; varying float vThick; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vThick = 1.1; gl_Position = projectionMatrix * viewMatrix * w; }`, stillM = new THREE.ShaderMaterial({ uniforms: honeyU, vertexShader: flat, fragmentShader: HF });
-  const coil = new THREE.Mesh(new THREE.TubeGeometry(new Coil(), 240, .34, 10), stillM); coil.userData.boxes = []; const pool = new THREE.Mesh(new THREE.CylinderGeometry(POUR.R * .95, POUR.R * .95, .3, 6).toNonIndexed(), stillM); pool.userData.boxes = []; group.add(coil, pool);
+  // (a bulge is a bass note on its way down: 22 u/s; they are swellings of one stream, never beads)
+  const ropeVS = `uniform vec2 uB[6]; uniform float uTurn, uLevel, uT; varying vec3 vP, vN; varying float vThick;
+      float rad(float s){ float r = mix(1.05, .46, smoothstep(0., .5, s)) + 2.0 * pow(clamp(1. - s / .16, 0., 1.), 2.2); for (int i = 0; i < 6; i++){ float d = s * ${(POUR.y - FLOOR).toFixed(1)} - 22. * uB[i].x; r += .55 * uB[i].y * exp(-d * d / 7.) * step(uB[i].x, 2.); } return r + .35 * smoothstep(.93, 1., s); }
+      vec3 mid(float s, float yb){ float sway = pow(smoothstep(.45, 1., s), 2.), w = uTurn - (1. - s) * 5.; return vec3(${POUR.x.toFixed(1)} + sway * 1.15 * cos(w), mix(${(POUR.y + 1).toFixed(2)}, yb, s), ${POUR.z.toFixed(1)} + sway * 1.15 * sin(w)); }
+      void main(){ float s = position.y, yb = mix(${LOW.toFixed(2)}, ${(TOPY - .1).toFixed(2)}, uLevel) + 1.1, r = rad(s), dr = (rad(min(1., s + .01)) - rad(max(0., s - .01))) / .02 / (${(POUR.y + 1).toFixed(2)} - yb); vec3 c = mid(s, yb); float w = uTurn * .5 - s * 6.; vec2 e = vec2(cos(w), sin(w)), o = position.xz;
+        vec2 fl = o * r; fl += e * dot(fl, e) * .38 - vec2(-e.y, e.x) * dot(fl, vec2(-e.y, e.x)) * .22; vec4 wp = vec4(c + vec3(fl.x, 0., fl.y), 1.); vThick = r * 1.35; vP = wp.xyz; vN = normalize(vec3(o.x, dr, o.y)); gl_Position = projectionMatrix * viewMatrix * wp; }`;   // (a ribbon, not a pipe: flattened, and twisting as it falls)
+  const ropeM = new THREE.ShaderMaterial({ uniforms: honeyU, vertexShader: ropeVS, fragmentShader: HF });
+  const rg = new THREE.CylinderGeometry(1, 1, 1, 28, 170, true).translate(0, .5, 0), rope = new THREE.Mesh(rg, ropeM); rope.frustumCulled = false; rope.userData.boxes = []; rope.name = 'honey-rope'; group.add(rope);
+  // the coil: folds of it lying on the pool, sinking into it as they spread, turning so that the top one is always under the ribbon
+  class Coil extends THREE.Curve { getPoint(t, o = new THREE.Vector3()){ const a = t * Math.PI * 2 * 4, r = 1.15 + 1.5 * t; return o.set(Math.cos(a) * r, 1.25 * (1 - t) ** 1.3 - .30 * t, Math.sin(a) * r); } }
+  const flat = `varying vec3 vP, vN; varying float vThick; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vThick = 1.0; gl_Position = projectionMatrix * viewMatrix * w; }`, stillM = new THREE.ShaderMaterial({ uniforms: honeyU, vertexShader: flat, fragmentShader: HF });
+  const coil = new THREE.Mesh(new THREE.TubeGeometry(new Coil(), 260, .46, 12), stillM); coil.userData.boxes = [];
+  const pg = new THREE.CircleGeometry(POUR.R * .97, 72, 0, Math.PI * 2); { const q = pg.attributes.position; for (let i = 1; i < q.count; i++){ const a = Math.atan2(q.getY(i), q.getX(i)), k = Math.cos(Math.PI / 6) / Math.cos(((a % (Math.PI / 3)) + Math.PI / 3) % (Math.PI / 3) - Math.PI / 6); q.setXY(i, q.getX(i) * k, q.getY(i) * k); } pg.rotateX(-Math.PI / 2).rotateY(Math.PI / 6); }
+  const pool = new THREE.Mesh(pg, stillM); pool.userData.boxes = []; group.add(coil, pool);
+  // …and over the side: a skin of honey down the outside of the vat, in tongues
+  const runG = new THREE.CylinderGeometry(POUR.R * 1.075 + .12, POUR.R * .93 + .42, POUR.H + .5, 6, 24, true).rotateY(0).translate(POUR.x, FLOOR + POUR.H / 2 + .1, POUR.z).toNonIndexed(), runM = new THREE.ShaderMaterial({ uniforms: honeyU, vertexShader: flat, fragmentShader: HF, defines: { RUN: 1 }, side: THREE.DoubleSide }), run = new THREE.Mesh(runG, runM); run.userData.boxes = []; run.name = 'honey-over'; group.add(run);
 
   // ---- the crown: a brass ring, six louvres, and the morning
   const top = rowOf(HIVE.ROWS - 1), cy = top.y + 1.5, cr = top.rad + 1, crown = new THREE.Group(); crown.position.set(HIVE.X, cy, HIVE.Z);
@@ -106,7 +120,7 @@ export function makeCombs(air, envMap){
   const b2 = new Float32Array(12);
   return { group, mat, seats, flag, brass,
     update(t, G, open){ G.bass(t, b2, 6); for (let i = 0; i < 6; i++) honeyU.uB.value[i].set(Math.min(99, b2[i * 2]), b2[i * 2 + 1]);
-      const tau = G.tauOf(t), x = Math.max(0, Math.min(1, tau / G.P)), k = t / G.beat; honeyU.uTurn.value = (k % 1) * Math.PI * 2; const lv = x < .97 ? x : .97 * (1 - (x - .97) / .03); honeyU.uLevel.value = lv; coil.position.set(POUR.x, FLOOR + 1.1 + lv * 4, POUR.z); coil.rotation.y = -(k % 1) * Math.PI * 2; pool.position.set(POUR.x, FLOOR + 1 + lv * 4, POUR.z);
+      const tau = G.tauOf(t), x = Math.max(0, Math.min(1, tau / G.P)), k = t / G.beat; honeyU.uTurn.value = (k % 1) * Math.PI * 2; const full = G.form ? G.at(G.form.HIGH) - 2.2 * G.beat : G.P * .8, lv = Math.min(1, Math.max(0, tau) / full) * (1 - smooth((tau - G.P + .75) / .7)), py = LOW + (TOPY - LOW) * lv; honeyU.uLevel.value = lv; honeyU.uOver.value = tau > full ? (1 - Math.exp(-(tau - full) / 3.2)) * (1 - smooth((tau - G.P + .75) / .7)) : 0; run.visible = honeyU.uOver.value > .001; coil.position.set(POUR.x, py + .1, POUR.z); coil.rotation.y = -(k % 1) * Math.PI * 2; pool.position.set(POUR.x, py, POUR.z);
       for (const l of leaves) l.rotation.x = -(Math.PI / 2 + .16 + 1.1 * open); shaftM.uniforms.uOpen.value = 1.9 - .9 * open; } };
 }
 export { PITCH };
