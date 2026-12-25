@@ -1,0 +1,23 @@
+/* THE MARBLE: gold, lit from inside, two blued lines inlaid so its rolling can be read, a real lamp on what it passes,
+   a glow that never lets it get lost in a wide, and a short streak of its own light where it has just been. */
+import * as THREE from 'three';
+import { again, Slots, T4, ball, torus, halo } from './kit.js';
+import { RM } from './path.js';
+
+export function makeMarble({ metals, tex, path }){
+  const G = new THREE.Group(), body = new THREE.Group(), S = new Slots(); const gold = again(metals.gold); gold.emissive.set(0xff9a26); gold.emissiveIntensity = .42; gold.roughness = .2; gold.color.set(0xffa024); gold.envMapIntensity = .5;
+  S.add('gold', ball(RM, 64)).add('blued', torus(RM * 1.0, .010, 80, 6), T4(0, 0, 0, .3, .2, 0)).add('blued', torus(RM * 1.0, .010, 80, 6), T4(0, 0, 0, 1.7, .5, 0)); body.add(S.mesh({ ...metals, gold })); G.add(body);
+  const h1 = halo(tex, 0xffb648, .9, 1), h2 = halo(tex, 0xff8a2c, .22, 1), lamp = new THREE.PointLight(0xffb860, 60, 26, 2); G.add(h1, h2, lamp);
+  const N = 26, pos = new Float32Array(N * 6), col = new Float32Array(N * 6), idx = []; for (let i = 0; i < N - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); const streak = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false })); streak.frustumCulled = false; streak.userData.matte = 'hide';
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
+  return { group: G, streak, gold, lamp,
+    /** L = { heat 0..1 (gold → white hot), glow, trail: seconds, light } */
+    update(t, camera, L = {}){
+      const { p } = path.at(t), q = path.spin(t); G.position.set(...p); body.quaternion.set(...q); const D = camera.position.distanceTo(G.position), k = Math.tan(camera.fov * Math.PI / 360), glow = L.glow ?? 1, min = D * k * .030;
+      h1.scale.setScalar(Math.max(RM * 4.4, min)); h1.material.color.setRGB(1, .62, .22).multiplyScalar((.5 + .8 * Math.min(1, D / 90)) * glow); h2.scale.setScalar(Math.max(RM * 11, min * 3.4)); h2.material.color.setRGB(1, .42, .12).multiplyScalar((.05 + .22 * Math.min(1, D / 120)) * glow);
+      const heat = L.heat || 0; gold.emissive.setRGB(1, .30 + .4 * heat, .025 + .4 * heat); gold.emissiveIntensity = .55 + 7 * heat; lamp.intensity = 46 * (L.light ?? 1) * (1 + 2 * heat);
+      const secs = L.trail ?? .10; for (let i = 0; i < N; i++){ const u = i / (N - 1), a = path.at(t - u * secs), v = a.v; _a.set(...a.p); _b.set(...v); const sp = _b.length(); _c.subVectors(camera.position, _a).normalize(); _d.crossVectors(_b, _c); _d.lengthSq() > 1e-8 ? _d.normalize() : _d.set(0, 0, 0); const wd = Math.max(RM * .72, D * k * .0022) * (1 - u) ** .7, e = (1 - u) ** 2 * Math.min(1, sp / 14) * .55 * glow * (i ? 1 : .5);
+        for (const s of [0, 1]){ const j = (i * 2 + s) * 3, w = s ? wd : -wd; pos[j] = _a.x + _d.x * w; pos[j + 1] = _a.y + _d.y * w; pos[j + 2] = _a.z + _d.z * w; col[j] = e; col[j + 1] = e * (.52 + .3 * heat); col[j + 2] = e * (.14 + .4 * heat); } }
+      g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; } };
+}

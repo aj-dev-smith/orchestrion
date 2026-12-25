@@ -1,0 +1,40 @@
+/* ============================================================
+   ALTITUDE IS THE HOUR. Every floor of the tower is stuck in its own hour and its own weather; a leg names the
+   climates it passes through at which second (climate: [[t, 'name'], …]) and everything in between is mixed. PURE data.
+   Colours are LINEAR light. sun: [bearing°, elevation°] of the key light. key: its strength on things · zen mid hor low:
+   the sky overhead, half way, at the horizon, and what lies below it · glow: round the sun · disc: the sun itself ·
+   haze: how thick the air is (1 / u) and hazeY the height over which it thins out · stars · cirrus: high thin cloud ·
+   deck: [coverage, density, ambient] of the cloud sea (0: none) · cloud / shade: its lit and shaded colour ·
+   env: how much sky a metal mirrors · expo · frost wet rain ash … 0..1 dressings (materials and particles read them)
+   ============================================================ */
+import { smooth } from './path.js';
+const c = (r, g, b) => [r, g, b];
+export const CLIMATES = {
+  firstlight: { sun: [152, -2.2], key: .5, keyCol: c(1, .40, .22), zen: c(.0030, .0068, .030), mid: c(.012, .024, .095), hor: c(.30, .100, .062), low: c(.020, .028, .075), glow: c(.80, .22, .075), disc: 0, haze: .00036, hazeY: 130, stars: 1.2, cirrus: .4, cirCol: c(.15, .045, .065), deck: [.66, .10, 1], cloud: c(.42, .125, .080), shade: c(.020, .042, .125), env: 1.8, expo: 1.0, frost: 1 },
+  sunrise:    { sun: [150, 4.2], key: 4.6, keyCol: c(1, .58, .30), zen: c(.028, .078, .26), mid: c(.10, .20, .46), hor: c(1.05, .54, .29), low: c(.18, .17, .28), glow: c(1.8, .74, .25), disc: 60, haze: .0006, hazeY: 120, stars: .10, cirrus: .8, cirCol: c(1.0, .42, .30), deck: [.64, .10, 1], cloud: c(1.9, .92, .50), shade: c(.12, .165, .36), env: 1.1, expo: 1, frost: .85 },
+  morning:    { sun: [128, 17], key: 4.6, keyCol: c(1, .84, .62), zen: c(.07, .20, .56), mid: c(.22, .42, .80), hor: c(1.05, .98, .86), low: c(.62, .64, .70), glow: c(1.3, .95, .6), disc: 40, haze: .0010, hazeY: 110, stars: 0, cirrus: .5, cirCol: c(1.1, 1, .92), deck: [.64, .085, 1], cloud: c(1.8, 1.5, 1.2), shade: c(.27, .35, .55), env: 1, expo: .92, wet: .55 },
+  highmorning:{ sun: [100, 44], key: 5.2, keyCol: c(1, .93, .8), zen: c(.06, .19, .56), mid: c(.20, .42, .84), hor: c(.92, .98, 1.02), low: c(.80, .82, .84), glow: c(.9, .8, .6), disc: 40, haze: .0012, hazeY: 100, stars: 0, cirrus: .4, cirCol: c(1.1, 1.08, 1), deck: [.70, .085, 1], cloud: c(1.9, 1.76, 1.55), shade: c(.36, .46, .66), env: 1, expo: .88, wet: .4 },
+  noon:       { sun: [70, 52], key: 5.2, keyCol: c(1, .80, .46), zen: c(.44, .38, .26), mid: c(.80, .58, .30), hor: c(1.30, .82, .36), low: c(.62, .33, .12), glow: c(1.5, .95, .36), disc: 24, haze: .0026, hazeY: 160, stars: 0, cirrus: .25, cirCol: c(1.4, 1.05, .62), deck: [.60, .055, 1], cloud: c(1.7, 1.25, .74), shade: c(.70, .50, .30), env: .95, expo: .86, pollen: 1 },
+  amber:      { sun: [58, 21], key: 5.4, keyCol: c(1, .62, .26), zen: c(.17, .17, .22), mid: c(.46, .32, .22), hor: c(1.45, .74, .25), low: c(.34, .17, .09), glow: c(2.2, 1.0, .30), disc: 34, haze: .0024, hazeY: 150, stars: 0, cirrus: .7, cirCol: c(1.6, .74, .36), deck: [.60, .05, 1], cloud: c(1.8, 1.0, .5), shade: c(.32, .22, .22), env: 1, expo: .92, pollen: .8 },
+  dusk:       { sun: [46, 3], key: 2.6, keyCol: c(1, .42, .22), zen: c(.030, .035, .12), mid: c(.13, .085, .24), hor: c(1.05, .34, .20), low: c(.10, .065, .12), glow: c(1.6, .5, .2), disc: 14, haze: .0021, hazeY: 150, stars: .25, cirrus: 1, cirCol: c(.95, .28, .26), deck: [.64, .05, 1], cloud: c(.95, .4, .34), shade: c(.10, .08, .17), env: 1.1, expo: 1.05 },
+  midnight:   { sun: [205, 38], key: .55, keyCol: c(.52, .62, 1), zen: c(.010, .013, .034), mid: c(.020, .022, .055), hor: c(.16, .055, .135), low: c(.14, .04, .10), glow: c(.05, .06, .1), disc: 0, haze: .0042, hazeY: 200, stars: 0, cirrus: .5, cirCol: c(.05, .035, .07), deck: [.8, .05, 1], cloud: c(.08, .06, .1), shade: c(.03, .025, .05), env: 1.6, expo: 1.25, wet: 1, rain: 1 },
+  sea:        { sun: [20, 70], key: 1.8, keyCol: c(.35, .95, .9), zen: c(.05, .42, .46), mid: c(.018, .17, .22), hor: c(.008, .075, .11), low: c(.002, .018, .035), glow: c(.1, .5, .5), disc: 0, haze: .014, hazeY: 4000, stars: 0, cirrus: 0, cirCol: c(0, 0, 0), deck: [0, 0, 0], cloud: c(0, 0, 0), shade: c(0, 0, 0), env: 1.3, expo: 1.2, wet: 1, sea: 1 },
+  seabed:     { sun: [20, 70], key: .7, keyCol: c(.3, .8, .9), zen: c(.012, .10, .14), mid: c(.006, .045, .07), hor: c(.004, .022, .036), low: c(.030, .008, .004), glow: c(0, 0, 0), disc: 0, haze: .018, hazeY: 4000, stars: 0, cirrus: 0, cirCol: c(0, 0, 0), deck: [0, 0, 0], cloud: c(0, 0, 0), shade: c(0, 0, 0), env: 1.5, expo: 1.3, wet: 1, sea: 1 },
+  furnace:    { sun: [0, -60], key: 3.4, keyCol: c(1, .36, .08), zen: c(.020, .010, .008), mid: c(.07, .022, .010), hor: c(.42, .10, .022), low: c(2.0, .52, .09), glow: c(.4, .1, .02), disc: 0, haze: .0065, hazeY: 4000, stars: 0, cirrus: 0, cirCol: c(0, 0, 0), deck: [0, 0, 0], cloud: c(0, 0, 0), shade: c(0, 0, 0), env: 1, expo: 1, soot: 1, embers: 1 },
+  ash:        { sun: [10, 60], key: .9, keyCol: c(1, .55, .32), zen: c(.12, .045, .025), mid: c(.055, .040, .038), hor: c(.040, .038, .042), low: c(.018, .020, .026), glow: c(.1, .04, .02), disc: 0, haze: .0085, hazeY: 4000, stars: 0, cirrus: 0, cirCol: c(0, 0, 0), deck: [0, 0, 0], cloud: c(0, 0, 0), shade: c(0, 0, 0), env: 1.4, expo: 1.2, ash: 1, soot: 1 },
+  cavern:     { sun: [160, 34], key: 1.7, keyCol: c(.62, .74, 1), zen: c(.010, .013, .024), mid: c(.012, .017, .034), hor: c(.030, .042, .080), low: c(.006, .009, .018), glow: c(.10, .13, .22), disc: 0, haze: .0050, hazeY: 4000, stars: 0, cirrus: 0, cirCol: c(0, 0, 0), deck: [0, 0, 0], cloud: c(0, 0, 0), shade: c(0, 0, 0), env: 1.7, expo: 1.2 },
+  space:      { sun: [150, 4], key: 3, keyCol: c(1, .9, .8), zen: c(.0012, .0016, .006), mid: c(.0016, .003, .012), hor: c(.03, .10, .32), low: c(.02, .05, .12), glow: c(.25, .22, .25), disc: 30, haze: .00001, hazeY: 200, stars: 1.6, cirrus: 0, cirCol: c(0, 0, 0), deck: [.62, .05, 1], cloud: c(.5, .55, .7), shade: c(.04, .06, .12), env: 1.6, expo: 1.1 },
+  day:        { sun: [140, 11], key: 5, keyCol: c(1, .74, .44), zen: c(.06, .16, .46), mid: c(.24, .38, .66), hor: c(1.5, .98, .58), low: c(.55, .46, .46), glow: c(1.9, 1.05, .45), disc: 40, haze: .0008, hazeY: 120, stars: 0, cirrus: .8, cirCol: c(1.4, .92, .66), deck: [.62, .06, 1], cloud: c(2.2, 1.5, 1.02), shade: c(.32, .34, .52), env: 1.05, expo: .95, frost: .2 },
+};
+const NUM = ['key', 'disc', 'haze', 'hazeY', 'stars', 'cirrus', 'env', 'expo', 'frost', 'wet', 'rain', 'ash', 'soot', 'sea', 'pollen', 'embers'], VEC = ['sun', 'keyCol', 'zen', 'mid', 'hor', 'low', 'glow', 'cirCol', 'deck', 'cloud', 'shade'];
+export function mixClimate(A, B, u){
+  if (u <= 0 && A.done) return A; const o = { done: true };
+  for (const k of NUM){ const a = A[k] ?? 0, b = B[k] ?? 0; o[k] = k === 'haze' ? Math.exp(Math.log(a) * (1 - u) + Math.log(b) * u) : a + (b - a) * u; }
+  for (const k of VEC) o[k] = A[k].map((a, i) => a + (B[k][i] - a) * u);
+  return o;
+}
+/** track = [[t, 'name' | {…}], …] in time order → the climate at t */
+export function climateAt(track, t){
+  const C = k => typeof k === 'string' ? CLIMATES[k] : k; let i = 0; while (i < track.length - 1 && t > track[i + 1][0]) i++;
+  const a = track[i], b = track[Math.min(track.length - 1, i + 1)]; return mixClimate(C(a[1]), C(b[1]), a === b ? 0 : smooth(a[0], b[0], t));
+}
