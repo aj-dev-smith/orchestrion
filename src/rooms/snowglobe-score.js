@@ -31,6 +31,8 @@ export function envelope(points){
     return E[E.length - 1][1];
   };
 }
+/** how fast it falls (u/s) and turns (rad/s) at storm s: fall(t) and swirl(t) are their integrals */
+export const fallRate = s => 1.5 + 7.5 * s * s, swirlRate = s => .012 + .62 * s ** 2.2;
 const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
 export function solveGlobe(cues){
@@ -58,7 +60,7 @@ export function solveGlobe(cues){
   const toT = pts => (pts || []).map(([x, v]) => [at(x), v]);
   const sEnv = envelope(toT(snowPts)), aEnv = envelope(toT(G.aurora));
   const N = Math.ceil(P / DT) + 1, F = new Float64Array(N + 1), S = new Float64Array(N + 1);
-  for (let i = 0; i < N; i++){ const s = sEnv(i * DT + DT / 2); F[i + 1] = F[i] + DT * (1.5 + 7.5 * s * s); S[i + 1] = S[i] + DT * (.012 + .62 * s ** 2.2); }
+  for (let i = 0; i < N; i++){ const s = sEnv(i * DT + DT / 2); F[i + 1] = F[i] + DT * fallRate(s); S[i + 1] = S[i] + DT * swirlRate(s); }
   const integral = A => t => {
     const l = Math.floor(t / P), x = (t - l * P) / DT, i = Math.min(N - 1, Math.floor(x)), end = P / DT, e = Math.min(N - 1, Math.floor(end));
     const whole = A[e] + (A[e + 1] - A[e]) * (end - e);

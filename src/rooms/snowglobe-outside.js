@@ -35,10 +35,12 @@ export function makeOutside(C, Rg, floor, envMap){
   night.position.copy(C); night.renderOrder = -9; group.add(far(night));
 
   // the glass itself, seen from outside: a bright rim, the window's reflection, the fire's
-  const gu = { uA: { value: 0 }, uT: { value: 0 } };
+  const gu = { uA: { value: 0 }, uT: { value: 0 }, uStorm: { value: 0 }, uSw: { value: 0 }, uFl: { value: 0 } };
   const glass = new THREE.Mesh(new THREE.SphereGeometry(Rg, 96, 64), new THREE.ShaderMaterial({ uniforms: gu, side: THREE.FrontSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `varying vec3 vN, vV, vP; void main(){ vP = normalize(position); vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform float uA, uT; varying vec3 vN, vV, vP;
+    fragmentShader: `uniform float uA, uT, uStorm, uSw, uFl; varying vec3 vN, vV, vP;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float nz(vec2 p, float per){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); float x0 = mod(i.x, per), x1 = mod(i.x + 1., per); return mix(mix(h(vec2(x0, i.y)), h(vec2(x1, i.y)), f.x), mix(h(vec2(x0, i.y + 1.)), h(vec2(x1, i.y + 1.)), f.x), f.y); }
       float sq(vec2 p, vec2 b){ vec2 d = abs(p) - b; return smoothstep(.02, -.01, max(d.x, d.y)); }
       void main(){ vec3 n = normalize(vN), w = normalize(vV); float f = pow(1. - clamp(abs(dot(n, w)), 0., 1.), 3.2); vec3 r = reflect(-w, n);
         vec3 c = vec3(.55, .72, 1.) * f * .55; c += vec3(1., .5, .18) * f * smoothstep(-.1, .8, r.x) * 1.0;
@@ -46,6 +48,9 @@ export function makeOutside(C, Rg, floor, envMap){
         c += vec3(.75, .87, 1.) * pane * .16 * step(0., r.z + .8);
         c += vec3(1., .55, .2) * exp(-28. * dot(r - normalize(vec3(.85, -.1, .5)), r - normalize(vec3(.85, -.1, .5)))) * (.36 + .05 * sin(uT * 6.) * sin(uT * 3.7));
         c += vec3(.8, .9, 1.) * smoothstep(-.18, -.34, vP.y) * .10;
+        float st = uStorm * uStorm; if (st > .02){ float az = atan(vP.z, vP.x) / 6.2831853, tw = az - uSw * .16 + vP.y * .22;      // the blizzard, seen through the glass: torn cloud going round
+          float cl = .55 * nz(vec2(tw * 14., vP.y * 5. - uT * .5), 14.) + .3 * nz(vec2(tw * 34., vP.y * 13. - uT), 34.) + .15 * nz(vec2(tw * 80., vP.y * 30.), 80.);
+          c += vec3(.42, .56, .9) * smoothstep(.34, .82, cl) * st * (.30 + 1.1 * uFl) * smoothstep(-.62, -.2, vP.y) * (1. - .5 * f); }
         gl_FragColor = vec4(c * uA, 1.); }` }));
   glass.position.copy(C); glass.renderOrder = 9; group.add(far(glass));
 
@@ -119,8 +124,8 @@ export function makeOutside(C, Rg, floor, envMap){
   bokeh.renderOrder = -11; bokeh.frustumCulled = false; group.add(far(bokeh));
 
   return { group, ringR: r0, tableY,
-    update(t, camera, G, storm, warm){
+    update(t, camera, G, storm, warm, flash = 0){
       const d = camera ? Math.hypot(camera.position.x - C.x, camera.position.y - C.y, camera.position.z - C.z) : 0, k = Math.max(0, Math.min(1, (d - Rg + 6) / 14)), out = k * k * (3 - 2 * k);
-      nu.uIn.value = 1 - out; nu.uAur.value = G ? G.aurora(t) : 0; nu.uT.value = t; nu.uStorm.value = storm; nu.uWarm.value = warm; gu.uA.value = out; gu.uT.value = t; tu.uT.value = t; spin.rotation.z = -(G ? G.key(t) : 0);
+      nu.uIn.value = 1 - out; nu.uAur.value = G ? G.aurora(t) : 0; nu.uT.value = t; nu.uStorm.value = storm; nu.uWarm.value = warm; gu.uA.value = out; gu.uT.value = t; gu.uStorm.value = storm; gu.uSw.value = G ? G.swirl(t) : 0; gu.uFl.value = flash; tu.uT.value = t; spin.rotation.z = -(G ? G.key(t) : 0);
       return out; } };
 }

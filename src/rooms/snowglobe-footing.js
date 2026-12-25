@@ -38,6 +38,6 @@ export function presentStyle(){
         deck: new THREE.MeshStandardMaterial({ color: 0xdfe9f8, roughness: .8, metalness: 0 }),
         paperA: P('#a3182a', '#e9c06a', 0), paperB: P('#1f5a44', '#e8f1ea', 1), paperC: P('#e6e2d8', '#b3202f', 2) };
       return made; },
-    low: raised, mid: raised, high: raised, _bow: bow,
+    low: raised, mid: raised, high: raised,
     dispose(){ if (made) for (const m of Object.values(made)){ m.map?.dispose(); m.dispose(); } made = null; } };
 }

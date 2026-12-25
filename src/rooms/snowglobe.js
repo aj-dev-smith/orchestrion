@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { STAGE, rng, radialTex } from './common.js';
 import { makePulse } from './pulse.js';
-import { solveGlobe, lastShakes } from './snowglobe-score.js';
+import { solveGlobe, lastShakes, fallRate, swirlRate } from './snowglobe-score.js';
 import { makeTree, TREE } from './snowglobe-tree.js';
 import { makeVillage, MAX_LIT, RING } from './snowglobe-village.js';
 import { makeSnow } from './snowglobe-snow.js';
@@ -89,10 +89,10 @@ export default {
         for (let i = 0; i < MAX_PAD; i++){ const v = gm.u.uPadC.value[i], L = lit[i]; if (!L){ v.set(0, 0, 0); continue; } const e = .05 + .62 * L.pulse.at(t) + .12 * L.pulse.next(t); v.set(L.r * e, L.g * e, L.b * e); }
         for (let s = 0; s < MAX_LIT; s++){ const L = lit[houseOf[s]]; let v = .0; if (L && tau >= L.first){ const w = Math.min(1, (tau - L.first) / .25), o = 1 - Math.max(0, Math.min(1, (tau - (G.P - 1.5 + (s % 5) * .15)) / .5)); v = (.42 * w + .95 * L.pulse.at(t)) * o; } village.lit[s] = v; }
         village.update(t, G.hour(t), .55 + .5 * star + .5 * (lit[0] ? lit[0].pulse.at(t) : 0));
-        const u = snow.u; u.uT.value = t; u.uFall.value = G.fall(t); u.uSwirl.value = G.swirl(t); u.uStorm.value = storm; lastShakes(G, t, shake);
+        const u = snow.u; u.uT.value = t; u.uFall.value = G.fall(t); u.uSwirl.value = G.swirl(t); u.uStorm.value = storm; u.uRate.value.set(fallRate(storm), swirlRate(storm)); lastShakes(G, t, shake);
         u.uTint.value.setRGB(.86 + .14 * star, .93 + .02 * star, 1 - .14 * star);
         gm.u.uTree.value = k; gm.u.uStar.value = star; gm.u.uTime.value = t;
-        u.uOut.value = out.update(t, camera, G, storm, .25 * k);
+        u.uOut.value = out.update(t, camera, G, storm, .25 * k, Math.min(1, shake[1] * Math.exp(-shake[0] * 1.6)));
       },
       resize, dispose(){ footing.dispose(); dot.dispose(); } };
   },

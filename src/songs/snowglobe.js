@@ -79,7 +79,7 @@ const S1 = 24, S2 = 120, SN = 216, BLD = 312, S3 = 336, CO = 432, LAST = 447, WD
 const lead = [
   ...rep([['E5', 6, .16]], 4),                                                        // WIND: one ball, breathing
   ...dyn(tr(SOP.slice(0, 64), EM + 12), .42, .6), ...dyn(tr(SOP.slice(64), EM + 12), .62, .85),     // WAKING
-  ...dyn(tr(SOP.slice(0, 64), EM + 12), .85, .95), ...dyn(tr(SOP.slice(64, -16), EM + 12), .95, 1), ...dyn(tr(rep(OST, 4), EM + 12), .8, .3),   // STORM, blowing out
+  ...dyn(tr(SOP.slice(0, 64), EM + 12), .7, .78), ...dyn(tr(SOP.slice(64, -16), EM + 12), .8, .86), ...dyn(tr(rep(OST, 4), EM + 12), .72, .3),   // STORM, blowing out
   // SILENT: a chord tone every six beats, the belt's tallest arcs
   ...['D6', 'B5', 'D6', 'G5', 'A5', 'C6', 'B5', 'D6', 'F#5', 'A5', 'B5', 'E6', 'D6', 'F#5', 'B5', 'G5'].map((n, i) => [n, 6, v2(.34 + (i % 4 ? 0 : .06))]),
   // CLOCK: two long D's under the first runs, then the runs, then the ball in the air
@@ -190,7 +190,7 @@ put('staircase', pin(rep(tr(OST3, 12), 12), N(116), .62, .7));
 // THEREMIN: Silent Night, then the descant over the finale
 put('theremin', pin(NIGHT, SN, .72, .82, 1));
 put('theremin', pin([['A#4', 3], ['D5', 3], ['G5', 3], ['A#5', 3], ['A#5', 3], ['A5', 3], ['G5', 3], ['F#5', 3], ['G5', 3], ['A5', 3], ['A#5', 3], ['A5', 3],
-                     ['G5', 3], ['A#5', 3], ['C6', 3], ['D6', 3]], S3, .8, .95, 1));
+                     ['G5', 3], ['A#5', 3], ['C6', 3], ['A#5', 3]], S3, .8, .95, 1));
 put('theremin', pin([['D5', 3], ['F5', 3], ['A#5', 3], ['A5', 3], ['G5', 9]], N(140), .9, 1, 1));
 put('theremin', pin([['D5', 3], ['C5', 1.5], ['D5', 1.5], ['G5', 8]], CO + 9, .75, .8, 1));
 
@@ -336,7 +336,7 @@ const FILM = [
   [180.01, 'c', -8, 10, 2, 0, 19, -27, 52], [192, 'g', 6, 12, 2, 0, 19, -27, 52],
   [192.01, 'c', -44, 9, 4, -35, 2, -9, 48], [204, 'g', -28, 3, 6, -35, 2, -9, 46],
   // it blows out: from the table, the globe is only a storm in a glass
-  [204.01, 'c', -90, 6, 290, 0, 16, -8, 42], [216, 'g', -60, 10, 300, 0, 16, -8, 42],
+  [204.01, 'c', -80, 4, 236, 0, 17, -8, 40], [216, 'g', -36, 12, 262, 0, 17, -8, 40],
   // SILENT NIGHT
   [216.01, 'c', 9, -2, 18, -1, -1, 4, 44], [240, 'g', -4, 0, 19, 0, 1, 4, 44],
   [240.01, 'c', -21, 2, 28, -14, -2, 16, 46], [252, 'g', -16, 1, 28, -13, -2, 16, 44],
@@ -384,15 +384,15 @@ export default {
   // to go, so everything but the tune of the moment steps back as the room fills
   mix: {
     musicbox: [[0, .95], [S1, .6], [N(68), .85], [SN, .5], [S3, .45], [WD, 1]],
-    handbells: [[N(16), .5], [S2, .5], [SN, 1], [S3, .5]],
-    bells: [[S1, .8], [S2, .5], [SN, 1], [BLD, .85], [S3, .45], [CO, .6]],
+    handbells: [[N(16), .5], [S2, .42], [SN, 1], [S3, .5]],
+    bells: [[S1, .8], [S2, .45], [SN, 1], [BLD, .85], [S3, .48], [CO, .75]],
     tonguedrum: [[S1, .8], [N(24), .42], [S2, .5], [SN, .9], [BLD, .55], [S3, .35]],
     kalimba: [[S1, .7], [SN, .9]],
     staircase: [[S1, .6], [N(44), .5], [N(64), .6], [BLD, .8], [S3, .5]],
     theremin: [[SN, .9], [N(88), .7], [S3, .75], [CO, .7]],
-    horns: [[S1, .6], [S2, .45], [BLD, .7], [S3, .42], [CO, .5]],
-    organ: [[S1, .8], [N(36), .4], [S2, .3], [SN, .9], [N(88), .45], [BLD, .45], [S3, .3], [CO, .36]],
-    bowwheel: [[S1, 1], [S2, .6], [SN, .95], [S3, .55], [CO, .5]],
+    horns: [[S1, .6], [S2, .38], [BLD, .7], [S3, .45], [CO, .62]],
+    organ: [[S1, .8], [N(36), .4], [S2, .25], [SN, .9], [N(88), .45], [BLD, .45], [S3, .3], [CO, .48]],
+    bowwheel: [[S1, 1], [S2, .55], [SN, .95], [S3, .58], [CO, .65]],
     bass: [[S1, .85], [S2, .6], [SN, 1], [S3, .6]],
     dulcimer: .9, riff: .9,
   },
@@ -407,6 +407,6 @@ export default {
   },
   melody: soft(lead, .74), alto: { delay: alto.delay, notes: soft(alto.notes, .7) },
   parts: P,
-  drums: Object.fromEntries(Object.entries(D).map(([l, h]) => [l, h.map(([b, v, ...c]) => [b, v2(v * .8), ...c])])),   // (the kit: a band in a room, not on top of it)
+  drums: Object.fromEntries(Object.entries(D).map(([l, h]) => [l, h.map(([b, v, ...c]) => [b, v2(v * (b >= S2 && b < SN ? .7 : .8)), ...c])])),   // (the kit: a band in a room, not on top of it)
 };
 export const _globe = { S1, S2, SN, BLD, S3, CO, LAST, WD, END, HARM };
