@@ -49,7 +49,7 @@ const TEMPO = curve([
   [37, 0, .78], [37, 6, .74], [38, 3, .76], [39, 0, .74], [40, 0, .8], [40, 8, .86], [41, 0, .92], [41, 3, .8], [42, 0, .88], [42, 8, 1.3],
   [43, 0, 1], [43, 5, .95], [47, 0, .94], [47, 5, .9], [49, 0, .92], [50, 0, .98], [50, 8, 1.35],
   [51, 0, 1.08], [51, 6, 1.06], [52, 3, 1.02], [53, 3, 1], [54, 0, 1.04], [54, 8, 1.2], [59, 0, 1.12], [59, 3, 1], [60, 3, 1], [60, 8, 1.14], [63, 0, 1.05], [63, 3, .98], [64, 0, .98], [64, 3, 1], [65, 0, 1.05], [65, 8, 1.4],
-  [66, 0, 1.02], [66, 3, 1], [68, 0, 1], [68, 8, 1.08], [69, 0, 1.02], [69, 8, 1.1], [70, 0, 1.12], [70, 8, 1.35], [71, 0, 1.05], [71, 8, 1.5], [72, 0, 1.4], [72, 8, 1.4]]);
+  [66, 0, 1.02], [66, 3, 1], [68, 0, 1], [68, 8, 1.08], [69, 0, 1.02], [69, 8, 1.1], [70, 0, 1.12], [70, 8, 1.35], [71, 0, 1.05], [71, 3, 1.1], [71, 6, 1.5], [71, 8, 2.4], [72, 0, 2.2], [72, 8, 2.2]]);
 const WARP = (() => { const N = 40, w = [0]; for (let i = 0; i < SEND * N; i++) w.push(w[i] + TEMPO((i + .5) / N) / N); return s => { const x = Math.max(0, s) * N, i = Math.min(w.length - 2, Math.floor(x)); return w[i] + (w[i + 1] - w[i]) * (x - i); }; })();
 const at = (bar, e = 0) => r4(WARP(S(bar, e)));                          // … and in beats
 const T = r4(WARP(SEND));
@@ -88,12 +88,12 @@ const LEAD = [
   // calmato: the tune is the middle voice, and the grand's (the belt only shadows it), then the held notes over it
   ...sing(.6, 43, 0, 'Gb3:2 Ab3 Bb3:2 Db4 C4:3'), ...phrase(47, 0, 'Eb5:6 Gb5:2 Bb5 Eb6:12 Db6:3 Eb6:6'),
   // a tempo primo, an octave up
-  ...phrase(51, 3, 'Ab6:3 F6:4 Eb6 F6 Eb6:7 Db6 Eb6 Db6:1.5 F6:3 Db6:2.5 C6 Db6 C6:7'),
+  ...sing(1.7, 51, 3, 'Ab6:3 F6:4 Eb6 F6 Eb6:7 Db6 Eb6 Db6:1.5 F6:3 Db6:2.5 C6 Db6 C6:7'),
   ...phrase(59, 1, 'Ab3 Ab4 Ab5:3 F5:4 Eb5 F5 Eb5:7'),                      // … and down to where it was at the start: three octaves of one note, then the thirds
   ...phrase(63, 1, 'Db4 Eb4 Bb4:3 F4:4 Gb4 Ab4 Db5:3 Bb4:4 Bb4 C5 F5:3 Ab4:3'),
   // the last page: THE MARBLE'S TUNE (5 1' 7 5 | 6 3) where the right hand rests, then his last three notes
   ...sing(1.3, 66, 0, 'Ab5:2 Db6 C6:3 Ab5:3 Bb5:6 F5:6'),
-  ...sing(1.15, 69, 3, 'B5:3 Db6:3 B5:3 Db6:3 E6:3 Ab6:9 Ab6:9'),
+  ...sing(2.6, 69, 3, 'B5:3'), ...sing(1.8, 69, 6, 'Db6:3'), ...sing(3, 70, 0, 'B5:3'), ...sing(1.8, 70, 3, 'Db6:3'), ...sing(2.1, 70, 6, 'E6:3'), ...sing(1.15, 71, 0, 'Ab6:9 Ab6:9'),   // (Cb Db Cb Db Fb: the last thing it says, so it says it)
 ];
 const UNDER = [                                                          // the second voice
   ...phrase(1, 2, 'F5:4 Db5:4 C5 Db5 C5:7 Bb4 C5 Bb4:7 Ab4 Bb4 Ab4:6 Gb4:6 Gb4:3 Eb4:6 Eb4:3 Db4:9 Bb3:6 Ab3:4.5'),
@@ -139,7 +139,7 @@ put(hands, phrase(15, 1.5, 'Bb5:2.5 Bb5 Bb5 Bb5 Bb5 Bb5 Bb5 Gb5+Bb5 Gb5+Bb5 Gb5+
 put(hands, phrase(19, 0, 'Gb5:3 Eb5:3 Gb5:4 C5+Eb5 C5+Eb5 C5+Eb5 C5+Eb5 C5+Eb5 C5+Eb5:3'), .5);
 put(hands, phrase(23, 1.5, 'Db5:4.5 Gb5+Bb5:3'), .46);
 put(hands, phrase(24, 1, 'Gb5 Gb5 Gb5 Gb5 Ab5 Gb5 Bb5 Bb5'), .5);
-put(hands, phrase(25, 0, 'F4+Ab4+Db5+F5+Ab5:6 E4+Ab4+Bb4+Db5+E5+Ab5:3 Eb4+Gb4+Ab4+Db5+Eb5+Ab5:6 Eb4+Gb4+C5:3'), .85, { roll: .12 });
+put(hands, phrase(25, 0, 'F4+Ab4+Db5+F5+Ab5:6 E4+Ab4+Bb4+Db5+E5+Ab5:3 Eb4+Gb4+Ab4+Db5+Eb5+Ab5:6 Eb4+Gb4+C5:3'), .65, { roll: .12 });
 // WATER: the arpeggios, a pedal to each dotted quarter
 const flow2 = (bar, e, text, k = .58, until = by3) => put(hands, run(bar, e, text), k, { until }), flow = (bar, ...a) => flow2(bar, 0, ...a);
 const rest = (bar, e, text, k) => put(hands, run(bar, e, text), k, { until: by3 });     // (a six whose first note is the string bass's: Db2, F2, Ab2)
@@ -165,7 +165,7 @@ put(hands, run(47, 6, 'C4 Eb4 Gb4 Bb4 C5 Eb5'), .62, { until: by3 });
 flow(49, 'Gb4 Bb4 Db5 Eb5 Gb5 Bb5  Gb4 Bb4 Db5 Eb5 Gb5 C6  Gb4 Bb4 Db5 Eb5 Gb5 Bb5', .66);
 flow(50, 'Gb4 A4 Db5 Eb5 Gb5 A5  Gb4 A4 Db5 Eb5 Gb5 B5  Gb4 A4 Db5 Eb5 Gb5 A5', .64);
 // RETURN: one arpeggio opens each bar, and is left to ring
-put(hands, [...run(51, 0, 'F4 Ab4 C5 F5 Ab5 C6'), ...run(52, 0, 'F4 A4 C5 Eb5 F5 A5'), ...run(53, 0, 'F4 Ab4 Bb4 Db5 F5 Ab5'), ...run(54, 0, 'Eb4 Gb4 Ab4 C5 Eb5 Gb5')], .72, { until: by9 });
+put(hands, [...run(51, 0, 'F4 Ab4 C5 F5 Ab5 C6'), ...run(52, 0, 'F4 A4 C5 Eb5 F5 A5'), ...run(53, 0, 'F4 Ab4 Bb4 Db5 F5 Ab5'), ...run(54, 0, 'Eb4 Gb4 Ab4 C5 Eb5 Gb5')], .5, { until: by9 });
 put(hands, phrase(59, 0, 'Ab2 F3+Ab3:2'), .62, { until: by9 }); put(hands, phrase(59, 2, 'F4+Ab4:7'), .66); put(hands, phrase(59, 3, 'B3:6'), .62);                 // (Cb: the one new note)
 put(hands, phrase(60, 0, 'Db3 Db3+Gb3+Bb3+Db4:8'), .62, { until: by9, roll: .05 }); put(hands, phrase(60, 1, 'Gb4+Bb4:8'), .62);
 put(hands, phrase(63, 1, 'Ab3:2 Db4+F4:3 Ab3+Db4+F4:3'), .66, { roll: .04 });
@@ -174,26 +174,26 @@ put(hands, phrase(65, 0, 'Ab2:1.5 Eb3:1.5'), .7, { until: by3 }); put(hands, phr
 // THE LAST PAGE
 flow(66, 'Db2 Ab2 Db3 F3 Ab3 Db4  F2 C3 F3 Ab3 C4 F4  Db2 Ab2 Db3 F3 Ab3 Db4', .56);
 flow(68, 'Bb2 F3 Bb3 Db4 F4 Bb4  Db3 F3 Bb3 Db4 F4 Bb4  Bb2 F3 Bb3 Db4 F4 Bb4', .56);                                            // (ours: B flat minor, for the tune's 6 and 3)
-flow(69, 'F3 C4 F4 Ab4 C5 F5  Ab3 B3 E4 Ab4 B4', .78); put(hands, phrase(69, 5.5, 'E5:3.5'), .8);
-put(hands, run(70, 0, 'Ab3 B3 E4 Ab4 B4'), .8, { until: s => by9(s) - 3 }); put(hands, phrase(70, 2.5, 'E5:3.5 Ab2:3'), .8);
+flow(69, 'F3 C4 F4 Ab4 C5 F5  Ab3 B3 E4 Ab4 B4', .54); put(hands, phrase(69, 5.5, 'E5:3.5'), .6);
+put(hands, run(70, 0, 'Ab3 B3 E4 Ab4 B4'), .5, { until: s => by9(s) - 3 }); put(hands, phrase(70, 2.5, 'E5:3.5 Ab2:3'), .6);
 put(hands, [...run(71, 0, 'Db2 Ab2 Db3 F3 Ab3 Db4'), ...phrase(71, 3, 'F4 Ab4 Db5 F5 Ab5 Db6')], .9, { until: by9 });
-put(hands, phrase(72, 0, 'Db4+Ab4+Db5+F5+Ab5+Db6:9'), 2, { roll: .33 });
+put(hands, phrase(72, 0, 'Db4+Ab4+Db5+F5+Ab5+Db6:9'), .88, { roll: .22 });                   // (after the arpeggio has finished: its Db6 stands alone for more than a beat)
 
 // GLASS HARP (twelve glasses): the light on the long notes
 const glass = (bar, e, text, k = .8) => put('glassharp', phrase(bar, e, text), k, { hold: .97 });
 glass(1, 2, 'Ab5:4 F5:4 -:2 Eb5:7 -:3.5 F5:3 Db5:2.5 -:2 C5:6', .7);                                                         // (under the moving eighths, nothing: they are the belt's alone)
 glass(25, 0, 'F5+Ab5:6 Db5+Ab5:3 Db5+Ab5:6 C5+Eb5:3', .5);
 glass(47, 0, 'Eb5:6 Gb5:3 Eb6:12 - - - Eb6:3', .8);
-glass(51, 3, 'Ab5:3 F6:4 -:2 Eb6:7 -:3.5 F6:3 -:4.5 C5:6', .74);
+glass(51, 3, 'Ab5:3 F6:4 -:2 Eb6:7 -:3.5 F6:3 -:4.5 C5:6', .55);
 glass(59, 3, 'Ab5:3 F5:4 -:2 Eb5:6', .7);
 glass(66, 0, 'Ab4:2 Db5 C5:3 Ab4:3 Bb4:6 F4:4', 1.05);                                                                 // the marble's tune
-glass(71, 0, 'F5+Ab5:9', .85); glass(72, 0, 'Db5+F5+Ab5:5', .55);                                                          // (and let go: what is left is struck strings)
+glass(71, 0, 'F5+Ab5:9', .85); glass(72, 0, 'Db5+F5+Ab5:6', .55);                                                          // (and let go: what is left is struck strings)
 
 // BOWLS (eight, Db4 down to Eb3): Debussy's bass line, one bowl a step; at the end, home
 const bowl = (bar, e, text, k = .8) => put('bowls', phrase(bar, e, text), k, { hold: .92 });
 bowl(5, 0, 'Db4:6 C4:3 Bb3:6 A3:3 Ab3:6 Gb3:3 F3:6 Eb3:3', .8);
 bowl(15, 0, 'Eb3:9 Eb3:9 Ab3:9 A3:9', .55);
-bowl(43, 0, 'Ab3:9 Ab3:9 Gb3:9 Gb3:9', .8);
+bowl(47, 0, 'Eb3:9', .32); bowl(49, 0, 'Gb3:9 Gb3:9', .8);                                    // (not his Ab: it would lie inside the tune)
 bowl(51, 0, 'F3:9 F3:9 F3:9 Eb3:9 Db4:9 Gb3:9 F3:9 Eb3:9 Ab3:9', .55);
 bowl(66, 0, 'Db4:9 Bb3:9 F3:3 Ab3:6 Ab3:9 Db4+Ab3:9', .7); bowl(72, 0, 'Ab3+Db4:7', .4);
 
@@ -206,7 +206,7 @@ bow(37, 0, 'G#3+C#4+E4:9 A3+C#4:3 A3+C#4+F#4:6 A3+C#4+F#4:9 A3+D#4+F#4:3 A3+C#4+
 const low = (bar, e, text, k = .8) => put('bass', phrase(bar, e, text), k);
 low(15, 0, 'Eb2:18 Ab2:9 A2:9 Db2:9 Eb2:9 F2:9 Eb2:6 Ab2:3', .85);
 low(28, 0, 'Db2:3 F2:3 Ab2:3 Db2:9 Eb2:6 Eb2:3', .72);
-low(38, 3, 'F#2:12 - - - B1:3 A2:3 G#2:3 F#2:9 F#2:6 F#2 F#2 F#2', .62);
+low(38, 3, 'F#2:12 - - - B2:3 A2:3 G#2:3', .62); low(41, 0, 'F#2:3 F#2:6', .85); low(42, 0, 'F#2:6 F#2 F#2 F#2', .62);      // (tied through 41 in the score; a string dies, so it is struck again under the cascade)
 low(49, 0, 'Gb2:18', .7); low(59, 0, 'Db2:9 Gb2:9', .75); low(63, 0, 'F2:9 Eb2:9 Ab2:9 Db2:3 F2:3 Db2:3', .75); low(71, 0, 'Db2:9 Db2:9', .9);
 
 // (one strike per note per instant: where two lines meet on a pitch the louder one is played, held as long as the longer)
@@ -218,47 +218,48 @@ const SECTIONS = [['moonrise', at(1, 1)], ['descent', at(5)], ['rubato', at(15)]
                   ['calm', at(43)], ['return', at(51)], ['cadence', at(63)], ['tune', at(66)], ['farewell', at(69)], ['last', at(72)], ['end', T]];
 
 
-// ---- THE FILM (src/film/cameras.js): [beat, cut | glide, eye, aim, lens]. 39 slow shots, one move each; cuts on his bars -------------
+// ---- THE FILM (src/film/cameras.js): [beat, cut | glide, eye, aim, lens]. 39 slow shots, one move each; cuts on his bars.
+//      The whole moon is spent sparingly: after the peak it is there for the boat, the harp, the return and the farewell; between them only its light, or its image --------
 const FILM = [
-  [-6.5, 'c', -3, 5, 6, -7.5, 4.5, -17, 58], [5, 'g', 1, 8.4, 28, -4.6, 2.4, -17.6, 52], [18.49, 'g', 14, 16, 64, -4, 2, -20, 48],   // it falls out of its port in the dark; its first ring uncovers the moon in the lake; back and up until the whole pool is there
-  [18.5, 'c', -13, -3.6, 5, 1, -3, -3.5, 36], [27.49, 'g', -11, -3.9, 3, 1, -3.4, -3, 34],   // the thirds: each note a drop that meets its reflection
+  [-6.5, 'c', -4.5, 5, 6, -9.3, 4.5, -17, 54], [5, 'g', .5, 8.4, 28, -4.8, 2.4, -17.6, 51], [18.49, 'g', 14, 16, 64, -4, 2, -20, 48],   // it falls out of its port in the dark; its first ring uncovers the moon in the lake; back and up until the whole pool is there
+  [18.5, 'c', -9.6, -3.6, 5.6, 2.3, -3, -3.5, 36], [27.49, 'g', -8, -3.9, 4, 2.4, -3.4, -3, 34],   // the thirds: each note a drop that meets its reflection
   [27.5, 'c', 15.21, -2.6, 12.34, 23, -3.2, 10, 40], [35.89, 'g', 19.04, -2.9, 14.75, 24.35, -3.2, 10.65, 38],   // the glass harp holds what they leave
-  [35.9, 'c', 26.6, -1.4, -7.86, 32.81, -3, -13.06, 46], [44.69, 'g', 32.46, -.2, -5.84, 33.19, -3.1, -12.94, 43],   // DESCENT: a bowl a step
-  [44.7, 'c', 44, 7.5, 13, 28, -6, -16, 46], [62.39, 'g', 44.4, 7.2, 14, 28, -6, -16, 46],   // … and the moon under them sinks a step with each
+  [35.9, 'c', 26.6, -1.4, -7.86, 32.81, -3, -13.06, 46], [40.99, 'g', 30.2, -.7, -6.7, 33.05, -3.05, -13, 44],   // DESCENT: a bowl a step
+  [41, 'c', 44, 7.7, 12.6, 28, -6, -16, 46], [62.39, 'g', 44.4, 7.2, 14, 28, -6, -16, 46],   // … and the moon under them sinks a step with each
   [62.4, 'c', -50.5, 2.6, 54, -46, -6, 31, 46], [68.5, 'g', -49.8, 3.1, 55.4, -45.8, -5.8, 31, 45], [72.89, 'g', -49.8, 3.1, 55.4, -45.8, -5.8, 31, 45],   // bar 8: the boat, lying on the moon
-  [72.9, 'c', -16.25, -1.2, 12.85, -23.54, -.2, 9.26, 32], [81.39, 'g', -17.7, -1.4, 13.99, -23.36, 0, 9.17, 32],   // RUBATO: the notes inside the octaves
+  [72.9, 'c', -26.5, -2, 14, -22.5, 1.5, 8.5, 40], [81.39, 'g', -27.6, -1.6, 13, -22.7, 1.4, 8.7, 39],   // RUBATO: the notes inside the octaves
   [81.4, 'c', 16, 22, 12, 13, -5.5, -2, 46], [90.29, 'g', 17, 26, 12, 11, -5.5, -2, 46],   // one drop, struck ten times: from above
-  [90.3, 'c', 12.95, -1, -25.43, 22, 2, -31, 50], [98.29, 'g', 16.14, 1.5, -23.91, 22, 3, -31, 46],   // CLIMB: the bow comes down on the wheel
+  [90.3, 'c', 18.5, 2.2, -25.2, 21.8, 4.2, -31, 34], [98.29, 'g', 20, 2.7, -24.6, 21.9, 4.4, -31, 32],   // CLIMB: the bow comes down on the wheel
   [98.3, 'c', -39, 9.5, 15, -35.4, -4, -14, 36], [105.99, 'g', -38, 9.8, 16, -35.2, -4.2, -14, 35],   // the great A, cut out of the drowned moon
-  [106, 'c', -36, -4, 30, -4, -.5, 2, 50], [121.19, 'g', -46, 8, 40, -2, 3, -6, 48],   // up from the water with the crescendo
+  [106, 'c', -33, -4, 38, -7, -.5, 0, 50], [121.19, 'g', -24, 8, 45, -2, 2, -8, 48],   // up from the water with the crescendo
   [121.2, 'c', 14, 15, 62, -4, 3, -20, 48], [131.19, 'g', 4, 20, 70, -4, 4, -20, 50],   // CREST: the great chords, all of it
-  [131.2, 'c', 7.92, 2.7, 16.65, -.24, -1, 12.56, 44], [142.39, 'g', 3.8, 3.2, 19.13, -.77, -1, 12.85, 44],   // … and the last two of them, string by string
-  [142.4, 'c', 10, -2.6, 30, -60, 48, -100, 50], [149.69, 'g', 9, -2.4, 31, -62, 50, -100, 50],   // WATER: the first stones of the roof light, one a note
+  [131.2, 'c', 6.5, 1.9, 22.4, -2.6, 2.4, -4, 45], [142.39, 'g', 4.6, 1.4, 21.6, -3.2, 2.8, -4, 43],   // … and the last two of them over the strings that sing them
+  [142.4, 'c', -10, -3, -4, -88, 72, -92, 40], [149.69, 'g', -11, -2.9, -5, -78, 80, -104, 40],   // WATER: the first stones of the roof light, one a note
   [149.7, 'c', -.31, .1, 21.6, .81, -1.3, 13.24, 36], [156.59, 'g', 1.81, .3, 20.9, 1.17, -1.3, 13.05, 36],   // the arpeggio is marbles
   [156.6, 'c', -6.2, 3, -7, -.4, 6.5, -18, 42], [163.89, 'g', -2, 3.4, -6.6, .2, 6.9, -18, 42],   // the tune among its plates
-  [163.9, 'c', -20.95, 1.5, 16.01, -23, -.5, 9, 43], [171.19, 'g', -18.61, 2.1, 14.87, -23, -.6, 9, 42],   // the harp over the moon, still drowned
-  [171.2, 'c', -14.5, -4, 3, -20.5, 4, -60, 50], [184.79, 'g', -18.5, -3, 1, -21, 11, -60, 48],   // TIDE: it breaks the surface, a step for each step of the bass
-  [184.8, 'c', 20.43, -2.5, -15.78, 21.04, 2.6, -31.3, 44], [191.69, 'g', 22.79, -1.2, -16.63, 21.04, 3, -31.3, 44],   // the wheel before it
-  [191.7, 'c', 9.5, 3.2, -10.5, 2.6, 6.6, -20, 44], [197.89, 'g', 10.8, 3, -10.6, 4, 6.8, -20, 43],   // the marble beside it
-  [197.9, 'c', 18, 8, 70, -5, 11, -20, 42], [206.79, 'g', 16, 10, 74, -5, 11, -20, 42],   // PEAK: before, the blow, after, in one take: it tears free, and its light runs out over the hall
+  [163.9, 'c', -20.95, 1.5, 16.01, -23, .7, 9, 43], [171.19, 'g', -18.61, 2.1, 14.87, -23, .6, 9, 42],   // the harp over the moon, still drowned
+  [171.2, 'c', -21, -3.8, -8, -25, 4.5, -60, 47], [184.79, 'g', -23, -3.6, -11, -26, 9, -60, 46],   // TIDE: it breaks the surface, a step for each step of the bass
+  [184.8, 'c', 16, -2.5, -15.5, 17.5, 3.5, -31.3, 48], [189.29, 'g', 17, -2, -16.2, 17.7, 3.9, -31.3, 48],   // the wheel beside it
+  [189.3, 'c', -34, -4.2, -24, -28, 13.5, -80, 52], [197.89, 'g', -34, -4.1, -25, -28, 14.5, -80, 52],   // … and up past the stones: nothing moves now but the moon
+  [197.9, 'c', -22.5, 9, 68, -18, 14, -30, 44], [206.79, 'g', -25, 10.5, 72, -18.5, 14, -30, 44],   // PEAK: before, the blow, after, in one take: it tears free, and its light runs out over the hall
   [206.8, 'c', -17, -3.6, -38, -23, 15, -110, 52], [216.69, 'g', -17.5, -3.2, -35, -23, 15, -110, 52],   // … and the wave it made comes in, and goes by
-  [216.7, 'c', -1.85, 1.5, 21.3, -.53, -1.6, 13.29, 38], [225.39, 'g', .55, 1.7, 20.68, -.18, -1.6, 13.1, 36],   // CALM: the tune is the grand's own
+  [216.7, 'c', -3, -1.35, 19.5, 1.6, -2.25, 14, 33], [225.39, 'g', -2.28, -1.75, 18, 2.23, -2.3, 13.95, 34],   // CALM: the tune is the grand's own, a marble for each note of it
   [225.4, 'c', -42, -2.6, 45, -35, 10, -40, 54], [233.59, 'g', -39, -1.8, 47, -34, 11, -40, 54],   // the boat
-  [233.6, 'c', 22.66, -3.4, 17.61, 22.1, -2.4, 9.57, 40], [240.39, 'g', 20.86, -3, 16.74, 22.1, -2.2, 9.57, 38],   // long glass notes
+  [233.6, 'c', 16.5, -2.9, 14.5, 24, -1.8, 9, 38], [240.39, 'g', 17.8, -2.7, 15.6, 24, -1.8, 9, 37],   // long glass notes, lit from where the moon is
   [240.4, 'c', -22, -1, 17.4, -22.8, 2.6, 9, 42], [246.49, 'g', -23.4, -.8, 17.8, -23.4, 2.9, 9, 42],   // the moon through the strings
   [246.5, 'c', -52, -4, 14, -12, 9, -70, 52], [255.19, 'g', -50, -3.8, 17, -12, 11, -70, 52],   // the light goes back into the moon, and the roof is a sky
-  [255.2, 'c', 11.6, 3.2, -11, 5.6, 6.3, -20, 42], [273.19, 'g', 12.8, 2.6, -10.2, 5, 6.8, -20, 40],   // RETURN: the marble sings, in the dark beside it
-  [273.2, 'c', -7.74, 3, 9.25, 0, -1.2, 13, 46], [280.59, 'g', -8.06, 2.4, 12.85, 0, -1.2, 13, 44],   // an arpeggio, left to ring
-  [280.6, 'c', 13, -4.6, -34, 40, 8, -110, 50], [290.69, 'g', 11, -4.4, -31, 38, 10, -110, 50],   // the next one climbs the far shore, and nothing else moves
-  [290.7, 'c', -6, -3.8, 8, -15, 8, -60, 50], [309.29, 'g', -3.6, -3, 10.5, -16, 10, -60, 50],   // three octaves of one note, then the thirds, where they began: the one new note under them
-  [309.3, 'c', 34, -3.4, 8, -2, 4, -50, 50], [320.19, 'g', 31, -3, 9, -2, 5, -50, 50],   // CADENCE: three steps up
-  [320.2, 'c', 8.16, 1.9, 18.34, 0, -1.4, 13, 40], [338.39, 'g', 4.11, 1, 17.59, -.88, -1.7, 13.48, 34],   // … and in, to the strings
-  [338.4, 'c', -7, 3.2, -9.6, -1.6, 6.3, -20, 44], [347.39, 'g', -6.2, 2.8, -8.6, -1.8, 6.4, -20, 43],   // THE MARBLE'S TUNE
-  [347.4, 'c', -20, -4, -12, -21, 40, -90, 48], [356.79, 'g', -20, -3.6, -9, -21, 43, -90, 48],   // … and its six stones, gold in the roof over the moon
-  [356.8, 'c', -18.5, -3, 1, -21, 10, -60, 50], [366.39, 'g', -15, -4, 4, -20.5, 3, -60, 52],   // FAREWELL: the moonrise, backwards
+  [255.2, 'c', 20, 8.4, -8.6, 9.8, 10.2, -24, 50], [273.19, 'g', 21, 8.8, -8.2, 10.2, 10.4, -24, 49],   // RETURN: the marble sings, in the dark beside it
+  [273.2, 'c', -21, 5.4, 25, 4, -3, 10, 40], [280.59, 'g', -18, 4.6, 24.4, 3.6, -3, 10.4, 39],   // an arpeggio, left to ring
+  [280.6, 'c', 13.4, -4.6, -36.4, 90, 8, -118, 38], [288.79, 'g', 13.9, -4.5, -38.4, 90, 8.5, -118, 38],   // the next one climbs the far shore, and nothing else moves
+  [288.8, 'c', -16, -3.8, 3, -7, 7.5, -55, 52], [309.29, 'g', -17.8, -3.2, 3.4, -7.6, 8.4, -55, 52],   // three octaves of one note, then the thirds, where they began: the one new note under them
+  [309.3, 'c', 34, -3.4, 8, -2, -21, -50, 48], [320.19, 'g', 31, -3, 9, -2, -20, -50, 48],   // CADENCE: three steps up, and all of it upside down
+  [320.2, 'c', 7.4, 1.9, 24.4, -2, 2.7, -4, 46], [338.39, 'g', 5, 1.4, 22, -2.6, 3.3, -4, 45],   // … over the strings, to the marble
+  [338.4, 'c', -15, 3, -4, -6, 6.8, -20, 50], [346.89, 'g', -14, 2.8, -3.2, -6, 6.8, -20, 50],   // THE MARBLE'S TUNE
+  [346.9, 'c', -20, -4, -8, -23, 45, -90, 52], [356.79, 'g', -20, -3.6, -5, -23, 48, -90, 52],   // … and its six stones, gold in the roof over the moon
+  [356.8, 'c', -23, -3.6, -11, -26, 10, -60, 47], [366.39, 'g', -21, -4, -8, -25, 5, -60, 48],   // FAREWELL: the moonrise, backwards
   [366.4, 'c', -50, -3.2, 41, -38, 2.4, 0, 50], [377.39, 'g', -51, -2.8, 43, -37, 3, 0, 50],   // the boat again; the fireflies go out
-  [377.4, 'c', 0, 8, 60, 0, 8, -60, 52], [389.09, 'g', 0, 9, 63, 0, 8, -60, 52],   // the last arpeggio, four octaves, all along the shore
-  [389.1, 'c', 11.5, 3, 0, 4.4, 4.6, -18, 50], [392.42, 'g', 10, 2.2, -1, 4.5, 2.9, -17, 59], [395.42, 'g', 7.6, .3, -6.4, 4.5, -3.6, -15.8, 54], [399.22, 'g', 5.3, -1.6, -12.2, 4.5, -5.5, -15.4, 46], [404.69, 'g', 4.9, -2.4, -13.2, 4.5, -5.5, -15.4, 44],   // the last chord: it lets go, meets its reflection, and puts the light out
+  [377.4, 'c', 0, 8, 60, 0, 8, -60, 52], [389.29, 'g', 0, 9, 63, 0, 8, -60, 52],   // the last arpeggio, four octaves, all along the shore
+  [389.3, 'c', 11.5, 3, 0, 4.4, 4.6, -18, 50], [394.1, 'g', 10, 2.2, -1, 4.5, 2.9, -17, 59], [397.15, 'g', 7.6, .3, -6.4, 4.6, -3.4, -15.8, 54], [401.2, 'g', 6.4, -.35, -8.4, 4.9, -4.2, -15.6, 50], [411, 'g', 6, -.5, -9, 4.9, -4.3, -15.6, 49],   // the last chord: it lets go, meets its reflection, and puts the light out. One firefly comes to look
 ];
 
 export default {
@@ -269,8 +270,9 @@ export default {
   album: { n: 8, note: 'G#4' },
   mix: {},
   master: { near: .2, trim: 1.1, fade: 1,                                                        // (the shape of the whole, over the limiter)
-    gain: [[0, -5.5], [at(5), -5], [at(8), -6], [at(15), -6], [at(19), -5], [at(24), -3.5], [at(25, -1), -2.5], [at(25), -1.6], [at(26), -3.5], [at(28), -6], [at(30), -3.5], [at(34), -5], [at(37), -4.5], [at(39), -2.5], [at(40), -1], [at(41), 0], [at(42), -1],
-           [at(43), -5], [at(49), -6.5], [at(51), -7.5], [at(59), -6.5], [at(63), -6], [at(65), -4.5], [at(66), -5.5], [at(69), -5], [at(71), -4.5], [at(72), -4.5], [T - 9.9, -5], [T - 6.3, -10], [T - 3.9, -23], [T - 2.7, -40]] },
+    gain: [[0, -5.5], [at(5), -5], [at(8), -6], [at(15), -6], [at(19), -5], [at(24), -4], [at(25, -1), -3.4], [at(25), -3], [at(26), -4], [at(28), -6], [at(30), -3.5], [at(34), -5], [at(37), -4.5], [at(39), -2.5], [at(40), -1.5], [at(41, -.5), -.8], [at(41), .7], [at(41, 8), 0], [at(42), -1],
+           [at(43), -5], [at(49), -6.5], [at(51), -7.5], [at(59), -6.5], [at(63), -6], [at(65), -4.5], [at(66), -5.5], [at(69), -5], [at(71), -4.5], [at(72), -4.5], [T - 9, -5], [T - 6, -9], [T - 3.5, -20], [T - 2.6, -40]],
+    width: [[at(40), 0], [at(41), 1.8], [at(41, 8), 1.8], [at(42, 4), 0]] },          // (the blow is the widest place, not the narrowest)
   // the stage, by hand: rafts far apart on black water. The grand is alone in front; the belt far behind it, across the
   // open lane where the tune's drops land (rooms/moonpool-score.js LANE); the two tall ones at the back
   stage: { belt: [0, -20, 0], dulcimer: [0, 13, .5], harpcolumn: [-23, 9, .45], glassharp: [23, 10, -.45],
@@ -289,7 +291,7 @@ export default {
     ascent: UNDER.filter(x => x.s >= S(37) - 1e-6 && x.s < S(41) - 1e-6).map(x => r4(WARP(x.s))),                                              // the bass that walks under the tide: a step of the moon each
     farewell: [[69, 0], [69, 3], [69, 6], [70, 0], [70, 3], [70, 6], [71, 0], [71, 3], [71, 6]].map(q => at(...q)),                             // … and back down, a dotted quarter at a time
     crest: at(25), peak: at(41), last: at(72), end: T,
-    marble: { pad: [-8.72, -16.38, -10.05], drain: [4.5, -15.38, 395.35] },   // [x, z, beat] where it lands and where it leaves (album-shoot info; they follow the belt's place and the lead)
+    marble: { up: 9.03, pad: [-8.72, -16.38, -10.05], drain: [4.5, -15.38, 397.09] },   // [x, z, beat] where it lands and where it leaves (album-shoot info; they follow the belt's place and the lead)
     notes: Object.fromEntries(Object.entries(P).map(([k, l]) => [k, l.map(e => [e[0], num(e[1]), e[2]])])),                                    // every strike of every machine: [beat, midi, vel] (the lake's rings)
   },
 };

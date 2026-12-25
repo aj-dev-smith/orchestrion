@@ -20,7 +20,7 @@ const VERT = /* glsl */`
   void main(){ vW = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 const FRAG = mirror => /* glsl */`
   precision highp float;
-  varying vec3 vW; uniform vec4 uMoon; uniform float uT, uLight, uUp, uLoud; uniform vec3 uNight; uniform float uVeil[6]; uniform vec3 color;
+  varying vec3 vW; uniform vec4 uMoon; uniform float uT, uLight, uUp, uLoud; uniform vec3 uNight; uniform float uVeil[6]; uniform vec4 uEmber; uniform float uDawn; uniform vec3 color;
   ${mirror ? 'uniform sampler2D tDiffuse; uniform mat4 textureMatrix; uniform mat4 uToLocal;' : ''} ${RINGS_GLSL}
   float dith(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
   ${mirror ? `vec4 look(vec3 R, float D){ vec4 u = textureMatrix * uToLocal * vec4(vW + R * D, 1.); return texture2D(tDiffuse, clamp(u.xy / u.w, .002, .998)); }`
@@ -41,22 +41,23 @@ const FRAG = mirror => /* glsl */`
     // (seen from above, water shows what is under it: nothing. Only what shines is still in it)
     float steep = smoothstep(.45, .92, -V.y), fres = mix(.80, .97, pow(1. - max(0., -V.y), 3.)) * mix(1., mix(.16, 1., smoothstep(.16, .5, max(refl.r, refl.g))), steep);
     // what the marble's ring has uncovered, and what its last one has put out
-    float lit = smoothstep(uVeil[2] + 1., uVeil[2] - 5., distance(q, vec2(uVeil[0], uVeil[1]))) * smoothstep(uVeil[5] - 1., uVeil[5] + 5., distance(q, vec2(uVeil[3], uVeil[4])) + step(uVeil[5], .001) * 99.);
-    vec3 col = refl * fres * vec3(.90, .97, 1.02) * mix(.24, 1., lit) + vec3(.004, .010, .018) * steep;
+    float shut = smoothstep(uVeil[5] - 1., uVeil[5] + 5., distance(q, vec2(uVeil[3], uVeil[4])) + step(uVeil[5], .001) * 99.), lit = smoothstep(uVeil[2] + 1., uVeil[2] - 5., distance(q, vec2(uVeil[0], uVeil[1]))) * shut;
+    vec3 col = refl * fres * vec3(.90, .97, 1.02) * mix(mix(.05, .24 + .30 * uDawn, max(shut, smoothstep(.8, 1.7, refl.r))), 1., lit) + vec3(.004, .010, .018) * steep;
+    vec3 em = uEmber.xyz - vW; col += vec3(1., .60, .24) * uDawn * uEmber.w * (.9 / (30. + dot(em, em)));                       // (the marble's own light, going down)
     // under the surface: the lake holds a little of the moon's light, most over the moon itself
     vec3 c = vec3(uMoon.x, vW.y - abs(uMoon.y), uMoon.z) - vW; vec3 T = V; float b = dot(c, T), r2 = sqrt(max(0., dot(c, c) - b * b)); col += vec3(.030, .062, .070) * exp(-max(0., r2 - uMoon.w * .8) / 60.) * uLight * lit * (1. - .5 * uUp);
     // a wave's face turned to the moon shows it: the hair of silver on every ring
-    vec2 toM = normalize(vec2(uMoon.x, uMoon.z) - q); float face = dot(s, -toM), crest = max(0., w.z);
-    col += vec3(.74, .87, 1.) * uLight * (1. + .6 * uUp * (1. - uNight.x)) * (1.5 * max(0., face) + 2.0 * crest * crest * 6. + .45 * crest) * (.45 + .55 * exp(-dist / 90.)) * mix(.4, 1., lit);
+    float night = nightAt(uNight, distance(q, uMoon.xz)); vec2 toM = normalize(vec2(uMoon.x, uMoon.z) - q); float face = dot(s, -toM), crest = max(0., w.z);
+    col += vec3(.74, .87, 1.) * uLight * (1. + .6 * uUp * (1. - night)) * (1.5 * max(0., face) + 2.0 * crest * crest * 6. + .45 * crest) * (.45 + .55 * exp(-dist / 90.)) * mix(.4, 1., lit);
     col += vec3(1., .66, .24) * max(0., w.w) * 4.4 * (.5 + .5 * exp(-dist / 80.));
-    float hz = smoothstep(120., 330., dist) * .55; col = mix(col, mix(vec3(.010, .015, .022), vec3(.032, .054, .072) + vec3(.05, .075, .086) * pow(max(0., dot(normalize(vec2(uMoon.x, uMoon.z) - cameraPosition.xz), normalize(V.xz))), 7.), uLight) * (1. - .7 * uNight.y), hz);
+    float hz = smoothstep(120., 330., dist) * .55; col = mix(col, mix(vec3(.010, .015, .022), vec3(.032, .054, .072) + vec3(.05, .075, .086) * pow(max(0., dot(normalize(vec2(uMoon.x, uMoon.z) - cameraPosition.xz), normalize(V.xz))), 7.), uLight) * (1. - .7 * night), hz);
     gl_FragColor = vec4(clamp(col, 0., 4.), 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
 export function makeWater(U, renderer, ghost, only){
   const pr = renderer ? renderer.getPixelRatio() : 1, size = (w, h, p) => [Math.max(256, Math.round(w * p * SCALE)), Math.max(256, Math.round(h * p * SCALE))], [tw, th] = size(innerWidth, innerHeight, pr);
-  const geo = () => new THREE.PlaneGeometry(2.3 * HALL.RX, 2.3 * HALL.RZ), shared = () => ({ uRA: U.uRA, uRB: U.uRB, uMoon: U.uMoon, uT: U.uT, uLight: U.uLight, uUp: U.uUp, uLoud: U.uLoud, uNight: U.uNight, uVeil: U.uVeil });
+  const geo = () => new THREE.PlaneGeometry(2.3 * HALL.RX, 2.3 * HALL.RZ), shared = () => ({ uRA: U.uRA, uRB: U.uRB, uMoon: U.uMoon, uT: U.uT, uLight: U.uLight, uUp: U.uUp, uLoud: U.uLoud, uNight: U.uNight, uVeil: U.uVeil, uEmber: U.uEmber, uDawn: U.uDawn });
   const lake = new Reflector(geo(), { shader: { name: 'MoonpoolLake', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: VERT, fragmentShader: FRAG(true) }, textureWidth: tw, textureHeight: th, multisample: 0, clipBias: 0 });
   const place = m => { m.rotation.x = -Math.PI / 2; m.position.set(0, STAGE.FLOOR, HALL.z); m.updateMatrixWorld(true); m.frustumCulled = false; return m; };
   place(lake); lake.name = 'moonpool:lake'; Object.assign(lake.material.uniforms, shared(), { uToLocal: { value: lake.matrixWorld.clone().invert() } });

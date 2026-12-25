@@ -79,7 +79,7 @@ export const STONE_VERT = /* glsl */`
 export const STONE_FRAG = /* glsl */`
   precision highp float;
   varying vec3 vW, vN; varying vec4 vF; varying vec3 vK; varying vec4 vS; varying vec3 vC;
-  uniform vec4 uMoon; uniform float uLight, uUp, uLoud; uniform vec3 uNight; ${NOISE} ${RINGS_GLSL}
+  uniform vec4 uMoon; uniform float uLight, uUp, uLoud; uniform vec3 uNight; uniform vec4 uEmber; uniform float uDawn; ${NOISE} ${RINGS_GLSL}
   const float FL = ${F.toFixed(2)};
   void main(){
     vec3 n = normalize(vN); float hy = vW.y - FL, dist = distance(cameraPosition, vW), hang = step(vF.y, 0.), capf = smoothstep(.6, .95, abs(n.y));
@@ -97,19 +97,21 @@ export const STONE_FRAG = /* glsl */`
     // the lake's rings, thrown on the stone: one stone, one light
     vec2 w = hall(vec3(vC.x, mix(vW.y, vC.y, capf), vC.z)) * (.55 + .45 * max(0., -n.y) + .25 * (1. - hang)); float lines = w.x * 46.; lines = lines / (1. + .25 * lines);
     // how dark: near the moon, far from it, and where the edge is (moonpool-score.js hush). At its darkest only the moon's own neighbours have a rim of light
-    float night = mix(uNight.x, uNight.y, smoothstep(uNight.z - 46., uNight.z + 6., distance(vW.xz, uMoon.xz))), dim = 1. - .90 * night, caus = under * .62;
+    float night = nightAt(uNight, distance(vW.xz, uMoon.xz)), dim = 1. - .90 * night, caus = under * .62;
     vec3 silver = vec3(.66, .87, 1.), ivory = vec3(1., .945, .83);
-    vec3 col = alb * ao * (silver * (caus * uLight * mix(1.35, .8, uUp) + .035 + .085 * (1. - uLight) + uLight * (.012 + .16 * exp(-max(hy, 0.) / 18.))) + ivory * over * uUp * 1.15 * (1. - .7 * night * hang * capf)) * dim;
+    vec3 col = alb * ao * (silver * (caus * uLight * mix(1.35, .8, uUp) + .035 + .085 * (1. - uLight) + uLight * (.012 + .16 * exp(-max(hy, 0.) / 18.))) + ivory * over * uUp * (1.15 - .17 * smoothstep(90., 170., eq)) * (1. - .7 * night * hang * capf)) * dim;
     col += alb * ao * silver * lines * (.42 + 1.1 * under) * uLight * (1. + .7 * uUp) * (1. - .55 * night);
     col += alb * ao * vec3(1., .72, .3) * w.y * 9.;
     col *= col * 1.25 / (col + .10);                                             // (deeper shadows: it is night in here)
+    // before the moon: just enough of the nearest stone to know that there is a hall, and the marble's own light going down it
+    vec3 em = uEmber.xyz - vW; float ed = length(em); col += alb * uDawn * (silver * 1.15 * exp(-max(0., dist - 30.) / 70.) * (.4 + .6 * exp(-max(hy, 0.) / 40.)) + vec3(1., .62, .26) * uEmber.w * (.25 + .75 * max(0., dot(n, em / ed))) * 26. / (60. + ed * ed));
     // wet at the water: a dark tide band, and one bright hair where the lake touches it
     float wet = 1. - smoothstep(.5, 3.4, hy); col *= 1. - .5 * wet; col += silver * uLight * (.16 - .10 * night) * smoothstep(.04 + dist * .0026, .0, abs(hy - .05)) * (.6 + .8 * vn(vec3(vW.xz * .6, uMoon.y * .1)));
     // the stepping stones are near enough to touch: broken, wet, with the moon on their edges
     if (vF.z < -1.5){ vec3 v = normalize(cameraPosition - vW), nn = normalize(n + .8 * (vec3(vn(vW * 2.7), vn(vW * 2.7 + 9.), vn(vW * 2.7 + 17.)) - .5) + .35 * (vec3(vn(vW * 9.), vn(vW * 9. + 9.), vn(vW * 9. + 17.)) - .5)); float crack = 1. - .7 * smoothstep(.05, .0, abs(vn(vW * vec3(1.1, 2.4, 1.1) + 3.) - .5));
       float sheen = pow(max(0., dot(reflect(-v, nn), e / eq)), 9.), edge = pow(1. - abs(dot(nn, v)), 3.); col *= .6; col += uLight * crack * silver * (alb * (.07 + .10 * max(0., nn.y)) + .10 * edge * (.4 + .6 * vn(vW * 5.)) + sheen * (.05 + .5 * uUp)) * (1. - .5 * wet); }
     // a voiced column: the note climbs it from the water
-    float top = 46. * vK.y + 1.5, climb = vK.x * (1. + 1.7 * uNight.y) * (1. - smoothstep(top - 2., top + 2., hy)) * (.42 + .9 * exp(-abs(hy - top) * .13)); col += vK.z * alb * silver * (.10 + .5 * exp(-max(hy, 0.) / 9.)) * uLight * (1. - .75 * night); col += climb * (.35 + 1.2 * alb.g) * mix(vec3(.72, .88, 1.), ivory, .35) * 2.6 * (.55 + .45 * smoothstep(.1, .5, jn));
+    float top = 46. * vK.y + 1.5, blaze = uUp * uLoud * uLoud, climb = vK.x * (1. + 1.7 * night + 2.1 * blaze) * (1. - smoothstep(top - 2., top + 2., hy)) * (.42 + .9 * exp(-abs(hy - top) * .13)); col *= 1. - vK.z * .55 * uUp * (1. - night); col += vK.z * alb * silver * (.10 + .5 * exp(-max(hy, 0.) / 9.)) * uLight * (1. - .75 * night); col += climb * (.35 + 1.2 * alb.g) * mix(vec3(.72, .88, 1.), mix(ivory, vec3(1., .80, .46), blaze), .35 + .6 * blaze) * 2.6 * (.55 + .45 * smoothstep(.1, .5, jn));
     // a stone of the roof that has been played
     float face = hang * capf; col += face * mix(vec3(.62, .82, 1.), vec3(1., .66, .22), vS.z) * (vS.x * (.10 + .30 * vS.z) + vS.y * 1.3);
     vec2 toI = normalize(vec2(uMoon.x, uMoon.z) - cameraPosition.xz), look = normalize(vW.xz - cameraPosition.xz); float ahead = pow(max(0., dot(toI, look)), 7.);
@@ -120,13 +122,14 @@ export const STONE_FRAG = /* glsl */`
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
+const GOLD = { x0: -84, dx: 112, z: -146, dz: 22 };
 export function makeStone(U){
   const R = rng(8), cols = columns(), hang = cols.filter(c => c.dir < 0), g = hexGeometry(), N = cols.length;
   const tip = new Float32Array(4 * N), form = new Float32Array(4 * N), note = new Float32Array(4 * N);
   cols.forEach((c, i) => { tip.set([c.x, c.y, c.z, c.r], 4 * i); form.set([c.len, c.dir, c.key, R()], 4 * i); c.i = i; });
   g.setAttribute('iTip', new THREE.InstancedBufferAttribute(tip, 4)); g.setAttribute('iForm', new THREE.InstancedBufferAttribute(form, 4));
   const nA = new THREE.InstancedBufferAttribute(note, 4); g.setAttribute('iNote', nA); g.instanceCount = N;
-  const m = new THREE.ShaderMaterial({ uniforms: { uT: U.uT, uKey: U.uKey, uRA: U.uRA, uRB: U.uRB, uMoon: U.uMoon, uLight: U.uLight, uUp: U.uUp, uLoud: U.uLoud, uNight: U.uNight }, vertexShader: STONE_VERT, fragmentShader: STONE_FRAG });
+  const m = new THREE.ShaderMaterial({ uniforms: { uT: U.uT, uKey: U.uKey, uRA: U.uRA, uRB: U.uRB, uMoon: U.uMoon, uLight: U.uLight, uUp: U.uUp, uLoud: U.uLoud, uNight: U.uNight, uEmber: U.uEmber, uDawn: U.uDawn }, vertexShader: STONE_VERT, fragmentShader: STONE_FRAG });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.name = 'moonpool:stone';
   // the TIPS over the lane: one long stone for each pitch of the tune, with shorter ones round it (rebuilt per song)
   const MAXT = 48, tg = hexGeometry(), tT = new Float32Array(16 * MAXT), tF = new Float32Array(16 * MAXT), tN = new Float32Array(16 * MAXT);
@@ -136,7 +139,7 @@ export function makeStone(U){
     /** give each star a stone of the roof → its place under that stone */
     score(Q){
       note.fill(0); const used = new Set(), at = [];
-      for (const s of Q.stars){ const g = s.row < 0, th = g ? -.62 + 1.24 * s.p : (-1.32 + 2.64 * s.p) + .03 * (s.row - 2), pr = g ? .70 - .20 * s.u : .93 - .56 * s.u - .025 * s.row, x = Math.sin(th) * HALL.RX * pr, z = HALL.z - Math.cos(th) * HALL.RZ * pr;
+      for (const s of Q.stars){ const g = s.row < 0, th = (-1.32 + 2.64 * s.p) + .03 * (s.row - 2), pr = .93 - .56 * s.u - .025 * s.row, x = g ? GOLD.x0 + GOLD.dx * s.p : Math.sin(th) * HALL.RX * pr, z = g ? GOLD.z + GOLD.dz * s.u : HALL.z - Math.cos(th) * HALL.RZ * pr;     // (the six gold ones: an arch over the moon, in front of it and clear of the spine)
         let best = null, bd = 1e9; for (const c of hang){ if (used.has(c)) continue; const e = (c.x - x) ** 2 + (c.z - z) ** 2; if (e < bd){ bd = e; best = c; } }
         if (!best) break; used.add(best); note.set([s.t, s.off, s.w, s.gold], 4 * best.i); at.push([best.x, best.y - .5, best.z]); }
       nA.needsUpdate = true;

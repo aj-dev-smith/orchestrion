@@ -8,7 +8,9 @@ export const SLOTS = RINGS + OWN + TIDES;
 export const makeUniforms = () => ({
   uT: { value: 0 }, uP: { value: 160 }, uRA: { value: new Float32Array(4 * SLOTS).fill(0) }, uRB: { value: new Float32Array(4 * SLOTS).fill(1) },
   uMoon: { value: new THREE.Vector4(0, -60, -150, 42) },            // x, height over the water (under 0: in it), z, radius
-  uLight: { value: 1 }, uUp: { value: 0 }, uLoud: { value: 0 }, uVeil: { value: new Float32Array(6) }, uNight: { value: new THREE.Vector3(1, 1, 0) }, uKey: { value: new Float32Array(2 * KEYS) }, uPx: { value: 400 },
+  uLight: { value: 1 }, uUp: { value: 0 }, uLoud: { value: 0 }, uVeil: { value: new Float32Array(6) }, uNight: { value: new THREE.Vector3(1, 1, 0) }, uKey: { value: new Float32Array(2 * KEYS) },
+  uEmber: { value: new THREE.Vector4(0, 0, 0, 0) }, uDawn: { value: 0 },       // the marble falling in, the only light there is yet (x, y, z, how bright) · 1 until its ring has uncovered the lake
+  uPx: { value: 400 },
 });
 export const NOISE = /* glsl */`
   float h1(vec3 p){ p = fract(p * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
@@ -17,7 +19,10 @@ export const NOISE = /* glsl */`
                mix(mix(h1(i + vec3(0,0,1)), h1(i + vec3(1,0,1)), f.x), mix(h1(i + vec3(0,1,1)), h1(i + vec3(1,1,1)), f.x), f.y), f.z); }
   float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++){ s += a * vn(p); p = p * 2.03 + 17.1; a *= .5; } return s; }`;
 /* pool(q, foot): slope (xz), crest −1..1-ish (how curved: what focuses light), gold. foot = how many u one pixel covers: finer waves fade */
+/** how dark it is, `d` u from the moon (moonpool-score.js hush: near, far, and where the edge is). Nothing reads uNight raw: its parts may switch, this never does */
+export const NIGHT_GLSL = 'float nightAt(vec3 n, float d){ return mix(n.x, n.y, smoothstep(n.z - 46., n.z + 6., d)); }';
 export const RINGS_GLSL = /* glsl */`
+  ${NIGHT_GLSL}
   uniform vec4 uRA[${SLOTS}]; uniform vec4 uRB[${SLOTS}];
   vec4 pool(vec2 q, float foot){
     vec4 o = vec4(0.);

@@ -7,6 +7,13 @@ import room from '../src/rooms/moonpool.js';
 import { solvePool, solveRings, laneAt, fallTime, MOON, RINGS, OWN, TIDES, KEYS, STARS, DROPS, G } from '../src/rooms/moonpool-score.js';
 import { solveFlies, FLIES } from '../src/rooms/moonpool-flies.js';
 import { columns, rho, vaultAt, HALL } from '../src/rooms/moonpool-stone.js';
+import { makeStone } from '../src/rooms/moonpool-stone.js';
+import { makeDrops } from '../src/rooms/moonpool-drops.js';
+import { caseOf } from '../src/rooms/moonpool-lacquer.js';
+import { makeUniforms } from '../src/rooms/moonpool-glsl.js';
+import { sanitizeFilm, filmAt } from '../src/film/cameras.js';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
 import song, { _form } from '../src/album/tracks/clair-de-lune.js';
 /* ============================================================
    The Moon Pool (src/rooms/moonpool.js): what is particular to it. The generic contract runs for every
@@ -42,7 +49,7 @@ describe('The Moon Pool: the song plays the room', () => {
   });
   it('it climbs one step with each step of the bass under the tide, tears free ON the loudest bar, and comes down again a step at a time', () => {
     const y = b => Q.moon(at(b)), up = [...S.ascent, S.peak]; expect(S.ascent.length).toBe(12);
-    for (let i = 0; i < 12; i++){ expect(y(up[i + 1]) - y(up[i]), `step ${i}`).toBeGreaterThan(4); const g = up[i + 1] - up[i], struck = y(up[i] + .6 * g) - y(up[i]), after = y(up[i + 1]) - y(up[i] + .8 * g); expect(struck).toBeGreaterThan(3 * after); }
+    for (let i = 0; i < 12; i++){ expect(y(up[i + 1]) - y(up[i]), `step ${i}`).toBeGreaterThan(4); const g = up[i + 1] - up[i], struck = y(up[i] + .6 * g) - y(up[i]), after = y(up[i + 1]) - y(up[i] + .8 * g); expect(struck).toBeGreaterThan(10 * after); }          // (a heave, then a rest)
     expect(y(S.peak - .05)).toBeLessThan(MOON.R - 3); expect(Q.moon(at(S.peak) + .5)).toBeGreaterThan(MOON.R);
     const dn = [...S.farewell, S.last]; expect(dn.length).toBe(10); for (let i = 1; i < 10; i++) expect(y(dn[i])).toBeLessThan(y(dn[i - 1]) - 4);
   });
@@ -53,9 +60,10 @@ describe('The Moon Pool: the song plays the room', () => {
   it('the light runs out from the moon at the peak and goes back into it before the return; no frame of it jumps', () => {
     const h = t => Q.hush(t, []), far = (t, d) => { const [a, b, r] = h(t), x = Math.max(0, Math.min(1, (d - r + 46) / 52)); return a + (b - a) * x * x * (3 - 2 * x); };
     expect(far(at(S.peak) - .01, 150)).toBeGreaterThan(.5); expect(far(at(S.peak) + .5, 60)).toBeLessThan(.05); expect(far(at(S.peak) + 2.6, 150)).toBeLessThan(.05); expect(far(at(sec.return) + 1.5, 150)).toBeGreaterThan(.95); expect(far(at(sec.return) + 5, 5)).toBeLessThan(.75);
-    for (const d of [20, 60, 150, 260]){ let l = far(0, d); for (let t = 0; t < P + 2; t += .02){ const n = far(t, d); expect(Math.abs(n - l), `t ${t.toFixed(2)} d ${d}`).toBeLessThan(.16); l = n; } }
+    for (const d of [20, 60, 150, 260, 320]){ let l = far(0, d); for (let t = 0; t < P + 2; t += .02){ const n = far(t, d); expect(Math.abs(n - l), `t ${t.toFixed(2)} d ${d}`).toBeLessThan(.16); l = n; } }
   });
-  it('the fireflies go out one by one, and the marble is the last gold light', () => { const f = solveFlies(Q); expect(f.length).toBe(FLIES); for (const x of f){ expect(x.on).toBeLessThan(x.off); expect(x.off).toBeGreaterThanOrEqual(at(sec.farewell)); expect(x.off + 1.2).toBeLessThan(at(S.last) + .3); } expect(f.filter(x => x.on < at(sec.descent)).length).toBeLessThan(8); });
+  it('the fireflies go out one by one, all but one: it comes to where the marble went, and it is the last light', () => { const all = solveFlies(Q), f = all.filter(x => !x.last), z = all.find(x => x.last); expect(all.length).toBe(FLIES); expect(f.length).toBe(FLIES - 1);
+    expect(z.off).toBeGreaterThan(Q.tOut + 3); expect(z.off + 1.2).toBeLessThan(P); expect(Math.hypot(z.x - S.marble.drain[0], z.z - S.marble.drain[1])).toBeLessThan(5); for (const x of f){ expect(x.on).toBeLessThan(x.off); expect(x.off).toBeGreaterThanOrEqual(at(sec.farewell)); expect(x.off + 1.2).toBeLessThan(at(S.last) + .3); } expect(f.filter(x => x.on < at(sec.descent)).length).toBeLessThan(8); });
   it('the marble\'s first ring uncovers the moon and the ring of its fall puts it out; the seam does not flash', () => {
     expect(Q.light(at(S.marble.pad[2]) - .01)).toBe(0); expect(Q.light(.8)).toBe(1); expect(Q.light(at(S.marble.drain[2]) - .01)).toBe(1); expect(Q.light(at(S.marble.drain[2]) + 2.3)).toBe(0);
     let l = Q.light(P - 3); for (let t = P - 3; t < P + 3; t += .01){ const n = Q.light(t); expect(Math.abs(n - l)).toBeLessThan(.02); l = n; }
@@ -75,8 +83,22 @@ describe('The Moon Pool: the song plays the room', () => {
   it('the roof lights from the water on, and only the marble\'s six are left, in gold, for the last chord', () => {
     expect(Q.stars.length).toBeGreaterThan(150); expect(Q.stars.length).toBeLessThanOrEqual(STARS);
     const lit = t => Q.stars.filter(s => s.t <= t && s.off > t); expect(lit(at(sec.water) - .1).length).toBe(0);
-    const end = lit(at(S.last)); expect(end.length).toBe(S.tune.length); expect(end.every(s => s.gold)).toBe(true); expect(end.length).toBe(6);
+    const end = lit(at(S.last)); expect(end.length).toBe(S.tune.length); expect(end.every(s => s.gold)).toBe(true); expect(end.length).toBe(6); expect(lit(P - .4).length).toBe(0); expect(lit(Q.tOut + 2).length).toBeGreaterThan(2);
   });
+  it('nothing on the lake or the stone reads the two halves of the dark raw: only blended, as nightAt()', () => {
+    for (const f of ['water', 'stone', 'lacquer', 'drops', 'flies', 'moon']) expect(readFileSync(new URL(`../src/rooms/moonpool-${f}.js`, import.meta.url), 'utf8'), f).not.toMatch(/uNight\.[xyzrgb]/);
+  });
+  it('the six gold stones all stand in the shot made for them: in frame, clear of the moon and of the spine', () => {
+    const U = makeUniforms(), at6 = makeStone(U).score(Q).filter((_, i) => Q.stars[i].gold), film = sanitizeFilm(song.film), c = new THREE.PerspectiveCamera(50, 16 / 9, .1, 700); expect(at6.length).toBe(6);
+    for (const b of [S.tune[4][0], S.tune[5][0], S.tune[5][0] + 2]){ const q = filmAt(film, b, true); c.fov = q.fov; c.position.set(...q.eye); c.lookAt(...q.aim); c.updateProjectionMatrix(); c.updateMatrixWorld();
+      const m = new THREE.Vector3(MOON.x, STAGE.FLOOR + Q.moon(at(b)), MOON.z);
+      Q.stars.filter(s => s.gold).forEach((s, i) => { if (s.t > at(b) + .01) return; const p = new THREE.Vector3(...at6[i]), n = p.clone().project(c), ray = new THREE.Ray(c.position, p.clone().sub(c.position).normalize());
+        expect(Math.max(Math.abs(n.x), Math.abs(n.y)), `stone ${i + 1} at ${b}`).toBeLessThan(.93); expect(n.z).toBeLessThan(1); expect(ray.distanceToPoint(m), `stone ${i + 1} and the moon`).toBeGreaterThan(MOON.R + 3);
+        const k = (-105 - c.position.z) / ray.direction.z; if (p.z < -105) expect(Math.abs(c.position.x + ray.direction.x * k - 44), `stone ${i + 1} and the spine`).toBeGreaterThan(9); }); }
+  });
+  it('only what is falling or splashing is drawn', () => { const D = makeDrops(makeUniforms()); D.score(Q, []); const [f, s] = D.meshes; let a = 0, b = 0; for (let t = -2; t < P; t += .1){ D.live(Q.tau(t)); a = Math.max(a, f.geometry.instanceCount); b = Math.max(b, s.geometry.instanceCount);
+      for (const d of Q.drops){ const x = Q.tau(t) - d.t; if (x < 0 && x > -d.fall){ let ok = false; for (let i = 0; i < f.geometry.instanceCount; i++) ok ||= Math.abs(f.geometry.attributes.iA.getW(i) - d.t) < 1e-3; expect(ok).toBe(true); } } } expect(a).toBeLessThan(20); expect(b).toBeLessThan(9); });
+  it('a skin of light fits the grand\'s case, outside it', () => { const f = caseOf([...new Set(S.notes.dulcimer.map(e => e[1]))].sort((a, b) => a - b)); expect(f.length).toBeGreaterThan(30); expect(f.length).toBeLessThan(90); for (const [x0, z0, x1, z1, y0, y1] of f){ expect([x0, z0, x1, z1].every(Number.isFinite)).toBe(true); expect(y1).toBeGreaterThan(y0); } expect(caseOf([])).toEqual([]); });
   it('any other song works too: no world, no melody, no cues at all', () => {
     for (const c of [CUES, { ...CUES, melody: null }, null, undefined]){ const q = solvePool(c), r = solveRings(q, RAFTS, { dulcimer: [{ t: 1, w: 1 }] }); for (const t of [-2, 0, 5, 19, 40]){ for (const k of ['moon', 'light', 'loud']) expect(Number.isFinite(q[k](t)), k).toBe(true); r.at(t, A, B); expect(A.every(Number.isFinite)).toBe(true); } }
   });

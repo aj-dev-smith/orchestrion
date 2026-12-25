@@ -69,8 +69,8 @@ export function solvePool(cues){
   if (!up.length) up.push(tide); if (!dn.length) dn.push(S('farewell', .885));
   pts.push([S('rubato', .187), low], [S('climb', .232), low + 10], [crest, -MOON.R - 2], [S('water', .365) - 1, -MOON.R - 3], [S('water', .365) + 7, deep + 6], [Math.max(up[0] - 1.5, S('water', .365) + 8), Y0]);
   const rise0 = ease(pts), aloft = ease([[peak + 1.3, Y2], [S('calm', .573), 57], [S('return', .666), MOON.HIGH], [dn[0], Y3]]), gone = ease([[last + .9, Y4 - 5], [Math.min(P - .8, end - .2), deep]]);
-  const stairs = (l, t1, a, b, k) => t => { let i = 0; while (i + 1 < l.length && l[i + 1] <= t) i++; const g = (l[i + 1] ?? t1) - l[i], x = (t - l[i]) / g; return a + (b - a) * (i + (1 - k) * clamp(x) + k * heave(x / .8)) / l.length; };
-  const climb = stairs(up, peak, Y0, Y1, .66), sink = stairs(dn, last, Y3, Y4, .42);
+  const stairs = (l, t1, a, b, k, go) => t => { let i = 0; while (i + 1 < l.length && l[i + 1] <= t) i++; const g = (l[i + 1] ?? t1) - l[i], x = (t - l[i]) / g; return a + (b - a) * (i + (1 - k) * clamp(x) + k * heave(x / go)) / l.length; };
+  const climb = stairs(up, peak, Y0, Y1, .88, .62), sink = stairs(dn, last, Y3, Y4, .42, .8);      // (a heave, then a rest: with the sound off you can count the steps)
   const moon0 = t => t < up[0] ? rise0(t) : t < peak ? climb(t) : t < peak + 1.3 ? Y1 + (Y2 - Y1) * heave((t - peak) / 1.3) : t < dn[0] ? aloft(t) : t < last ? sink(t) : t < last + .9 ? Y4 - 5 * S3((t - last) / .9) : gone(t);
   const moon = t => t < 0 ? deep : moon0(tau(t));
   /** what it does to the lake: { t, r0 (its water line), amp, sp } */
@@ -83,6 +83,10 @@ export function solvePool(cues){
   /** out = [lit: x, z, radius it has reached · out: x, z, radius already dark] */
   const veil = (t, out) => { let x = tau(t); if (x - P >= tIn) x -= P; if (!M){ out[0] = out[1] = out[3] = out[4] = 0; out[2] = 1e4; out[5] = 0; return out; }
     out[0] = M.pad[0]; out[1] = M.pad[1]; out[2] = x < tIn ? 0 : 6 * (x - tIn) + 26 * (x - tIn) ** 2; out[3] = M.drain[0]; out[4] = M.drain[1]; out[5] = x < tOut ? 0 : 5 * (x - tOut) + 20 * (x - tOut) ** 2; return out; };
+
+  /** the marble coming in: out = [x, y over the water, z, how bright]. It falls 1.2 s onto its pad and is thrown up again (album/hero.js) */
+  const ember = (t, out) => { let x = tau(t); if (x - P >= tIn - 3) x -= P; const s = x - tIn; out[3] = 0; if (!M || s < -1.6 || s > 3) return out; const u = Math.min(s, 1.12), y = M.up ?? 9; out[0] = M.pad[0]; out[2] = M.pad[1] + (s < 0 ? -1.17 * Math.max(-1.2, s) : 0); out[1] = y + (u < 0 ? G / 2 * (1.44 - (1.2 + Math.max(-1.2, u)) ** 2) : G * (1.12 * u - u * u / 2)); out[3] = S3((s + 1.6) / .5) * (1 - S3((s - .6) / 2.2)); return out; };
+  const dawn = t => { if (!M) return 0; let x = tau(t); if (x - P >= tIn - 4) x -= P; return x > tIn + 3 ? 0 : S3((x - tIn + 4) / 1.5) * (1 - S3((x - tIn) / 2)); };
 
   /** how dark the hall is (0 as bright as it gets … 1). The moonrise is dusk: the lake is the lamp and the far stone barely there. The great
       chords half open it, the moon's own rise opens it all the way; then 1 for the return and the last page (the moon keeps to itself, and the roof is a sky) */
@@ -112,11 +116,11 @@ export function solvePool(cues){
   pool.sort((a, b) => a.b - b.b || a.m - b.m);
   const TUNE = (w.tune || []).slice(0, 8), cap = STARS - TUNE.length, step = Math.max(1, pool.length / cap), pick = Array.from({ length: Math.min(cap, pool.length) }, (_, i) => pool[Math.floor(i * step)]);
   const rows = 5, span = (to - from) / rows, offA = S('farewell', .885), offB = last - .6, pm = pick.map(e => e.m), mlo = Math.min(...pm), mhi = Math.max(...pm);
-  const stars = pick.map((e, i) => { const r = Math.min(rows - 1, Math.floor((e.b - from) / span)); return { t: at(e.b), off: offA + (offB - offA) * i / Math.max(1, pick.length - 1), p: (e.b - from) / span - r, row: r, u: mhi > mlo ? (e.m - mlo) / (mhi - mlo) : .5, w: .45 + .55 * e.v, gold: 0, key: keyOf(e.m) }; });
+  const stars = pick.map((e, i) => { const r = Math.min(rows - 1, Math.floor((e.b - from) / span)); return { t: at(e.b), off: offA + (offB - offA) * i / Math.max(1, pick.length - 1), p: (e.b - from) / span - r, row: r, u: mhi > mlo ? (e.m - mlo) / (mhi - mlo) : .5, w: .45 + .55 * e.v, gold: 0, key: keyOf(e.m), first: i < 18 ? 1.4 * (1 - i / 24) : 0 }; });       // (the first ones flash: this is where you learn the rule)
   const tl = TUNE.map(e => midiOf(e[1])), ta = Math.min(...tl), tb = Math.max(...tl);
-  TUNE.forEach(([b, n], i) => stars.push({ t: at(b), off: tOut < P ? tOut + .4 : end, p: (b - TUNE[0][0]) / Math.max(1, TUNE[TUNE.length - 1][0] - TUNE[0][0]), row: -1, u: tb > ta ? (midiOf(n) - ta) / (tb - ta) : .5, w: 1, gold: 1, i, key: 0 }));
+  TUNE.forEach(([b, n], i) => stars.push({ t: at(b), off: tOut < P ? tOut + .9 + .55 * i : end, p: (b - TUNE[0][0]) / Math.max(1, TUNE[TUNE.length - 1][0] - TUNE[0][0]), row: -1, u: tb > ta ? (midiOf(n) - ta) / (tb - ta) : .5, w: 1, gold: 1, i, key: 0 }));
 
-  return { P, T, at, tau, drops, tips, moon, tides, light, night, hush, veil, loud, keys, keyOf, stars, tIn, tOut, tide, peak, crest, last, end, notes: N, tune: TUNE.map(e => at(e[0])), marble: M, lo, hi, rollT, sec: { return: ret, farewell: S('farewell', .885), last } };
+  return { P, T, at, tau, drops, tips, moon, tides, light, night, hush, veil, ember, dawn, loud, keys, keyOf, stars, tIn, tOut, tide, peak, crest, last, end, notes: N, tune: TUNE.map(e => at(e[0])), marble: M, lo, hi, rollT, sec: { return: ret, farewell: S('farewell', .885), last } };
 }
 
 /* ---- THE RINGS: every strike, sorted. Each has its own slot (i mod RINGS) and dies before that slot is needed
