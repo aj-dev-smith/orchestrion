@@ -278,6 +278,18 @@ play(BS, N(28), [['E2', 1], ['F2', 2], ['G2', 1], ['A2', 1], ['B2', 2], ['A2', 1
 play(BS, N(36), [['C#2', 2], ['B1', 2], ['A2', 2], ['G#2', 2], ['C#2', 2], ['B1', 2], ['A2', 2], ['G#2', 2], ['F#2', 2], ['E2', 2], ['D2', 2], ['C#2', 2], ['B1', 2], ['A2', 2], ['G#2', 2], ['F#2', 8], ['B1', 4], ['B1', 4]], .64, .84);
 play(BS, N(48), [['E2', 4], ['E2', 4], ['E2', 4], ['E2', 4], ['E2', 4]], .4, .34); play(BS, N(56), [['E2', 4]], .42);
 
+// ---- THE WORLD'S SCORE (rooms/skygarden-score.js): which notes are threes and which are twos, sorted BEFORE time bends -------
+/* every machine's strikes, beat by beat: a beat with a third in it is a three, a beat with a half in it is a two (never guessed:
+   a hand that rests drops nothing). [score beat, midi, vel] */
+const MIDI = n => { const m = /^([A-G]#?)(\d)/.exec(n); return { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 }[m[1]] + 12 * (+m[2] + 1); };
+const voices = { ...P, belt: (() => { let b = 0; return lead.map(([n, d, v]) => { const e = [b, n, v ?? 1]; b += d; return e; }); })() };
+const [THREES, TWOS] = [[1 / 3, 2 / 3], [.5]].map((sub, w) => { const at = new Map(), on = (x, l) => l.some(y => Math.abs(x - y) < .012);
+  for (const [k, l] of Object.entries(voices)){ if (k === 'organ' || k === 'horns') continue;
+    const busy = new Set(l.filter(([b]) => on(b % 1, sub)).map(([b]) => Math.floor(b)));
+    for (const [b, n, v] of l){ const f = b % 1, x = f > .988 ? 0 : f; if (!busy.has(Math.floor(b + .012)) || !on(x, w ? [0, .5] : [0, 1 / 3, 2 / 3])) continue;
+      const id = Math.round(b * 12), o = at.get(id); if (!o || o[2] < v) at.set(id, [b, MIDI(n), v]); } }
+  return [...at.values()].sort((a, b) => a[0] - b[0]); });
+
 // ---- every line through the same bend of time -------------------------------------------------------------
 /** a chained line: the strikes are bent, the lengths follow */
 const bent = (line, delay = 0) => { let b = delay; return line.map(([n, d, v]) => { const a = r4(W(b)); b += d; return [n, r4(r4(W(b)) - a), v]; }); };
@@ -289,6 +301,24 @@ for (const k of Object.keys(P)){                                         // (one
 /** our bar → its song beat */
 const at = bar => r4(W(N(bar)));
 const steps = o => Object.entries(o).map(([bar, g]) => [r4(at(+bar) - .02), g]).sort((a, b) => a[0] - b[0]);   // (a mix by our bars)
+
+// ---- THE WORLD, in song beats ------------------------------------------------------------------------------
+const bend = l => l.map(([b, m, v]) => [r4(W(b)), m, v]), part = (k, a, z) => P[k].filter(([b]) => b >= at(a) - .01 && b < at(z) - .01).map(([b, n, v]) => [b, MIDI(n), v]);
+const leadAt = (a, z) => { let b = 0; const out = []; for (const [n, d, v] of lead){ if (b >= N(a) - .01 && b < N(z) - .01) out.push([r4(W(b)), MIDI(n), v ?? 1]); b += d; } return out; };
+const WORLD = {
+  three: bend(THREES), two: bend(TWOS),
+  bass: P.bass.map(([b, n, v]) => [b, MIDI(n), v]),
+  notes: ['harpcolumn', 'kalimba', 'dulcimer', 'marimba', 'staircase', 'glassharp', 'handbells', 'theremin', 'bowwheel', 'horns'].flatMap(k => P[k].map(([b, n, v]) => [b, MIDI(n), v * (k === 'horns' || k === 'theremin' ? 1 : .6)])).concat(leadAt(0, 57)),
+  /* how open the house is: [beat it starts, beats it takes, how far]. The great door blows open in C major and is drawn shut
+     again; the wave comes back and it opens (fastest ON the downbeat); the great wave throws it wide; it folds with the climb,
+     a step for each of the last three chords, and is shut on the last E */
+  open: [[at(28) - 1.4, 5, .22], [at(32) + 1, 13, 0], [at(36) - 3, 7, .40], [at(38), 22, .52], [at(44), 9.5, 1],
+         [at(52), 13, .58], [at(55), 1.5, .42], [at(55) + 1.5, 2.6, .24], [at(55) + 4.5, 5, 0]],
+  breath: [[0, 8, .5], [8, 13, .35], [at(5), 8, .45], [at(7), 8, .45], [at(9), 12, .6], [at(12), 15, -.8], [at(16), 8, 1], [at(18), 17, -.5], [at(22), 9, .4], [at(24), 9, .5], [at(26), 9, -.3]],
+  mist: [[0, .25], [at(2), 0], [at(18), 0], [at(22), 1], [at(26), .9], [at(28) - 1, .7], [at(28) + .5, 0], [at(32), .1], [at(34), .6], [at(36) - 1, .35], [at(36) + 1, 0], [at(55), 0], [at(57), .25]],
+  guest: P.handbells.filter(([b]) => b >= at(50) - .01 && b < at(52) - .01).map(([b]) => b),
+  fold: part('theremin', 22, 28).concat(leadAt(32, 36)), fly: leadAt(36, 40),       // (sheets of paper folded by the song, and by its far echo; flown by the wave)
+};
 
 export default {
   label: 'Arabesque: The Sky Garden', sub: 'Debussy, Première Arabesque (1891) · three against two',
@@ -314,6 +344,14 @@ export default {
   },
   master: { near: .25, trim: .6, fade: 1.2, gain: [[0, -.6], [at(12), -.6], [at(16) - .1, .4], [at(16), -.4], [at(18), -.6], [at(28), -1.1], [at(32), -.3], [at(44), -.9], [at(48), -1.1], [at(52), -.5], [at(57), -.5]] },
   filmCarry: true,
+  /* the stage, by hand: tall at the back, the threes on the right hand and the twos on the left, a clear aisle to the belt
+     with the pool in it, the rain either side of the belt (x ±18, z −23) */
+  stage: {
+    belt: [0, -14, 0], organ: [-29, -25, .5], bowwheel: [29, -24, -.5], horns: [-31, -9, .75, 2.4], staircase: [31, -8, -.75, 2.4],
+    harpcolumn: [19, -6, -.45, .8], chimes: [-19, -6, .45, .8], dulcimer: [-18, 9, .5], marimba: [19, 9, -.5], bass: [-31, 11, .9], theremin: [32, 9, -1.0, 1.4],
+    glassharp: [0, 17, 0], handbells: [-12, 25, .35], kalimba: [12, 25, -.35],
+  },
+  world: WORLD,
   film: [],                                                              // (the cameras are placed with the room)
   melody: bent(lead),
   alto: { delay: r4(W(alto.delay)), notes: bent(alto.notes, alto.delay) },
