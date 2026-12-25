@@ -26,7 +26,7 @@ function solve(){
   const beatOn = (R, F, q, i, voice, side) => { const p = path.at(q.t).p, f = frameAt(F, R, Math.min(q.t, R.t1 - .01)), S = norm([f.S[0], 0, f.S[2]]), n = mul(S, side); return { ...q, voice, vel: V[i], c: add(p, mul(n, RM)), p: add(p, mul(n, RM)), n: mul(n, -1), T: f.T }; };
   const tubes = E.map((q, i) => beatOn(run, F1, q, i, 'chimes', i === 5 ? -1 : 1)), tines = M.map((q, i) => beatOn(wind, F2, q, i, 'kalimba', -1));
   const strikes = [...tubes, ...tubes.map(q => ({ ...q, voice: 'handbells', vel: q.vel * .34 })), ...tines, ...tines.map(q => ({ ...q, voice: 'marimba', vel: q.vel * .5 })),
-    ...[[1.4, 'E3', .3], [1.4, 'B3', .16], [3.4, 'C#3', .3], [3.4, 'G#3', .16], [LAND, 'A2', .42], [LAND, 'E3', .22], [LAND + 2, 'F2', .34], [LAND + 2, 'C3', .2], [LAND + 4, 'A2', .3], [LAND + 4, 'E3', .16]].map(([t, note, vel]) => ({ t, voice: t < 5 ? 'bells' : 'bass', note, vel, kind: 'tower', echo: .5 }))];
+    ...[[1.4, 'E3', .3], [1.4, 'B3', .16], [3.4, 'C#3', .3], [3.4, 'G#3', .16], [LAND, 'A2', .32], [LAND, 'E3', .16], [LAND + 2, 'F2', .24], [LAND + 2, 'C3', .14], [LAND + 4, 'A2', .24], [LAND + 4, 'E3', .16]].map(([t, note, vel]) => ({ t, voice: t < 5 ? 'bells' : 'bass', note, vel, kind: 'tower', echo: .5 }))];
   const near = beside(path, [0, 0, 0], .4), at = t => path.at(t).p, on = d => t => add(at(t), d), blend = (d, w = .4) => t => add(beside(path, [0, 0, 0], w)(t), d);
   const cam = camera([
     { t: 0, eye: facing(out, 3.0), aim: facing(out, 0), fov: 40, stop: true }, { t: 1.1, eye: facing(out, 12, 3.4, 1.0), aim: facing(out, 0, .4, -.6), fov: 41 }, { t: 2.4, eye: t => add(near(t), [-8, 3.8, 13]), aim: blend([1.4, -.6, 0]), fov: 43 }, { t: 3.9, eye: t => add(near(t), [-13, 3.4, 10.5]), aim: blend([3.0, -.8, 0]), fov: 44 },

@@ -21,6 +21,7 @@ import { organVoice } from '../../instruments/organ/voice.js';
 import { harpVoice } from '../../instruments/harpcolumn/voice.js';
 import { bassVoice } from '../../instruments/bass/voice.js';
 import { hornVoice } from '../../instruments/horns/voice.js';
+import { masterFilm } from '../../film/master.js';
 import { RM, clamp, sub, dot, len, norm, cross } from './path.js';
 
 export const VOICES = { handbells, bells, chimes: chimeVoice, bars: barVoice, kalimba: tineVoice, tongue: tongueVoice, bowls: bowlVoice, glass: glassVoice, grand: grandVoice, marimba: marimbaVoice, musicbox: renderTine, vibes: vibesVoice, organ: organVoice, harp: harpVoice, bass: bassVoice, horns: hornVoice };
@@ -33,7 +34,7 @@ export function click(f = 1900, d = .05, hard = .5){ const k = `${f}|${d}|${hard
 
 export function layStrikes(strikes, P, cam){
   const n = Math.ceil(P * SR), dry = [new Float32Array(n), new Float32Array(n)], wet = [new Float32Array(n), new Float32Array(n)];
-  for (const s of strikes){ const v = s.samples || (s.voice === 'click' ? click(s.f, s.d, s.hard) : VOICES[s.voice](s.note)); let pan = s.pan ?? 0, far = 0;
+  for (const s of strikes){ const v = s.samples ? s : (s.voice === 'click' ? click(s.f, s.d, s.hard) : VOICES[s.voice](s.note)); let pan = s.pan ?? 0, far = 0;
     if (s.p && cam){ const c = cam(s.t), f = norm(sub(c.aim, c.eye)), r = norm(cross(f, [0, 1, 0])), d = sub(s.p, c.eye), z = Math.max(.5, dot(d, f)); pan = s.pan ?? .6 * Math.tanh(dot(d, r) / (z * Math.tan(c.fov * Math.PI / 360) * 1.78) * .8); far = clamp((len(d) - 14) / 160); }
     const g = (s.gain ?? 1) * (s.vel ?? .8) * (1 - .45 * far), a = (pan + 1) * Math.PI / 4, L = Math.cos(a) * g, R = Math.sin(a) * g, w = (s.echo ?? .32) + .3 * far, i0 = Math.round(s.t * SR), q = v.sr / SR, m = Math.min(n - i0, Math.floor((v.samples.length - 2) / q)), stop = s.dur ? s.dur * SR : Infinity;
     for (let i = Math.max(0, -i0); i < m; i++){ const x = i * q, j = x | 0, u = x - j; let y = v.samples[j] * (1 - u) + v.samples[j + 1] * u; if (i > stop) y *= Math.exp(-(i - stop) / (SR * .12)); dry[0][i0 + i] += y * L; dry[1][i0 + i] += y * R; wet[0][i0 + i] += y * w * (L * .8 + R * .2); wet[1][i0 + i] += y * w * (R * .8 + L * .2); } }
@@ -58,6 +59,14 @@ export function layBed(state, P){
 export function bedState(path, { air = () => 1, still = () => .05, roll = 1, wind = 1, extra = null } = {}){ return t => { const { v, kind } = path.at(t), s = len(v), on = kind === 'rail' || kind === 'vortex'; return { roll: on ? roll * Math.min(1, (s / 16) ** .9) : 0, v: s, wind: Math.min(1.4, still(t) + (kind === 'hold' ? 0 : wind * (s / 46) ** 1.7 * air(t))), ...(extra ? extra(t) : {}) }; }; }
 export function sleepers(path, pitch = 1.1, g = .05){ const out = []; for (const q of path.pieces){ if (q.kind !== 'rail') continue; let n = Math.ceil((q.s(q.t0) + pitch / 2) / pitch); const T = q.t1 - q.t0; for (let i = 1, a = q.s(q.t0); i <= T * 400; i++){ const t = q.t0 + i / 400, s = q.s(t); while (s >= (n + .5) * pitch && a < (n + .5) * pitch){ const sp = q.speed(t); out.push({ t, voice: 'click', f: 1300 + (n % 3) * 170, d: .012, hard: .35, vel: g * Math.min(1.2, .3 + sp / 22), p: q.at(t).p, echo: .12 }); n++; } a = s; } } return out; }
 
+/** how loud it is (ITU-R BS.1770: K weighting, gated) in LUFS */
+export function loudness(ch, sr = SR){
+  const bi = (b, a) => x => { const y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++){ const v = b[0] * x[i] + b[1] * x1 + b[2] * x2 - a[0] * y1 - a[1] * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; };
+  const hs = bi([1.53512485958697, -2.69169618940638, 1.19839281085285], [-1.69065929318241, .73248077421585]), hp = bi([1, -2, 1], [-1.99004745483398, .99007225036621]), K = ch.map(c => hp(hs(c)));   // (the coefficients are for 48 kHz)
+  const W = Math.round(sr * .4), H = Math.round(sr * .1), E = []; for (let i = 0; i + W <= K[0].length; i += H){ let e = 0; for (const c of K) for (let j = i; j < i + W; j++) e += c[j] * c[j]; E.push(e / W); }
+  const L = e => -.691 + 10 * Math.log10(e + 1e-12), avg = l => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length), g1 = E.filter(e => L(e) > -70), r = L(avg(g1)) - 10; return L(avg(g1.filter(e => L(e) > r)));
+}
+
 /** everything → an AudioBuffer of P seconds. leg solution: { path, strikes, P, cam, bed } */
 export async function renderSound(S, { from = 0, secs = S.P } = {}){
   const { dry, wet } = layStrikes([...S.strikes, ...sleepers(S.path, 1.1, S.sleepers ?? .05)].filter(s => s.voice || s.samples), S.P, S.cam), bed = layBed(S.bed || bedState(S.path), S.P), n = dry[0].length;
@@ -65,6 +74,8 @@ export async function renderSound(S, { from = 0, secs = S.P } = {}){
   const off = new OfflineAudioContext(2, n, SR), buf = a => { const b = off.createBuffer(2, n, SR); b.copyToChannel(a[0], 0); b.copyToChannel(a[1], 1); const s = off.createBufferSource(); s.buffer = b; s.start(); return s; };
   const secsR = S.echo ?? 3.4, m = Math.round(SR * secsR), ir = off.createBuffer(2, m, SR); for (let c = 0; c < 2; c++){ const d = ir.getChannelData(c), r = noise(31 + c * 77); let y = 0; for (let i = 0; i < m; i++){ const t = i / SR; y += (.42 - .34 * Math.min(1, t / secsR)) * (r() - y); d[i] = y * Math.exp(-6.9 * t / secsR) * Math.min(1, Math.max(0, t - .018) * 40) * .34; } }
   const conv = off.createConvolver(); conv.normalize = false; conv.buffer = ir; const wg = off.createGain(); wg.gain.value = S.wet ?? .16; buf(wet).connect(conv); conv.connect(wg); const out = off.createGain(); out.gain.value = S.gain ?? 1; wg.connect(out); buf(dry).connect(out);
-  const lim = off.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 6; lim.attack.value = .004; lim.release.value = .16; lim.knee.value = 8; out.connect(lim); lim.connect(off.destination); const all = await off.startRendering();
-  const a = Math.round(from * SR), k = Math.round(secs * SR), res = new AudioBuffer({ numberOfChannels: 2, sampleRate: SR, length: k }); for (let c = 0; c < 2; c++) res.copyToChannel(all.getChannelData(c).subarray(a, a + k), c); return res;
+  out.connect(off.destination); const got = await off.startRendering(), all = [got.getChannelData(0), got.getChannelData(1)], lift = 10 ** (((S.lufs ?? -16) - loudness(all, SR)) / 20); for (const c of all) for (let i = 0; i < n; i++) c[i] *= lift;
+  masterFilm(all, SR, {}, x => x, .8); const again = 10 ** (clamp((S.lufs ?? -16) - loudness(all, SR), 0, 3) / 20); for (const c of all) for (let i = 0; i < n; i++) c[i] = Math.max(-.89, Math.min(.89, c[i] * Math.min(again, 1.11)));   // (every ride at one loudness: the cutter joins them)
+ 
+  const a = Math.round(from * SR), k = Math.round(secs * SR), res = new AudioBuffer({ numberOfChannels: 2, sampleRate: SR, length: k }); for (let c = 0; c < 2; c++) res.copyToChannel(all[c].subarray(a, a + k), c); return res;
 }
