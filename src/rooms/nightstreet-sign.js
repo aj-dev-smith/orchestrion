@@ -4,7 +4,8 @@ import { NIGHT } from './nightstreet-shade.js';
 import { writer } from './nightstreet-kit.js';
 /* THE SIGN: a sugar maple leaf bent out of neon tube, 25 u across, hung on the album's spine. Six tubes, one struck at
    the head of each strain: the four side lobes, the crown, and last the stem, the veins and the club's name.
-   The dark glass is there before it is lit. */
+   The dark glass is there before it is lit. The name under it comes on a word at a time: MAPLE when the band comes in, LEAF with the train
+   at the trio, and CLUB, with the stem, on the downbeat of the peak. */
 const HALF = [[0, 0], [.13, -.06], [.29, -.05], [.43, -.12], [.45, .01], [.60, .04], [.48, .14], [.37, .23], [.50, .27], [.66, .24], [.71, .36], [.94, .49], [.73, .55], [.71, .69], [.52, .60], [.34, .49], [.235, .50], [.24, .64], [.29, .78], [.42, .86], [.26, .93], [.17, 1.08], [.10, 1.11], [0, 1.34]];
 const K = 13.2, OX = 0, OY = -8.4;
 export const leafPoint = (x, y) => [x * K + OX, y * K + OY];
@@ -16,12 +17,12 @@ export function makeSign(U, cityMat){
   const side = (s, a, b, seg) => { const p = HALF.slice(a, b + 1).map(([x, y]) => leafPoint(s * x, y)); tube(p, .24, seg, .5, 0); tube(p.map(([x, y]) => [x * .90, (y - .8) * .90 + .8]), .15, seg, .3, 1); };
   side(-1, 0, 7, 0); side(1, 0, 7, 1); side(-1, 7, 16, 2); side(1, 7, 16, 3); side(-1, 16, 23, 4); side(1, 16, 23, 4);
   const V = (x0, y0, x1, y1, seg) => tube([leafPoint(x0, y0), leafPoint((x0 + x1) / 2 + .01, (y0 + y1) / 2 + .012), leafPoint(x1, y1)], .13, seg, .42, 1);
-  tube([leafPoint(.01, .04), leafPoint(-.01, -.20), leafPoint(.05, -.44)], .24, 5, .5, 0); V(0, .03, 0, 1.06, 5); for (const s of [-1, 1]){ V(0, .04, s * .40, .035, 5); V(0, .06, s * .70, .41, 5); V(s * .33, .23, s * .44, .43, 5); V(0, .52, s * .17, .82, 5); }
-  // the club's name, in the last tube
-  const text = 'MAPLE LEAF CLUB', H = 1.75, adv = 1.42 * H; let x = -(text.length * adv - .4 * H) / 2; for (const c of text){ if (c !== ' ') for (const st of LET[c]) tube(st.map(([a, b]) => [x + a * H, b * H - 15.4]), .125, 5, .35, 1); x += adv; }
+  tube([leafPoint(.01, .04), leafPoint(-.01, -.16), leafPoint(.04, -.315)], .24, 5, .5, 0); V(0, .03, 0, 1.06, 5); for (const s of [-1, 1]){ V(0, .04, s * .40, .035, 5); V(0, .06, s * .70, .41, 5); V(s * .33, .23, s * .44, .43, 5); V(0, .52, s * .17, .82, 5); }
+  // the club's name: a word at a time (score.word)
+  const text = 'MAPLE LEAF CLUB', H = 1.75, adv = 1.42 * H; let x = -(text.length * adv - .4 * H) / 2, word = 6; for (const c of text){ if (c === ' ') word++; else for (const st of LET[c]) tube(st.map(([a, b]) => [x + a * H, b * H - 15.4]), .135, word, .35, 2); x += adv; }
   const g = mergeGeometries(tubes); tubes.forEach(q => q.dispose());
-  const own = { uSeg: { value: new Float32Array(6) } }, mat = new THREE.ShaderMaterial({ uniforms: own, vertexShader: `attribute vec2 aS; varying vec2 vS; varying vec3 vN, vP; void main(){ vS = aS; vec4 p = modelMatrix * vec4(position, 1.); vP = p.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * p; }`,
-    fragmentShader: `varying vec2 vS; varying vec3 vN, vP; uniform float uSeg[6]; void main(){ float k = uSeg[int(vS.x + .5)], f = max(dot(normalize(cameraPosition - vP), normalize(vN)), 0.); vec3 hot = vS.y > .5 ? vec3(1., .20, .24) : vec3(1., .34, .07), dark = (vS.y > .5 ? vec3(.10, .035, .045) : vec3(.11, .055, .03)) + pow(1. - f, 3.) * .10; vec3 c = dark + hot * k * (1.7 + 1.9 * f * f) + vec3(1., .75, .5) * k * .55 * pow(f, 6.); gl_FragColor = vec4(c, 1.);
+  const own = { uSeg: { value: new Float32Array(9) } }, mat = new THREE.ShaderMaterial({ uniforms: own, vertexShader: `attribute vec2 aS; varying vec2 vS; varying vec3 vN, vP; void main(){ vS = aS; vec4 p = modelMatrix * vec4(position, 1.); vP = p.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * p; }`,
+    fragmentShader: `varying vec2 vS; varying vec3 vN, vP; uniform float uSeg[9]; void main(){ float k = uSeg[int(vS.x + .5)], f = max(dot(normalize(cameraPosition - vP), normalize(vN)), 0.); vec3 hot = vS.y > .5 ? vec3(1., .20, .24) : vec3(1., .34, .07), dark = (vS.y > 1.5 ? vec3(.030, .016, .018) : vS.y > .5 ? vec3(.10, .035, .045) : vec3(.11, .055, .03)) + pow(1. - f, 3.) * (vS.y > 1.5 ? .05 : .10); vec3 c = dark + hot * k * (1.7 + 1.9 * f * f) * (vS.y > 1.5 ? .86 : 1.) + vec3(1., .75, .5) * k * (vS.y > 1.5 ? .8 : .55) * pow(f, 6.); gl_FragColor = vec4(c, 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });

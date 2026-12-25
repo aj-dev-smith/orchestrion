@@ -146,8 +146,9 @@ export function makeFacades(floor, cityMat, winMat, shopKeys){
 
   // ---- who lives where. Four in five answer the right hand (the pitch of their height), in the lower storeys half answer the left as well, down in the water
   const H = rng(24); let hero = 0; const heroes = wins.filter(q => q.shop === undefined && q.z > -38 && q.z < 34 && q.k >= 1 && q.k <= 3 && Math.abs(q.x) < X + 1); const every = Math.max(1, Math.floor(heroes.length / 13)); const isHero = new Set(heroes.filter((_, i) => i % every === 3));
-  /* THE DANCERS: the cakewalk couple behind two pairs of windows the film goes to (the right wall over STARK's, the left by the fire escape) */
-  const dance = new Map(); for (const [sx, y, z, n] of [[1, 15.1, 7.6, 0], [1, 15.1, 4, 3], [1, 15.1, 11.2, 5], [-1, 20.3, -3.7, 2], [-1, 20.3, -7.1, 6]]){ let b = null, bd = 9; for (const q of wins){ if (q.shop !== undefined || q.x * sx < X - 1 || q.x * sx > X + 1) continue; const d = Math.abs(q.y - y) + Math.abs(q.z - z); if (d < bd){ bd = d; b = q; } } if (b) dance.set(b, n); }
+  /* THE DANCERS: a cakewalk couple in one window on each wall that the film goes to (the right wall over STARK's, the left by the fire
+     escape), each pair in its own phase (0 … 7: nightstreet-people.js). Next door: a pianist's back, a cat and a plant, a woman with a fan */
+  const dance = new Map(); for (const [sx, y, z, n] of [[1, 15.1, 7.6, 0], [1, 15.1, 4, 12], [1, 15.1, 11.2, 8], [-1, 20.3, -3.7, 3], [-1, 20.3, -7.1, 10], [-1, 20.3, -.3, 11]]){ let b = null, bd = 9; for (const q of wins){ if (q.shop !== undefined || q.x * sx < X - 1 || q.x * sx > X + 1) continue; const d = Math.abs(q.y - y) + Math.abs(q.z - z); if (d < bd){ bd = d; b = q; } } if (b) dance.set(b, n); }
   const a = new Float32Array(wins.length * 4); wins.forEach((q, i) => { let r = -1, l = -1, sil = -1; const sd = H();
     if (q.shop !== undefined){ r = 100 + q.shop; l = q.x < 0 ? Math.floor(H() * NB) : NB + Math.floor(H() * (NL - NB)); if (q.z < CROSS[1]) l = -1; }
     else if (dance.has(q)) sil = dance.get(q);

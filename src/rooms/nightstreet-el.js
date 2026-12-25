@@ -43,7 +43,8 @@ export function makeEl(floor, cityMat, glow){
     /** cars, headlamps and the three points the train lights the street from */
     update(G, t, U, halo){ G.train(t, OUT); let k = 0, near = 1e9, next = 1e9, head = OFF;
       for (let i = 0; i < 2; i++) for (let c = 0; c < TRAIN.CARS; c++, k++){ const s = OUT[i] - c * back; if (OUT[i] === OFF || s < T.min + 20 || s > T.max - 20){ cars.setMatrixAt(k, zero); continue; }
-          T.at(s, a); T.at(s - 2 * half, b); const dx = a.x - b.x, dz = a.z - b.z, l = Math.hypot(dx, dz), u = dx / l, v = dz / l; m.set(u, 0, -v, (a.x + b.x) / 2, 0, 1, 0, DECK + .16, v, 0, u, (a.z + b.z) / 2, 0, 0, 0, 1); cars.setMatrixAt(k, m); }
+          T.at(s, a); T.at(s - 2 * half, b); const dx = a.x - b.x, dz = a.z - b.z, l = Math.hypot(dx, dz), u = dx / l, v = dz / l; // (a wheel in the joint: the car gives a little, twice)
+          const f = s + 1.6, d = s - 2 * half + 1.6, dip = .13 * ((f > 0 ? Math.exp(-f / 1.5) * smooth(f / .25) : 0) + (d > 0 ? Math.exp(-d / 1.5) * smooth(d / .25) : 0)); m.set(u, 0, -v, (a.x + b.x) / 2, 0, 1, 0, DECK + .16 - dip, v, 0, u, (a.z + b.z) / 2, 0, 0, 0, 1); cars.setMatrixAt(k, m); }
       cars.instanceMatrix.needsUpdate = true; void e;
       for (let i = 0; i < 2; i++) if (OUT[i] !== OFF){ const q = Math.abs(OUT[i] - 65); if (q < near){ next = near; near = q; head = OUT[i]; } else if (q < next) next = q; }
       const lit = (1 - smooth((near - 180) / 100)) * smooth((next - near) / 90);        // (dark far off, and dark at the moment two trains are equally near: a light never jumps from one to the other)
