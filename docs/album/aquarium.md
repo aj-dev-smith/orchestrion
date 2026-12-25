@@ -13,25 +13,32 @@ Beat 0 sounds at 2.6 s; beat b at 2.6 + .76 b. The same numbers are in `_form` a
 
 | section | beats | bars (from 0) | what happens | level (LUFS) |
 |---|---|---|---|---|
-| A | 0–32 | 0–7 | the tune (E5) on the belt, glasses half a beat behind an octave up, harp rising, music box + kalimba falling. Strings and bass steal in at 8 and 16. Staircase runs at 5–8 and 13–16 | −17 |
-| E1 | 32–48 | 8–11 | first descent: two voices of broken diminished sevenths sinking by half steps over a pedal E. Runs start on 33 | −19 |
-| A2 | 48–80 | 12–19 | the tune at E6, theremin under it, grand and organ added. Staircase 53–56, 61–64 | −14 |
-| E2 | 80–96 | 20–23 | second descent, three voices, pedal A. Runs start on 81 | −16 |
-| B | 96–112 | 24–27 | the light: A G# A B, C E over D, twice (theremin joins at 104). Staircase 101–104, 109–112 | −14 |
-| C | 112–136 | 28–33 | **the whale**, 12 beats said twice (112, 124) | −14, then **−12** (the peak) |
-| D | 136–144 | 34–35 | chromatic descent, C#7 to D5 in two bars | −16 |
-| TREM | 144–148 | 36 | A trembling against its neighbours | −21 |
-| Z | 148–156 | 37–38 | A major rises; **the guest** | −20, −23 |
-| LAST | 156–160 | 39 | the last chord; the lead's A5 (four beats) is the marble's way out | −20 |
+| A | 0–32 | 0–7 | the tune (E5) on the belt, glasses half a beat behind an octave up, harp rising, music box + kalimba falling. Strings and bass steal in at 8 and 16. Staircase runs at 5–8 and 13–16 | −17.0 |
+| E1 | 32–48 | 8–11 | first descent: two voices of broken diminished sevenths sinking by half steps over a pedal E. Runs start on 33 | −18.0 |
+| A2 | 48–80 | 12–19 | the tune at E6, theremin under it, grand and organ added. Staircase 53–56, 61–64 | −15.7 |
+| E2 | 80–96 | 20–23 | second descent, three voices, pedal A. Runs start on 81 | −16.3 |
+| B | 96–112 | 24–27 | the light: A G# A B, C E over D, twice (theremin joins at 104). Staircase 101–104, 109–112 | −14.7 |
+| C | 112–136 | 28–33 | **the whale**, 12 beats said twice (112, 124) | −14.4, then **−12.4** (the peak) |
+| D | 136–144 | 34–35 | chromatic descent, C#7 to D5 in two bars | −15.6 |
+| TREM | 144–148 | 36 | A trembling against its neighbours | −20.1 |
+| Z | 148–156 | 37–38 | A major rises; **the guest** | −20.4 |
+| LAST | 156–160 | 39 | the last chord; the lead's A5 (four beats) is the marble's way out | −22.1 with its decay |
 
 Inside C (from 112 or 124): theremin C4 at +0 and +4, E4 at +3 and +7, then A4 D4 E4 at +8 +9 +10. The kalimba's
 scale runs from +.5 to +2 and +4.5 to +6, landing on the glasses' E6. Upward surges at +3 +7 +8 +9 +10 +11.
 
-Integrated −15.4 LUFS, true peak −2.1 dBFS, range 7.7 LU (rendered with `album-shoot sound`'s path).
+Integrated −15.9 LUFS, peak −2.2 dBFS, range 7.3 LU, measured on the film's cameras (levels and panning follow the shot, so a new
+cut changes them by a few tenths): `node scripts/album-shoot.mjs sound --port <port> --song aquarium --secs 128 --out a.wav`.
+
+**Always pass `--secs 128` to `film` and `sound`.** `shootFilm` defaults to a length that stops at beat 158.7, before the drain. From beat 159.67
+the next lap's first pad note (A4) sounds over the closing shot; `--secs 126.1` cuts just before it. The drain close-up is reached by 159.6, so either cut works.
 
 **Balance** (each part rendered alone). The tune is 4 dB or more over any other single voice in 0-16. The falling water (music box and kalimba
 together) sits 2-3 dB under the tune at 16-28. The staircase runs start with a sforzando and fall 5 dB over their three beats, twice each time. The second pass of
-C is 1.9 LU over the first (momentary loudness, 124-135 against 112-123); the surges of the first pass stay in one octave, those of the second leap.
+C is 2.0 LU over the first (124-136 against 112-124); the surges of the first pass stay in one octave, those of the second leap.
+The accompaniment has a tide (`WATER`): it swells and sinks with each phrase, and steps back under the cello. The tune is the loudest line at every half beat of
+33-47.5 and 136.5-143.5, and every guest note but the E at 148 (0.1 dB under). The last chord is rolled and soft. On a few downbeats of A2 (56, 64, 67, 68, 76) a low A3 / G3 / E3
+is still 1 to 5 dB over the tune, unweighted.
 
 ## The marble's tune
 
@@ -68,9 +75,10 @@ window the light comes through (Snell's window). `src/rooms/aquarium.js`; its sc
 | the fast runs | a band of silver through the shoal, then the shoal pours |
 | the falling tens | a light down the kelp's bladders, one a note of the fall |
 | the two long descents (33-43, 81-91) | the light goes down a step for each half step, and the houses' windows go out floor by floor; all lit again at 48 and 96 |
+| 48 and 96 | the light comes back ON the beat (`dark()` in the score file, `world.light`): lamps, windows, shafts and caustics in a wave, near to far, bottom to top. At 96 the street has been down to a quarter |
 | the string bass | garden eels in the sand duck |
-| the great chords of C (+3 +7 +8 +9 +10 +11) | the whale's flippers strike down on each; a shell of light goes out from its belly through the shafts, the snow and the sand |
-| every bar | strikes one more street lamp, near to far: 40 by the end |
+| the great chords of C (+3 +7 +8 +9 +10 +11) | the whale's arms rise before it and strike down on it; a shell of light goes out from its belly, over the houses and the sand, and pushes kelp and jellies as it passes. Smaller shells start at 48 and 96. At 119 the left arm opens (only the left: the right would meet the sign) |
+| every bar | strikes one more street lamp (`STRIKE` in `aquarium-street.js`): the first are the ones the opening shots can see |
 | C, 112-136 | the whale: out of the haze past the dead station, an eye on the marble (a blink at 122.8), over the belt at 124, away. Its shadow puts out the sand's light |
 | the kalimba's scale in C (112.5, 116.5, 124.5, 128.5) | runs side to side over the whale's pleats |
 | the guest's six notes | light the six dead letters on the station roof: MARBLE |
@@ -86,7 +94,7 @@ gives any point of it at any time.
 
 ## The film
 
-35 shots (`FILM` in the track file, `filmCarry: true`), one unbroken list from beat -9 to 162. Nothing is static, most
+36 shots (`FILM` in the track file, `filmCarry: true`), one unbroken list from beat -9 to 162. Nothing is static, most
 cuts fall on phrases. The gold marble only plays at 33-48, 49-61, 81-95 and 137-156 (between those it hangs on its magnet), so the
 close shots of the belt are there.
 
@@ -94,15 +102,15 @@ close shots of the belt are there.
 |---|---|
 | -9 | from the sea floor: the marble falls out of the window's light, onto its pad, up to its magnet |
 | -3.42 | the window and the city round it, tilting down to the whole street; the first silver run |
-| 8, 12, 16, 20, 24, 28 | the glasses at the water line, the glasses from above, harp, kalimba, bow wheel, music box |
+| 8, 12, 16, 20, 24, 28 | the glasses in a row against the dark houses, the glasses from above, the harp from the paving, the kalimba's row of hammers, the bow wheel, the music box's pins |
 | 31 | the marble lets go and sinks through the first descent |
-| 40, 44 | the tongue drum from its rim; the theremin's leap, from the sand, with the windows going out |
+| 37, 39.5, 44.5 | the tongue drum; the houses going dark floor by floor beside the belt; the theremin's leap, and the light back on 48 |
 | 49.2 | from above: the light comes back over the sand |
 | 53, 56.5, 64, 72, 76 | staircase, the marble, theremin, the grand along its strings, the grand from its keys under the jellies |
-| 80, 88, 91.2, 94 | the second descent: from above, along the belt with the dark houses behind, the string bass from in front, then the whole dark street as it lights at 96 |
-| 98, 101, 104 | one note, its bubble, the rings overhead; down the stairs from the top step; among the jellies, the shoal going by |
+| 80, 88, 91.2, 94 | the second descent: from above, along the belt with the dark houses behind, the string bass in three quarters, then the whole dark street, head on, as it lights at 96 |
+| 98, 101, 104 | one note, its bubble, the rings overhead; the staircase from the side, the marbles walking down it; among the jellies, the shoal going by |
 | 112 | the theremin calls |
-| 116, 120, 124, 128, 132 | the whale: head on, its eye (the blink at 122.8), over the whole orchestra, its belly on the window, away over the roofs, whole, flukes and all |
+| 116, 120, 124, 128, 130.7 | the whale: head on, its eye (the blink at 122.8), over the whole orchestra, its belly on the window, then from beside it for the loudest five beats: the arm across the frame, and the flukes going away over the houses |
 | 136, 144 | the last descent; the tremble, with the drain waiting behind it |
 | 148, 152 | the guest: bells below, letters above; then MARBLE, close |
 | 155.9 | the last note, the magnet, the drain; the last pose looks straight down its throat |
@@ -110,20 +118,18 @@ close shots of the belt are there.
 The first shot is one still pose in practice: `filmBeat` in `src/main.js` holds the film's clock at beat -3.421 until songTime 0,
 so a glide before that is never seen. The cut at -3.42 comes right after it, because at songTime 0 the gold ball changes
 magnets in one frame (`src/album/hero.js` finds its first magnet on the count-in's clock). Do not hold the first shot longer.
-The bells and the kalimba changed places so that the sign stands over the bells.
+The bells and the kalimba changed places so that the sign stands over the bells. The bells stand 3 u up.
 
 ## Cost
 
-`__dev.renderInfo(10)` on the film's camera, 1280 × 720, headless Chrome on a busy laptop (load 49). ms = median time between frames, each one read back.
+`__dev.renderInfo(10)` on the film's camera, 1280 × 720, headless Chrome.
 
-| beat | calls | triangles | ms |
-|---|---|---|---|
-| 50 | 887 | 2.23 M | 17.1 |
-| 106 | 110 | 1.69 M | 16.9 |
-| 121 | 111 | 1.74 M | 16.7 |
-| 126 | 897 | 2.44 M | 22.1 |
+| beat | 42 | 50 | 74 | 106 | 121 | 126 | 133 |
+|---|---|---|---|---|---|---|---|
+| calls | 350 | 873 | 394 | 111 | 111 | 886 | 384 |
+| triangles (M) | 1.62 | 2.05 | 1.63 | 1.53 | 1.57 | 2.28 | 1.75 |
 
-The calls are the machines'; the room is about 1.6 M triangles in every shot (it is not culled). The whale's shadow is only computed while the whale is within 270 u.
+The calls are the machines'; the room is about 1.5 M triangles in every shot (it is not culled). The whale's shadow is only computed while the whale is within 270 u.
 
 ## Traps
 
@@ -131,4 +137,7 @@ The calls are the machines'; the room is about 1.6 M triangles in every shot (it
   one of them is held at 0 now (`max(0., …)`); do the same in new shader code. The whole film was scanned at two sizes for black frames.
 - **A dev server that was running before this room existed does not serve it** (the glob in `src/rooms/index.js` is stale, and the song opens in another room).
   Check with `curl -s localhost:<port>/src/rooms/index.js | grep -c rooms/aquarium.js`; 0 means restart it.
+- **The machines are dark objects in dark water.** Three things lift them, all in `aquarium.js` / `aquarium-sea.js`: the `mood` lights, the fog, and
+  `aquarium:veil`, a full-screen quad that adds a little sea colour. Change one and look at 10, 75 and 92.5 (blacks) and 97.4 and 126.5 (haze).
+- The arm's strokes are solved to stay clear of the stage and the sign (`test/room-aquarium.test.js`); a bigger `world` surge needs that test.
 - The host copies only the colour and density of a room's fog, so it must stay a `FogExp2`.

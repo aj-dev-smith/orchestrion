@@ -24,14 +24,16 @@
                             k-th last one
        stroke(t)            its flippers, solved from the same chords: 1 = down, ON each of them; they lift before the next
        low(t) 0..1          the string bass, as the sand feels it
-       sink(t) 0..1         the two long descents: a step for each half step the harmony sinks, all given back when the tune returns
+       sink(t) 0..1         the two long descents: a step for each half step the harmony sinks, given back ON the beat the tune returns
+       dark(t, out)         the same stairs as the lamps and windows know them: [how far down, held until all are back; beats since the tune
+                            came back (< 0 before)]: they come on from near to far, the first of them ON the beat
        pleat(t)             −1, or where the scale is as it runs over the whale's pleats (0..1, side to side)
        sign(k, t) 0..1      the six letters of the dead sign, one a note of the guest's
        ember(t) 0..1        the furnace below, seen in the drain after the last note
        whale(t, out)        STN stations along its body, nose to tail: out[7k..] = x, y, z (its spine), nx, ny, nz (up), 0
                             → true while it is anywhere near
        body(t, x, y, z, out)  a point of it at rest (x back from the nose, y up, z to its left) → where that is now
-       fins(t, out)         its flippers: [swept back, drooped, twisted, flexed] (rad)
+       fins(t, out)         its flippers: [swept back, drooped, twisted, flexed, how far the left one is thrown open] (rad)
        fell(t)              seconds since the marble went through the drain (−1 before)
        eye(t) 0..1          its lids }
    Any other song works too (no world data: steady light, no whale, the lamps by its bars).
@@ -42,6 +44,7 @@ export const midiOf = n => { const m = /([A-G]#?)(-?\d)/.exec(n || ''); return m
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 
+export const BACK = 3.6;                                                                        // (beats: the lights of the whole street are back this long after the tune is)
 export const ECHO = 16, LAMPS = 40, MAX_JELLY = 10, RING_SLOTS = 8;
 export const WHALE = { L: 112, STN: 18, S0: -.03, S1: 1.09, SPEED: 14, STROKE: 4 };            // (u; stations from S0·L to S1·L along it)
 /* its line: out of the haze over the drowned roofs, down past the dead station to look at the marble, up over the
@@ -93,7 +96,10 @@ export function solveSea(cues){
   const falls = fig(W.falls), rises = fig(W.rises);
   const lows = fig((Array.isArray(W.low) ? W.low : []).filter(Array.isArray).map(e => [e[0], 1, 1, e[1]]));
   const surges = (Array.isArray(W.surge) ? W.surge : []).map(e => Array.isArray(e) ? e : [e, 1]).filter(e => Number.isFinite(e[0])).map(([x, v]) => ({ t: at(x), v: Number.isFinite(v) ? v : 1, o: [0, 0, 0] })).sort((p, q) => p.t - q.t);
-  surges.forEach((e, i) => { e.h = e.v * clamp(Math.min(e.t - (surges[i - 1]?.t ?? -99), (surges[i + 1]?.t ?? 999) - e.t) / (2.2 * beat), .5, 1); });   // (how much of the whole swing there is time for)
+  surges.forEach((e, i) => { e.h = e.v * clamp(Math.min(e.t - (surges[i - 1]?.t ?? -99), (surges[i + 1]?.t ?? 999) - e.t) / (2.2 * beat), .5, 1); e.r = Math.max(.6, e.v) * clamp((e.t - (surges[i - 1]?.t ?? -99)) / (2.2 * beat), .5, 1); });   // (how much of the whole swing there is time for)
+  // what goes out as a shell of light: the great chords from the whale, and the tune's returns from the belt (world.arrive: [beat, how strong])
+  const shells = [...surges, ...pts(W.arrive).map(([x, v]) => ({ t: at(x), v: Number.isFinite(v) ? v : 1, o: [0, -2, -8] }))].sort((p, q) => p.t - q.t);
+  const held = (q, x) => { let k = 0; for (const e of q.steps) k += smooth((x - e) / .28); return k / q.steps.length; };
   const sinks = (Array.isArray(W.sink) ? W.sink : []).filter(q => q && Array.isArray(q.steps) && Number.isFinite(q.back)).map(q => ({ steps: q.steps.filter(Number.isFinite).map(at), back: at(q.back) }));
   const gl = (Array.isArray(W.gliss) ? W.gliss : []).filter(Number.isFinite).map(at), GL = 1.5 * beat;
   const guest = pts(W.guestNotes).slice(0, 6).map(p => at(p[0]));
@@ -101,11 +107,12 @@ export function solveSea(cues){
 
   // THE WHALE
   const path = arcPath(), wh = Array.isArray(W.whale) && Number.isFinite(W.whale[0]) ? { t: at(W.whale[0] + (W.whalePass ?? 12)) } : null;
-  const STROKE_D = .34, { L, STN, S0, S1, SPEED, STROKE } = WHALE, w = 2 * Math.PI / (STROKE * beat), p0 = [0, 0, 0], p1 = [0, 0, 0], p2 = [0, 0, 0];
+  const OPEN = .74, STROKE_D = .95, { L, STN, S0, S1, SPEED, STROKE } = WHALE, w = 2 * Math.PI / (STROKE * beat), p0 = [0, 0, 0], p1 = [0, 0, 0], p2 = [0, 0, 0];
   const nose = x => path.sPass + SPEED * (x - wh.t) + .55 * Math.sin(w * (x - wh.t) - 1.2);          // (a little faster after each stroke)
   const heave = (u, x) => (.4 + 8.6 * Math.max(0, u - .22) ** 2.1 * 1.5) * Math.cos(w * (x - wh.t) - 3.6 * (u - 1) + Math.PI);   // (the tail is lowest ON the bar)
   const eyeB = pts(W.eye), eEnv = eyeB.length ? envelope(eyeB) : () => 1;
 
+  const glowOf = (e, since) => e.v * smooth(since / .08) * (Math.exp(-Math.max(0, since - e.d * .7) / .75) + 1.5 * Math.exp(-since / .16));
   // a ring's place in the list is needed again RINGS notes later: it is gone by then
   const lifeOf = (l, max, N, i) => Math.min(max, (l[i + N]?.t ?? Infinity) - l[i].t);
 
@@ -125,30 +132,31 @@ export function solveSea(cues){
     jelly(i, t, out){ const J = jellies[i], n = J?.notes; out[0] = out[1] = out[2] = out[3] = 0; out[4] = 99; if (!n?.length) return out; const x = tau(t);
       let k = -1; for (let lo2 = 0, hi2 = n.length; ;){ if (lo2 >= hi2){ k = lo2 - 1; break; } const m = (lo2 + hi2) >> 1; if (n[m].t <= x) lo2 = m + 1; else hi2 = m; }
       const a = k >= 0 ? n[k] : null, next = n[k + 1]?.t ?? P + n[0].t, since = a ? x - a.t : 99, gap = a ? next - a.t : 1, u = a ? clamp(since / gap) : 0;
-      if (a){ const H = Math.min(4.2, 1.5 * gap ** .62) * (.5 + .6 * a.v), r = Math.min(.42, .5 / gap ** .5);        // up on a push that water slows, then a long sinking glide home
-        out[0] = H * (1 - Math.exp(-u / r)) * (1 - smooth(u)) * 1.9; out[1] = Math.exp(-since / .55) * smooth(since / .09) * (.6 + .5 * a.v); out[4] = since; out[2] = a.v * smooth(since / .05) * Math.exp(-Math.max(0, since - a.d * .7) / .75); }
+      if (a){ const H = Math.min(4.2, 1.5 * gap ** .62) * (.5 + .6 * a.v), r = Math.min(.42, (.24 + .10 * gap) / gap);        // up on a push that water slows, then a long sinking glide home
+        out[0] = H * (1 - Math.exp(-u / r)) * (1 - smooth(u)) * 1.9; out[1] = Math.exp(-since / .55) * smooth(since / .09) * (.6 + .5 * a.v); out[4] = since; const o = k > 0 ? n[k - 1] : null, old = o ? glowOf(o, x - o.t) * (1 - smooth(since / .12)) : 0; out[2] = Math.max(glowOf(a, since), old); }   // (a note said again does not blink dark first)
       const home = smooth((P - x) / 1.8); out[0] *= home; out[1] *= home; out[2] *= home;                             // (all at rest when the loop comes round)
-      const lead2 = Math.min(1.1, .6 * (a ? gap : 2)); out[3] = smooth(1 - (next - x) / lead2) * (next - x > 0 ? 1 : 0); return out; },
+      const lead2 = Math.min(1.1, .6 * (a ? gap : 2)); out[3] = Math.max(smooth(1 - (next - x) / lead2), a ? 1 - smooth(since / .10) : 0) * home; return out; },          // (it opens for the next note, and closes as the push comes)
     flash(t, out, back = 0){ const x = tau(t), r = runs[latest(runs, x + .4, back)]; if (!r || x > r.t + r.d + .9){ out[0] = out[2] = out[3] = 0; out[1] = -1; return out; }
       out[0] = (x - r.t) / r.d; out[1] = r.dir; out[2] = r.v * (1 - smooth((x - r.t - r.d) / .9)) * smooth((x - r.t + .4) / .4); out[3] = 0; return out; },
     pour(t){ const x = tau(t); let p = 0; for (const e of runs) if (x > e.t - .4 && x < e.t + e.d + 2.5) p -= e.dir * push(e, x); return Math.tanh(1.15 * p) / Math.tanh(1.15); },
     figure(l, t, out, back = 0){ const x = tau(t), i = latest(l, x, back), e = l[i]; if (!e){ out[0] = -9; out[1] = out[2] = out[3] = 0; out[4] = 99; return out; }
       out[0] = i; out[1] = (x - e.t) / e.d; out[2] = e.n; out[3] = e.v; out[4] = x - e.t; return out; },
-    surge(t, k, out){ const x = tau(t), e = surges[latest(surges, x, k)], a = e ? x - e.t : 99; if (!e || a > 2.6){ out.fill(0); out[3] = 99; return out; }
-      out[0] = e.o[0]; out[1] = e.o[1]; out[2] = e.o[2]; out[3] = a; out[4] = e.v * smooth(a / .05) * (1 - smooth(a / 2.6)); return out; },
+    surge(t, k, out){ const x = tau(t), e = shells[latest(shells, x, k)], a = e ? x - e.t : 99; if (!e || a > 2.6){ out.fill(0); out[3] = 99; return out; }
+      out[0] = e.o[0]; out[1] = e.o[1]; out[2] = e.o[2]; out[3] = a; out[4] = e.v * smooth(a / .05) * (1 - smooth((a - .5) / 2.1)); return out; },
     stroke(t){ const x = tau(t), i = latest(surges, x), a = surges[i], b = surges[i + 1], REST = .42; let s = 0;
-      if (a){ const g = b ? b.t - a.t : 99, T = Math.min(1.5 * beat, .45 * g); s += a.h * (1 - REST) * (1 - smooth((x - a.t) / T)); }
-      if (b){ const g = a ? b.t - a.t : 99, T = Math.min(1.5 * beat, .55 * g), u = 1 - (b.t - x) / T; if (u > 0){ const top = -REST * b.h, end = b.h * (1 - REST); s += u < .55 ? top * smooth(u / .55) : top + (end - top) * smooth((u - .55) / .45); } }
+      if (a){ const g = b ? b.t - a.t : 99, T = Math.min(2.2 * beat, .40 * g); s += a.h * (1 - REST) * (1 - smooth((x - a.t) / T)); }
+      if (b){ const g = a ? b.t - a.t : 99, T = Math.min(2.4 * beat, .60 * g), u = 1 - (b.t - x) / T; if (u > 0){ const top = -REST * b.r * 1.15, end = b.h * (1 - REST); s += u < .55 ? top * smooth(u / .55) : top + (end - top) * smooth((u - .55) / .45); } }
       return REST + s; },
     low(t){ const x = tau(t), i = latest(lows, x); let m = 0; for (let k = i; k >= 0 && k > i - 3; k--){ const a = x - lows[k].t; m = Math.max(m, lows[k].v * smooth(a / .09) * (1 - smooth(a / 1.5))); } return Math.min(1, 1.5 * m); },
-    sink(t){ const x = tau(t); let s = 0; for (const q of sinks){ if (!q.steps.length || x < q.steps[0] || x > q.back + 1.2 * beat) continue; let k = 0; for (const e of q.steps) k += smooth((x - e) / .28); s = Math.max(s, k / q.steps.length * (1 - smooth((x - q.back) / (1.2 * beat)))); } return s; },
+    sink(t){ const x = tau(t); let s = 0; for (const q of sinks){ if (!q.steps.length || x < q.steps[0] || x > q.back + .5 * beat) continue; s = Math.max(s, held(q, x) * (1 - clamp((x - q.back + .15 * beat) / (.55 * beat)) ** 1.6)); } return s; },
+    dark(t, out){ const x = tau(t); out[0] = 0; out[1] = -1; for (const q of sinks) if (q.steps.length && x >= q.steps[0] && x < q.back + BACK * beat){ out[0] = held(q, x); out[1] = (x - q.back) / beat; } return out; },
     pleat(t){ const x = tau(t); for (const g of gl) if (x >= g - .1 && x < g + GL + 1.1) return (x - g) / GL; return -1; },
     sign(k, t){ const x = tau(t), g = guest[k]; if (g === undefined || x < g) return 0; const a = x - g;                       // a tube strikes: a flare, two stutters, and it holds
       const st = a < .07 ? a / .07 : a < .13 ? .25 : a < .2 ? .95 : a < .25 ? .4 : 1; return st * (1 + .9 * Math.exp(-a / .3)) * smooth((P - x) / .5); },
     ember: t => { const x = tau(t); return smooth((x - lastT) / 2.6) * smooth((P - x + .05) / .25); },
     fell: t => { const x = tau(t), e = Number.isFinite(W.exit) ? at(W.exit) : Infinity; return x >= e ? x - e : -1; },
     eye: t => clamp(eEnv(bt(t))),
-    whale(t, out){ if (!wh) return false; const x = tau(t), n = nose(x); if (n < 40 || n - L * S1 > path.sPass + 270 || x < 0) return false;
+    whale(t, out){ if (!wh) return false; const x = tau(t), n = nose(x); if (n < path.sPass - 320 || n - L * S1 > path.sPass + 215 || x < 0) return false;
       for (let k = 0; k < STN; k++){ const u = S0 + (S1 - S0) * k / (STN - 1), s = n - u * L; path.at(s, p0); path.at(s + 3, p1); path.at(s - 3, p2); let tx = p1[0] - p2[0], ty = p1[1] - p2[1], tz = p1[2] - p2[2]; let l = Math.hypot(tx, ty, tz); tx /= l; ty /= l; tz /= l;
         // it leans into its turn (how fast the heading changes), and its up is what is left of the world's
         path.at(s + 30, p1); path.at(s - 30, p2); const turn = clamp(((p1[0] - p0[0]) * (p0[2] - p2[2]) - (p1[2] - p0[2]) * (p0[0] - p2[0])) / 900, -1, 1) * .34;
@@ -157,8 +165,11 @@ export function solveSea(cues){
         const nx = ux * c + lx * q, ny = uy * c, nz = uz * c + lz * q;
         out[j] = p0[0] + nx * h; out[j + 1] = p0[1] + ny * h; out[j + 2] = p0[2] + nz * h; out[j + 3] = nx; out[j + 4] = ny; out[j + 5] = nz; out[j + 6] = 0; }
       return true; },
-    // folded coming past the station and the spine, spread over the orchestra, one slow row every two bars
-    fins(t, out){ const x = tau(t), k = smooth((bt(t) - (W.whale?.[0] ?? 0) - 9) / 7), a = 2 * Math.PI * (x - rollT) / (8 * beat); out[0] = 1.18 - .70 * k + .06 * Math.sin(a); out[1] = .30 - .24 * k + .05 * Math.sin(a) + (wh ? STROKE_D * k * (sea.stroke(t) - .42) : 0); out[2] = -.10 + .10 * Math.cos(a); out[3] = .20 - .06 * k + .14 * Math.sin(a - .9); return out; },
+    // folded coming past the station; its LEFT arm thrown wide ON the first chord it is near for (out[4]; the sign is in the way of the other), folded
+    // again to pass between the station and the spine, both spread over the
+    // orchestra. Each chord is a stroke of the arm: the root is down ON it, the tip follows (out[3])
+    fins(t, out){ const x = tau(t), b = bt(t) - (W.whale?.[0] ?? 0), k = smooth((b - 9.5) / 6), a = 2 * Math.PI * (x - rollT) / (8 * beat), g = !wh ? 0 : b < 7.5 ? .85 : .85 + .40 * smooth((b - 7.5) / 1.3) - .25 * smooth((b - 10) / 2), op = OPEN * smooth((b - 6.45) / .6) * (1 - smooth((b - 7.3) / 1.9)), st = sea.stroke(t), lag = sea.stroke(Math.max(rollT, t - .08));
+      out[0] = 1.18 - .70 * k + .06 * Math.sin(a); out[1] = .30 - .24 * k + .05 * Math.sin(a) + STROKE_D * g * (st - .42); out[2] = -.10 + .10 * Math.cos(a); out[3] = .20 - .06 * k + .10 * Math.sin(a - .9) + .55 * STROKE_D * g * (lag - st); out[4] = op; return out; },
     body(t, x, y, z, out){ const S = this._s ||= new Float64Array(7 * STN); if (!this.whale(t, S)) return null; const f = clamp((x / L - S0) / (S1 - S0), 0, .9999) * (STN - 1), i = Math.floor(f), u = f - i, a = 7 * i, b = a + 7, m = k => S[a + k] + (S[b + k] - S[a + k]) * u;
       const T = [0, 1, 2].map(k => S[a + k] - S[b + k]), l = Math.hypot(...T), N = [m(3), m(4), m(5)]; for (let k = 0; k < 3; k++) T[k] /= l; const B = [N[1] * T[2] - N[2] * T[1], N[2] * T[0] - N[0] * T[2], N[0] * T[1] - N[1] * T[0]];
       for (let k = 0; k < 3; k++) out[k] = m(k) + N[k] * y + B[k] * z; return out; },

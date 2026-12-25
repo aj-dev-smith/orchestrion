@@ -60,15 +60,17 @@ function fins(){
   const A = [], span = .175 * L;
   for (const s of [1, -1]){
     // the fluke: swept, a long S behind, the notch in the middle (part 3: it goes with the last of the spine)
-    A.push(foil(t => (.945 + .062 * t ** 1.25 + .040 * t ** 5) * L, t => (.992 + .030 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + .052 * t ** 2.2 + .005 * Math.sin(t * 46) * (1 - t)) * L, t => (.0085 * (1 - t) ** 1.2 + .0008) * L, (t, x, h) => [x, h + 1.4 * t * t, s * (t * span + .002 * L)], 3));
+    const worn = t => (.0016 * Math.sin(t * 31 + s) + .0011 * Math.sin(t * 57 + 2 * s) + .0006 * Math.sin(t * 118 + 5 * s)) * sm(.03, .15, t) * (1 - t * .6);      // (a scalloped edge, no two bites alike)
+    const lead = t => (.945 - .030 * sm(.17, 0, t) + .062 * t ** 1.25 + .040 * t ** 5) * L;
+    A.push(foil(lead, t => (.992 + .030 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + .052 * t ** 2.2 + worn(t)) * L, t => (.0068 * (1 - t) ** 1.1 + .0050 * sm(.22, 0, t) + .0008) * L, (t, x, h) => [x, h + 1.4 * t * t, s * (t * span - .004 * L)], 3, 80, 18));
     // the flipper: a third of the animal, knobbed along its leading edge (part 1 / 2: out from the shoulder, then the shader turns it)
-    const len = .295 * L, kn = t => .0045 * Math.exp(-((((t * 9.5 + .3) % 1 - .5) / .22) ** 2)) * sm(.08, .2, t); const root = t => .42 + .58 * sm(.02, .24, t); A.push(foil(t => (-.034 * (1 - .75 * t ** 2.4) - kn(t) - .006 * Math.sin(Math.PI * t)) * root(t) * L, t => root(t) * (.036 * (1 - t ** 1.7) ** .8 + .004 * Math.sin(t * 60) * (1 - t) - .008 * t) * L, t => (.0125 * (1 - t) ** .8 + .0010 + .006 * sm(.24, .05, t)) * L, (t, x, h) => [x, h, s * (t * 1.1 - .1) * len], s > 0 ? 1 : 2, 90));
+    const len = .295 * L, kn = t => .0045 * Math.exp(-((((t * 9.5 + .3) % 1 - .5) / .22) ** 2)) * sm(.08, .2, t); const root = t => .42 + .58 * sm(.02, .24, t); A.push(foil(t => (-.034 * (1 - .75 * t ** 2.4) - kn(t) - .006 * Math.sin(Math.PI * t)) * root(t) * L, t => root(t) * (.036 * (1 - t ** 1.7) ** .8 + .0016 * Math.sin(t * 37 + s) * (1 - t) + .0011 * Math.sin(t * 83 + 3 * s) * (1 - t) - .008 * t) * L, t => (.0125 * (1 - t) ** .8 + .0010 + .006 * sm(.24, .05, t)) * L, (t, x, h) => [x, h, s * (t * 1.1 - .1) * len], s > 0 ? 1 : 2, 90));
   }
   return A;
 }
 
 /** a point of a flipper at rest: t 0 the shoulder … 1 the tip, on its left (sd 1) or right (−1), turned as fins() says */
-export function flipperPoint(f, t, sd, out){ const a = t * .295 * L, dr = f[1] + f[3] * t; out[0] = .285 * L + Math.sin(f[0]) * a; out[1] = -.052 * L - Math.sin(dr) * Math.cos(f[0]) * a; out[2] = sd * (.070 * L + Math.cos(dr) * Math.cos(f[0]) * a); return out; }
+export function flipperPoint(f, t, sd, out){ const a = t * .295 * L, dr = f[1] + f[3] * t, sw = f[0] - (sd > 0 ? f[4] || 0 : 0); out[0] = .285 * L + Math.sin(sw) * a; out[1] = -.052 * L - Math.sin(dr) * Math.cos(sw) * a; out[2] = sd * (.070 * L + Math.cos(dr) * Math.cos(sw) * a); return out; }
 
 /** the water between us and it: thin over the stage (it is a big thing, near), solid 270 u out, where it comes from and goes */
 const THIN = 'mix(.42, 3., smoothstep(120., 290., length(vP.xz)))';
@@ -76,8 +78,8 @@ const THIN = 'mix(.42, 3., smoothstep(120., 290., length(vP.xz)))';
 export function makeWhale(U){
   const group = new THREE.Group(); group.name = 'aquarium:whale'; group.visible = false;
   const st = n => Array.from({ length: n }, () => new THREE.Vector3());
-  const u = { uP: { value: st(STN) }, uN: { value: st(STN) }, uFl: { value: new THREE.Vector4(.5, .3, 0, 0) }, uPleat: { value: -1 }, uLid: { value: 1 }, uGold: { value: new THREE.Vector3(0, 6, -9) } };
-  const BEND = /* glsl */`uniform vec3 uP[${STN}], uN[${STN}]; uniform vec4 uFl;
+  const u = { uP: { value: st(STN) }, uN: { value: st(STN) }, uFl: { value: new THREE.Vector4(.5, .3, 0, 0) }, uLeft: { value: 0 }, uPleat: { value: -1 }, uLid: { value: 1 }, uGold: { value: new THREE.Vector3(0, 6, -9) } };
+  const BEND = /* glsl */`uniform vec3 uP[${STN}], uN[${STN}]; uniform vec4 uFl; uniform float uLeft;
     vec3 cr(vec3 a, vec3 b, vec3 c, vec3 d, float t){ return .5 * (2. * b + (c - a) * t + (2. * a - 5. * b + 4. * c - d) * t * t + (3. * b - a - 3. * c + d) * t * t * t); }
     vec3 crd(vec3 a, vec3 b, vec3 c, vec3 d, float t){ return .5 * ((c - a) + 2. * (2. * a - 5. * b + 4. * c - d) * t + 3. * (3. * b - a - 3. * c + d) * t * t); }
     // rest point q, rest normal m → the world
@@ -85,25 +87,30 @@ export function makeWhale(U){
       vec3 P = cr(uP[a], uP[i], uP[i + 1], uP[d], t), T = -normalize(crd(uP[a], uP[i], uP[i + 1], uP[d], t)), N = normalize(mix(uN[i], uN[i + 1], t)); N = normalize(N - T * dot(N, T)); vec3 B = cross(N, T);
       q = P + N * q.y + B * q.z; m = -T * m.x + N * m.y + B * m.z; }
     // a flipper turns about its shoulder: uFl = sweep back, droop, twist, flex
-    void flipper(inout vec3 q, inout vec3 m, float sd, float t){ float a = q.z * sd, sw = uFl.x, dr = uFl.y + uFl.w * t; vec3 o = vec3(sin(sw), -sin(dr) * cos(sw), cos(dr) * cos(sw) * sd), c = normalize(vec3(cos(sw), 0., -sin(sw) * sd) + vec3(0., uFl.z, 0.)); c = normalize(c - o * dot(c, o)); vec3 n = cross(o, c) * sd; if (n.y < 0.) n = -n;
+    void flipper(inout vec3 q, inout vec3 m, float sd, float t){ float a = q.z * sd, sw = uFl.x - (sd > 0. ? uLeft : 0.), dr = uFl.y + uFl.w * t; vec3 o = vec3(sin(sw), -sin(dr) * cos(sw), cos(dr) * cos(sw) * sd), c = normalize(vec3(cos(sw), 0., -sin(sw) * sd) + vec3(0., uFl.z, 0.)); c = normalize(c - o * dot(c, o)); vec3 n = cross(o, c) * sd; if (n.y < 0.) n = -n;
       vec3 r = vec3(${(.285 * L).toFixed(2)}, ${(-.052 * L).toFixed(2)}, sd * ${(.070 * L).toFixed(2)}); q = r + o * a + c * q.x + n * q.y; m = o * m.z * sd + c * m.x + n * m.y; }`;
   const parts = [loft(), ...fins()], geo = mergeGeometries(parts); parts.forEach(g => g.dispose());
   const mat = seaMat(U, { name: 'aquarium-whale', haze: THIN, side: THREE.DoubleSide, uniforms: u, vdecl: `attribute vec4 aK; varying vec4 vK; varying vec3 vR; ${BEND}`,
     v: /* glsl */`vK = aK; vR = position; vec3 q = position, m = normal; if (aK.x > .5 && aK.x < 2.5) flipper(q, m, aK.x < 1.5 ? 1. : -1., aK.w); bend(q, m); w = vec4(q, 1.); n = m;`,
     fdecl: 'varying vec4 vK; varying vec3 vR; uniform float uPleat; float scratch(vec2 p){ p.y += 1.6 * vn(p * .14); float k = p.y * .19, id = floor(k); return smoothstep(.022, .004, abs(fract(k) - .5)) * smoothstep(.58, .82, vn(vec2(p.x * .13 + id * 17.3, id * 7.7))); }',
-    f: /* glsl */`{ float u = vUv.x, th = vUv.y, part = vK.x; bool body = part < .5; vec2 sk = body ? vec2(vR.x, min(th, 6.28318 - th) * 7.) : vR.xz * 1.;
+    f: /* glsl */`{ gShell = .22; float u = vUv.x, th = vUv.y, part = vK.x; bool body = part < .5; vec2 sk = body ? vec2(vR.x, min(th, 6.28318 - th) * 7.) : vR.xz * 1.;
       float blotch = fbm(sk * .13), fine = fbm(sk * .9 + 4.), grain = vn(sk * 7.) * .6 + vn(sk * 19.) * .4; float side = body ? min(th, 6.28318 - th) / 3.14159 : 0.;
       vec3 dark = mix(vec3(.062, .086, .098), vec3(.135, .168, .172), fine), pale = mix(vec3(.36, .40, .37), vec3(.62, .63, .55), fine) * (part < .5 ? .55 + .6 * smoothstep(.35, .62, blotch) : .85 + .3 * blotch);
       float white = body ? smoothstep(.60, .74, side + .30 * (blotch - .5) - .35 * smoothstep(.52, .75, u) + .10 * smoothstep(.2, .02, u)) : part > 2.5 ? (vUv.y < 0. ? smoothstep(.40, .60, blotch + .25 * (1. - vUv.x)) * smoothstep(-1.02, -.85, vUv.y) : .0) : smoothstep(.30, .52, blotch + (vUv.y < 0. ? .35 : .06) - .12 * (1. - vUv.x));
-      A = mix(dark, pale, white); A *= .80 + .35 * grain;
+      if (!body){ dark = mix(vec3(.062, .086, .098), vec3(.115, .145, .150), .5 * fine + .5 * blotch); pale = mix(vec3(.44, .49, .46), vec3(.60, .62, .55), .35 * fine + .65 * blotch); if (part > 2.5) white *= smoothstep(.06, .34, vUv.x); }
+      A = mix(dark, pale, white); A *= body ? .80 + .35 * grain : .93 + .12 * grain;
+      // a limb is a foil: dark along the front where it cuts the water, pale and thin behind, and there the light comes through it
+      if (!body){ float c = abs(vUv.y), t = vUv.x; A *= mix(.58, 1.02, smoothstep(.02, .60, c)) * mix(.62, 1., smoothstep(.30, .66, fbm(vR.xz * .34 + 11.))) * (1. - .30 * smoothstep(.70, 1., t)) * (1. - .28 * smoothstep(.22, .0, t)); A = mix(A, vec3(.050, .072, .084), smoothstep(.13, .02, c + .05 * (blotch - .5)) * .85);
+        float q = c * 7. + .8 * t + 1.1 * vn(vec2(t * 5., 3. + part)), id = floor(q); float scar = smoothstep(.10, .02, abs(fract(q) - .5)) * smoothstep(.60, .78, vn(vec2(t * 4. + id * 13.7, id * 5.1))) * smoothstep(.0, .12, t); A = mix(A, vec3(.56, .60, .56), scar * .38);
+        float thin = smoothstep(.50, 1., c) * (.35 + .65 * t); E += vec3(.13, .30, .22) * thin * max(0., -V.y) * (.25 + .75 * uLight) * (.8 + .4 * blotch); N = normalize(N + vec3(.16 * (vn(vR.xz * .55) - .5), 0., .16 * (vn(vR.xz * .55 + 9.) - .5))); }
       // old scars, and the pale rings of old barnacles
-      A = mix(A, vec3(.50, .53, .49), scratch(sk * mat2(.94, .34, -.34, .94)) * .22);
+      A = mix(A, vec3(.50, .53, .49), scratch(sk * mat2(.94, .34, -.34, .94)) * (body ? .22 : .10));
       for (int oct = 0; oct < 2; oct++){ float fq = oct == 0 ? 1.5 : 3.1; vec2 g = sk * fq + float(oct) * 17., c = floor(g), f = fract(g) - .5; float k = h21(c + 5.), sz = .16 + .20 * h21(c + 9.); f += (vec2(h21(c + 1.), h21(c + 2.)) - .5) * .55; f *= vec2(1., .8 + .4 * h21(c + 3.)); float rr = length(f), where = smoothstep(.60, .74, fbm(sk * .22 + 40.) + (part > .5 && part < 2.5 ? .20 * smoothstep(.30, .0, abs(vUv.y)) : 0.) + .16 * smoothstep(.09, .0, u) * step(part, .5)); float b = smoothstep(sz, sz * .8, rr) * step(.62 - .2 * where, k) * where; A = mix(A, mix(vec3(.66, .64, .53), vec3(.16, .15, .13), smoothstep(sz * .42, sz * .25, rr)) * (.7 + .5 * grain), b * .9); N = normalize(N + vec3(f.x, 0., f.y) * b * 1.6); }
       if (body){ float x = abs(fract(vK.z) - .5) * 2., gr = smoothstep(.62, 1., x) * vK.y; A = mix(A, vec3(.20, .11, .10), gr * .82); ao *= 1. - .55 * gr;
         float id = floor(vK.z) / ${PLEATS}., along = smoothstep(.02, .10, u) * smoothstep(.58, .40, u); if (uPleat > -.5){ float a = uPleat - id; float lit = a < 0. ? exp(a * 30.) : exp(-a * 2.4) * smoothstep(1.75, 1.1, uPleat); E += vec3(.35, 1., .78) * lit * vK.y * along * (.10 + 1.1 * pow(max(0., 1. - x), .7)) * (.75 + .25 * sin(vR.x * .55 - uT * 9.)) * .75; } }
       // the folds round the eye: four soft ones, and the hollow it sits in
       if (body){ vec2 e = vec2(vR.x - ${(EYE.u * L).toFixed(2)}, (min(th, 6.28318 - th) - ${EYE.th.toFixed(4)}) * ${(WID(EYE.u) * L).toFixed(2)}); float r = length(e * vec2(.62, 1.15)); float an = atan(e.y, e.x), fold = .5 + .5 * cos((r - 1.25 + .55 * (fbm(e * .55 + 3.) - .5)) * 7.5), near = smoothstep(2.6, 1.4, r) * smoothstep(.95, 1.15, r) * (.30 + .70 * smoothstep(.2, .9, abs(sin(an + .35)))); A *= 1. - .20 * near * fold * fold; N = normalize(N + vec3(0., 1., 0.) * near * (fold - .5) * .10 * sign(-e.y)); ao *= 1. - .30 * smoothstep(1.35, .95, length(e)); }
-      gloss = .30 - .16 * white; float rim = pow(max(0., 1. - max(0., dot(N, V))), 3.); E += seaCol(vec3(0., .8, -.2)) * rim * .22 * uLight; float below = max(0., -N.y); E += A * vec3(.20, .30, .24) * below * (.30 + .5 * uLight) + A * vec3(.16, .26, .24) * (1. - abs(N.y)) * (.35 + .5 * uLight); }` });
+      gloss = .30 - .16 * white; float rim = pow(max(0., 1. - max(0., dot(N, V))), 3.); E += seaCol(vec3(0., .8, -.2)) * rim * .22 * uLight; float below = max(0., -N.y) * (body ? 1. : .55); E += A * vec3(.20, .30, .24) * below * (.30 + .5 * uLight) + A * vec3(.16, .26, .24) * (1. - abs(N.y)) * (.35 + .5 * uLight); }` });
   const skinM = new THREE.Mesh(geo, mat); skinM.frustumCulled = false; skinM.userData.boxes = []; skinM.name = 'aquarium:whale-skin'; group.add(skinM);
 
   // THE EYES: a dark wet ball, a slit of pupil, a lid from above and one from below; in it, one gold point: the marble
@@ -128,12 +135,12 @@ export function makeWhale(U){
       float g = distance(e.xy, vec2(.15, .115)), w = length((e.xy - vec2(-.16, .20)) * vec2(1., 2.2)); E += (1. - lid) * (vec3(1., .66, .20) * (6. * smoothstep(.042, .020, g) + .55 * exp(-g * g * 160.)) + vec3(.50, .74, .60) * smoothstep(.11, .05, w) * .55 * uLight); }` }));
   em.frustumCulled = false; em.userData.boxes = []; em.name = 'aquarium:whale-eyes'; group.add(em);
 
-  const st8 = new Float64Array(7 * STN), fl = [0, 0, 0, 0], RAD = [.05, .070, .088, .096, .088, .070, .050, .032, .062];
+  const st8 = new Float64Array(7 * STN), fl = [0, 0, 0, 0, 0], RAD = [.05, .070, .088, .096, .088, .070, .050, .032, .062];
   return { group, u, stations: st8,
     update(G, t){
       const on = G.whale(t, st8); group.visible = on; U.uWOn.value = on ? 1 : 0; if (!on) return false;
       for (let k = 0; k < STN; k++){ u.uP.value[k].set(st8[7 * k], st8[7 * k + 1], st8[7 * k + 2]); u.uN.value[k].set(st8[7 * k + 3], st8[7 * k + 4], st8[7 * k + 5]); }
       for (let i = 0; i < U.uWh.value.length; i++){ const k = Math.round(i / (U.uWh.value.length - 1) * (STN - 1)) * 7; U.uWh.value[i].set(st8[k], st8[k + 1], st8[k + 2], RAD[i] * L * .92); }
-      G.fins(t, fl); u.uFl.value.set(fl[0], fl[1], fl[2], fl[3]);
+      G.fins(t, fl); u.uFl.value.set(fl[0], fl[1], fl[2], fl[3]); u.uLeft.value = fl[4];
       u.uPleat.value = G.pleat(t); u.uLid.value = G.eye(t); return true; } };
 }

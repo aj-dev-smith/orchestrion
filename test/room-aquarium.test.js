@@ -42,12 +42,13 @@ describe('The Drowned Street: the song plays the sea', () => {
     G.jellies.forEach((j, i) => { expect(j.notes.length).toBeGreaterThan(0); j.notes.forEach((n, k) => { G.jelly(i, n.t + .001, o); expect(o[0]).toBeLessThan(.2); expect(o[4]).toBeCloseTo(.001, 4); const next = j.notes[k + 1]?.t; if (next){ G.jelly(i, (n.t + next) / 2, o); expect(o[0]).toBeGreaterThan(.02); G.jelly(i, next - .001, o); expect(o[0]).toBeLessThan(.2); } }); });
   });
   it('time is the only state: backwards, twice, or in any order, the same sea', () => {
-    const all = t => JSON.stringify([G.light(t), G.lean(t), G.lamps(t), G.ember(t), G.pleat(t), G.fins(t, [0, 0, 0, 0]), G.flash(t, [0, 0, 0, 0]), G.jelly(2, t, [0, 0, 0, 0, 0]), bubbles(t), rings(t), G.whale(t, new Float64Array(7 * WHALE.STN)), G.pour(t), G.stroke(t), G.low(t), G.sink(t), G.figure(G.falls, t, [0, 0, 0, 0, 0]), G.figure(G.rises, t, [0, 0, 0, 0, 0], 1), G.surge(t, 1, [0, 0, 0, 0, 0])]);
+    const all = t => JSON.stringify([G.light(t), G.lean(t), G.lamps(t), G.ember(t), G.pleat(t), G.fins(t, [0, 0, 0, 0, 0]), G.flash(t, [0, 0, 0, 0]), G.jelly(2, t, [0, 0, 0, 0, 0]), bubbles(t), rings(t), G.whale(t, new Float64Array(7 * WHALE.STN)), G.pour(t), G.stroke(t), G.low(t), G.sink(t), G.figure(G.falls, t, [0, 0, 0, 0, 0]), G.figure(G.rises, t, [0, 0, 0, 0, 0], 1), G.surge(t, 1, [0, 0, 0, 0, 0])]);
     const T = [-2.4, 0, 3.3, 40, 95.2, 100, 118, G.P - .01], a = T.map(all); [...T].reverse().forEach((t, i) => expect(all(t)).toBe(a[T.length - 1 - i])); expect(all(7).includes('null')).toBe(false);
   });
   it('nothing jumps: the shoal, its lights, the flippers, the windows and the sand, stepped through the whole loop', () => {
-    const a = [0, 0, 0, 0], b = [0, 0, 0, 0], q = [0, 0, 0, 0, 0], dt = 1 / 240; let last = null;
-    for (let t = -2.4; t < G.P + 2; t += dt){ G.flash(t, a); G.flash(t, b, 1); G.surge(t, 0, q); const v = [G.pour(t), Math.max(a[2], b[2]), G.stroke(t), G.sink(t), G.low(t)];
+    const a = [0, 0, 0, 0], b = [0, 0, 0, 0], q = [0, 0, 0, 0, 0], j = [0, 0, 0, 0, 0], dt = 1 / 240, bell = G.jellies.map(() => null); let last = null;
+    for (let t = -2.4; t < G.P + 2; t += dt){ G.flash(t, a); G.flash(t, b, 1); G.surge(t, 0, q); G.jellies.forEach((_, i) => { G.jelly(i, t, j); const w = bell[i]; if (w && t < G.P) for (let k = 0; k < 4; k++) if (Math.abs(j[k] - w[k]) > .12) throw Error(`jelly ${i} [${k}] jumps ${w[k].toFixed(3)} to ${j[k].toFixed(3)} at beat ${G.bt(t).toFixed(2)}`); bell[i] = j.slice(0, 4); });
+      const v = [G.pour(t), Math.max(a[2], b[2]), G.stroke(t), G.sink(t), G.low(t)];
       if (last) v.forEach((x, i) => { if (Math.abs(x - last[i]) > [.05, .06, .06, .05, .2][i]) throw Error(`${['pour', 'run light', 'stroke', 'sink', 'low'][i]} jumps ${last[i].toFixed(3)} to ${x.toFixed(3)} at beat ${G.bt(t).toFixed(2)}`); }); last = v; }
   });
   it('the shoal goes the way the run goes', () => { for (const [b, d, dir] of song.world.runs) if (d < 5) expect(Math.sign(G.pour(at(b) + d * beat) - G.pour(at(b) - .2)), `beat ${b}`).toBe(-dir); });
@@ -64,7 +65,8 @@ describe('The Drowned Street: the song plays the sea', () => {
       G.surge(e.t + .2, 0, o); expect(o[3]).toBeCloseTo(.2, 6); expect(o[4]).toBeGreaterThan(.3); const p = G.body(e.t, .30 * WHALE.L, -.09 * WHALE.L, 0, [0, 0, 0]); for (let k = 0; k < 3; k++) expect(o[k]).toBeCloseTo(p[k], 6); });
   });
   it('a long descent puts the windows out a step for each half step, and the tune lights them again', () => {
-    for (const q of song.world.sink){ let v = 0; for (const b of q.steps){ expect(G.sink(at(b) - .001), `beat ${b}`).toBeCloseTo(v, 2); const w = G.sink(at(b) + .3); expect(w).toBeGreaterThan(v + .05); v = w; } expect(v).toBeGreaterThan(.99); expect(G.sink(at(q.back + 1.3))).toBe(0); }
+    for (const q of song.world.sink){ let v = 0; for (const b of q.steps){ expect(G.sink(at(b) - .001), `beat ${b}`).toBeCloseTo(v, 2); const w = G.sink(at(b) + .3); expect(w).toBeGreaterThan(v + .05); v = w; } expect(v).toBeGreaterThan(.99); expect(G.sink(at(q.back - .2))).toBeGreaterThan(.99); expect(G.sink(at(q.back) + .35 * beat)).toBeLessThan(.3); expect(G.sink(at(q.back + .6))).toBe(0);
+      const o = [0, 0], light = b => { G.light(at(b)); return G.light(at(b)); }; G.dark(at(q.back) - .01, o); expect(o[0]).toBeGreaterThan(.99); expect(o[1]).toBeLessThan(0); G.dark(at(q.back) + .01, o); expect(o[1]).toBeGreaterThan(0); expect(light(q.back + .2)).toBeGreaterThan(2 * light(q.back - .2)); }
     expect(G.sink(at(20))).toBe(0);
   });
   it('a ring has gone before its place in the list is needed again, on the sand and on the surface', () => {
@@ -83,9 +85,13 @@ describe('The Drowned Street: the whale', () => {
     const p = G.body(at(song.world.whale[0] + song.world.whalePass), 0, 0, 0, [0, 0, 0]); expect(Math.hypot(p[0] + 10, p[2] + 4)).toBeLessThan(3); expect(p[1]).toBeGreaterThan(30);
     const S = new Float64Array(7 * WHALE.STN); expect(G.whale(.5, S)).toBe(false); expect(G.whale(G.P - .01, S)).toBe(false);
   });
+  it('is seen to strike: at every great chord from 119 on, both hands come down to it', () => {
+    const f = [0, 0, 0, 0, 0], y = (t, sd) => { G.fins(t, f); return flipperPoint(f, 1, sd, [0, 0, 0])[1]; };
+    for (const [b] of song.world.surge) if (b >= 119) for (const sd of [1, -1]){ let hi = -99; for (let k = .1; k <= .75; k += .05) hi = Math.max(hi, y(at(b - k), sd)); let lo = 99; for (let k = 0; k <= .2; k += .02) lo = Math.min(lo, y(at(b + k), sd)); expect(hi - lo, `beat ${b}: a tip falls ${(hi - lo).toFixed(1)} u`).toBeGreaterThan(b < 124 ? 3 : 7); }
+  });
   it('touches nothing: not a machine, the belt, the spine, the sign, the station, the houses or the surface', () => {
     const boxes = { spine: [[SPINE_AT.x - 4.4, -5.5, SPINE_AT.z - 4.4], [SPINE_AT.x + 4.4, 66, SPINE_AT.z + 4.4]], sign: [[ST.SIGN.x - 30, 14, -122], [ST.SIGN.x + 30, 46, -105]], line: [[-190, 14, -121], [190, 21, -106]], housesR: [[55, -5.5, -50], [89, 66, 172]], housesL: [[-89, -5.5, -54], [-55, 66, 172]], stage: [[-STAGE.HW, -5.5, -26], [STAGE.HW, 14, 26]], belt: [[-10.9, -5.5, -16.1], [10.9, 15.9, -7.6]] };
-    const f = [0, 0, 0, 0], w = [0, 0, 0]; let seen = 0;
+    const f = [0, 0, 0, 0, 0], w = [0, 0, 0]; let seen = 0;
     for (let b = 100; b < 156; b += .5){ const t = at(b); if (!G.body(t, 0, 0, 0, w)) continue; seen++; G.fins(t, f); const all = [...pts]; for (const sd of [1, -1]) for (let k = .1; k <= 1; k += .15) all.push(flipperPoint(f, k, sd, [0, 0, 0]));
       for (const p of all){ G.body(t, ...p, w); if (Math.abs(w[0]) < 200 && Math.abs(w[2]) < 200) expect(w[1]).toBeLessThan(SURF); for (const k in boxes){ const B = boxes[k]; if (w.every((v, i) => v > B[0][i] && v < B[1][i])) throw Error(`${k} at beat ${b}: ${w.map(v => v.toFixed(1))}`); } } }
     expect(seen).toBeGreaterThan(30);
