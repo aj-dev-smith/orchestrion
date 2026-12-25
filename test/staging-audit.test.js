@@ -115,6 +115,9 @@ describe('staging audit: every song lays out clean and every station shot sees i
     for (const R of FIX) for (const it of R.items) expect(it.foot, `${R.song} ${it.key}: no footing anchor — regenerate the fixture`).toBeTruthy();
   });
   for (const R of FIX){
+    // (a song staged BY HAND — song.stage, belt and all — never meets the solver this file replays, and is measured
+    //  in the moved belt's frame: scripts/staging-audit.mjs checks it where it really stands, in the browser)
+    if (SONGS[R.song]?.stage) continue;
     const wall = R.wall;                                        // [x0,x1,y0,y1,z0,z1]
     const solved = R.items.length ? layoutStations(R.items.map(({ key, x, z, box, top }) => ({ key, x, z, box, top })),
       [wall[0], wall[1], wall[4], wall[5]], ROOM, galleryOpts(R)) : {};
