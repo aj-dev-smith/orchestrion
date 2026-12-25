@@ -251,6 +251,15 @@ for (const k in D){ const m = new Map(); for (const h of D[k]){ const o = m.get(
 export const _form = { ...S, hymnBar: 6, danceBar: 3, hymnBars: Array.from({ length: 24 }, (_, n) => Y(n)), danceBars: Array.from({ length: 16 }, (_, n) => DB(n)),
   chords: [25, S.shout, S.fall, S.back, S.last, S.end], guestNotes: [[110, 'A#4'], [113, 'D#5'], [114, 'D5'], [116, 'A#4'], [118, 'C5'], [124, 'G4']] };
 
+// ---- what the room is told (src/rooms/orrery-score.js): the hymn note by note, the horn tune, the four wheels, the runs --------
+const lineAt = (line, at, tag) => { let b = at; const o = []; for (const [n, d] of line){ if (n !== '-') o.push([r4(b), num(n), r4(d), ...(tag ? [tag] : [])]); b += d; } return o; };
+const WORLD = { form: _form,
+  hymn: [...lineAt(P_('G3 1 Bb3 1'), S.pickup, 1), ...lineAt(HYMN_A, S.hymn, 1), ...lineAt(HB, S.hymnB, 2), ...lineAt(HYMN_G, S.great, 3)],
+  horn: [...lineAt(TUNE, S.horns), ...lineAt(TUNE, S.blaze), ...lineAt(FAN, S.fanfare), ...lineAt(BACK, S.backTune), ...HAMMER.map(([b]) => [r4(S.hammer + b), 60, .5]), ...lineAt(P_('C4 2 F4 2 Bb3 3 D4 1'), S.call)],
+  wheels: WM.map(m => P[m].filter(e => e[0] < S.shout || (e[0] >= S.back && e[0] < S.call)).map(e => [e[0], num(e[1])])),
+  comets: [[S.climb, S.blaze, 1], [S.fanfare, S.fanfare + 3, -1], [S.fanfare + 3, S.dance, -1], [S.back - 4, S.back, 1], [S.rush, S.coda, 1], [S.coda, S.coda + 3, 1], [S.coda + 3, S.coda + 6, -1], [S.last, S.last + 3, 1]],
+  guest: _form.guestNotes.map(([b, n]) => [b, num(n)]) };
+
 // ---- the hand on the faders (belt and kit; the machines' own faders are `mix`) -----------------------------
 const level = (env, x) => { let v = env[0][1]; for (const [b, g] of env) if (x >= b - 1e-6) v = g; return v; };
 const ride = (line, at, env) => { let b = at; return line.map(([n, d, v]) => { const e = [n, d, v2(v * level(env, b))]; b += d; return e; }); };
@@ -258,10 +267,16 @@ const ride = (line, at, env) => { let b = at; return line.map(([n, d, v]) => { c
 export default {
   label: 'Jupiter', sub: 'Gustav Holst, 1918 · abridged', bpm: 144, barBeats: 6,
   scale: ['C', 'D', 'D#', 'E', 'F', 'G', 'G#', 'A', 'A#', 'B'],
-  room: 'orrery', album: { n: 9, note: 'C5' }, world: { form: _form },
+  room: 'orrery', album: { n: 9, note: 'C5' }, world: WORLD,
   melody: ride(lead, 0, [[0, 1], [S.guest, 1.15], [S.hymnB, 1.1], [S.great, 1]]),
   alto: { delay: alto.delay, notes: ride(alto.notes, alto.delay, [[0, .8], [S.guest, .8], [S.great, .8], [S.back, .75]]) },
   bass: { delay: bass.delay, notes: ride(bass.notes, bass.delay, [[0, .62], [S.shout, .74], [S.fanfare, .58], [S.dance, .74], [S.fall, .7], [S.hymn, .66], [S.great, .8], [S.back, .66], [S.coda, .8]]) },
+  // the stage, by hand: a half circle that opens on the belt; tall things at the back, the hymn's voices nearest the middle
+  stage: {
+    belt: [0, -14, 0], bowwheel: [-19.5, -16.5, .3], horns: [21, -17, -.3, 2], chimes: [-32, -11.5, .75], harpcolumn: [33, -10.5, -.75],
+    marimba: [-20, 0, .42], drums: [23, .5, 0, 1.5], theremin: [0, 5, 0], bass: [-31.5, 13, .85], staircase: [32, 13.5, -.75],
+    dulcimer: [-14.5, 15.5, .32], strum: [15.5, 15, -.32], kalimba: [0, 19.5, 0], pogo: [-13, 28, .22], handbells: [13.5, 27, -.22],
+  },
   parts: P, drums: D,
   // each machine's fader, by section: the wheels turn UNDER the tune; the hymn's voices are let through one after another
   mix: {
