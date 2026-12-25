@@ -13,9 +13,9 @@ Legs 0 to 3 are the models: read the one nearest to what you are making.
 | 5 | street (A flat) → aquarium (a minor) | to write | the waterline: `SEA` (y 208) lies between them; the first splash |
 | 6 | aquarium (a minor) → furnace (g minor) | to write | the big drop (188 → 78), sea → seabed → furnace |
 | 7 | furnace (g minor) → pool (D flat) | to write | ember, ash, quiet; down to y 0 |
-| 8 | pool (D flat) → orrery (C) | to write | THE LAUNCH: one throw up the whole tower (`plan.js` LAUNCH). It passes a world at every onset of the tune |
-| 9 | orrery (C) → clock at sunrise (D) | to write | the shooting star, 877 → 571 |
-| 10 | clock (D) → leg 0's first frame | to write | the return: struck up to rest at `STAR_Y`, the camera on leg 0's pose at t = 0 |
+| 8 | pool (D flat) → orrery (C) | leg-8.js | THE LAUNCH: a ratchet winds a copper mainspring, then one throw of 11 s up the whole tower (`plan.js` LAUNCH): a hoop at every world, on the onsets of the tune; six wires among the stars answer in C |
+| 9 | orrery (C) → clock at sunrise (D) | leg-9.js | THE SHOOTING STAR: round on a planet's arm, 5.5 s of free fall among meteors, a copper brake, five loops as big as their notes are long, a gong at each foot |
+| 10 | clock (D) → leg 0's first frame | leg-10.js | THE RETURN: a golden screw lifts it up the spire past six bells into its cup; then leg 0's opening backwards, to rest at `STAR_Y` on leg 0's frame 0 (`orrery.js`: the planets, shared by 8 and 9) |
 
 ## The rules
 
@@ -61,12 +61,14 @@ What `solve()` returns:
 | `deck heap lowSea` | optional: the upper cloud's top (a number or a function of t), how high it heaps, a second sea (`LOW_SEA`) |
 | `sub` | moments per film frame (motion blur), 8 if unsaid. 14 for a fast fall |
 | `bed bedGain wet echo gain sleepers lufs` | optional: the sound's bed and room (`bedState`); `lufs` −16 |
+| `clock` | optional: what the air's own clock (cloud drift, weather) reads at t 0 (leg 10: −P, so that it ends on leg 0's first frame) |
 | `beats(t)` | optional: how far the tower's own clockwork has turned |
 
 `tower: { from, to, worlds, omit }`: the stretch of tower (y) that is built and the drums that stand in it.
 `omit(wheel, side)` leaves out a wheel that is in the way of the path or the eye.
 `build` gets `{ THREE, scene, metals, tex, tower, marble, S, camera, AIR }`. Anything transparent is hidden in a matte; set
-`userData.matte = 'hide'` on other soft things.
+`userData.matte = 'hide'` on other soft things. In `update`, hold on to the material you made (a matte swaps `mesh.material` for
+one all share) and switch a transparent thing off by its parent group (`mesh.visible = true` would bring it back into the matte).
 
 ## The path (`path.js`)
 
