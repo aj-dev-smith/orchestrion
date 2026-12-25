@@ -241,6 +241,12 @@ export default {
   scale: ['D', 'E', 'F#', 'G', 'A', 'B', 'C#', 'F', 'A#', 'C'],
   room: 'clocktower',
   album: { n: 1, note: 'A4' },
+  // the stage, by hand: a horseshoe round an open aisle, so the dial can throw itself on the floor in front of the belt; tall things at the back
+  stage: {
+    belt: [0, -10, 0], organ: [-22, -26, .35], bells: [22, -27, -.35], staircase: [-35, -16, .9, 3], harpcolumn: [34, -19, -.8, 2],
+    bowwheel: [-20, -9, .45], drums: [24, -9, -.3], horns: [-32.5, -1, .95], marimba: [-20.5, 7, .6], bass: [31.5, 5, -1], musicbox: [18.5, 8, -.55],
+    dulcimer: [-30, 20, .8], kalimba: [-14, 19, .4], tonguedrum: [13.5, 20, -.4], handbells: [28, 20, -.8],
+  },
   film: [], filmCarry: true,
   mix: {                                                                              // (measured, machine by machine, section by section: docs/album/wind-the-key.md)
     musicbox: [[0, .9], [WHEELS, .42], [GEARS, .36], [SUN, .35], [CUT, 1]],
@@ -262,7 +268,12 @@ export default {
     width: [[0, -1], [GEARS, 0], [BREATH, 0], [BREATH + .5, -3], [SUN - .1, -3], [SUN, 3], [CUT, 3], [CUT + 3, 0], [END, 0]] },
   // the world's own score (rooms/clocktower): plain data, every list is [[beat, value], …]
   world: {
-    day: [[0, 0], [WHEELS, .04], [GEARS, .14], [KEYS, .24], [STRIKE, .32], [BREATH, .36], [SUN - .1, .36], [SUN + 2, .66], [SUN2, .74], [CUT, .82], [END, .8]],   // 0 before dawn … 1 full sun (track 10's)
+day: [[0, 0], [WHEELS, .05], [GEARS, .16], [KEYS, .26], [STRIKE, .36], [BREATH, .42], [SUN - .1, .44], [SUN, .49], [SUN + 2, .60], [SUN + 12, .67], [SUN2, .74], [CUT, .82], [END, .82]],   // 0 before dawn, .5 the sun's edge clears the cloud … 1 full sun (track 10's)
+    grain: [[TICK, 2], [WHEELS, 1], [GEARS, .5], [HOUR, 2], [SUN, .125], [CUT, 2]], stop: 202,      // the train lets through so many beats a step: the tick, then finer and finer, the six strokes, and running
+    clock: { six: BREATH, beats: 4 },                                                  // the hands: a minute a bar, and six o'clock on the sixth stroke
+    pendulum: { release: 0, catch: 192, period: 32 }, wind: [.3, .36, 6],               // (it crosses the middle on the downbeat of every fourth bar)
+    waves: [...[0, 1, 2, 3, 4, 5].map(i => [STRIKE + 2 * i, .35 + .1 * i]), [SUN, 1.3], [SUN2, .8], [168, .8], [176, 1], [180, 1]],
+    drain: [-1.5, -5.38], drop: 201,                                                    // where and when the marble leaves: the hour hand's shadow points there
     tick: [...Array(101).keys()].map(i => 2 * i).filter(b => b !== 2 && b !== BREATH),   // the escapement's own beats (it is held from BREATH to SUN, and after 200)
     strokes: [0, 1, 2, 3, 4, 5].map(i => STRIKE + 2 * i),                             // the hour: six
     wake: [['harpcolumn', 8], ['musicbox', 16], ['kalimba', 32], ['handbells', 29], ['tonguedrum', 40], ['organ', 40], ['bowwheel', 44], ['bass', 48], ['marimba', GEARS], ['dulcimer', GEARS], ['bells', GEARS], ['drums', GEARS], ['staircase', 61], ['horns', 72]],
