@@ -165,6 +165,12 @@ on. Treat it as live, and confirm with the human before running it.
     src/stagepose.js pure: the belt's STAGE POSE T = {x, z, yaw} — toWorld / toStage, stageRoom, clampPose,
                      poseOf; every staging solve runs in the belt's frame, placed by T. test/stagepose.test.js
     src/share.js     song ⇄ deflate→base64url share links
+    src/film/        YOUR CAMERAS + the film render. cameras.js (pure: the shot list — poses pinned to beats,
+                     cut / glide / hand-over; filmAt(beat); song.film + localStorage cascade:film:<id>),
+                     panel.js (the FILM strip), render.js (frame-by-frame MP4: fixed steps, SUB_HZ strike
+                     timing), encoder.js (mediabunny, its own chunk). main shootFilm() drives it; strikes are
+                     LOGGED while drawing, then audio.js renderTake plays them through the same graph offline.
+                     Scripts: ?debug → __dev.film({shape, short, fps, from, secs}) → { blob }. test/film.test.js
     src/record.js    canvas captureStream + MediaRecorder → "one perfect loop" video
     src/songs/*.js   one module per song (the comments are sacred), aggregated by index.js
     src/main.js      scene, rigs, buildWorld, ballPos, animate(), controls — the orchestrator

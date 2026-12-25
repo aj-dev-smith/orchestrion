@@ -55,7 +55,7 @@ function groundGeometry(R0, floor){
 
 export default {
   key: 'snowglobe', label: 'The Snow Globe',
-  build(scene, { envMap }){
+  build(scene, { envMap, renderer }){
     const group = new THREE.Group(); group.name = 'snowglobe';
     const floor = STAGE.FLOOR, C = new THREE.Vector3(GLOBE.x, GLOBE.y, GLOBE.z), edgeR = Math.sqrt(GLOBE.R ** 2 - (C.y - floor) ** 2) - .4;
     const dot = radialTex(64, [[0, 1], [.25, .75], [.55, .22], [1, 0]]);
@@ -69,8 +69,11 @@ export default {
     const shake = snow.u.uShake.value, houseOf = new Int16Array(MAX_LIT), col = new THREE.Color();
     function score(cues){ if (cues === seen) return; seen = cues; G = solveGlobe(cues); tree.score(G); }
 
+    const resize = (w, h, pr) => { const v = h * pr / 2; snow.u.uPx.value = v; tree.px(v); };   // (a flake is a size in the world, whatever the picture's)
+    if (renderer){ const v = renderer.getSize(new THREE.Vector2()); resize(v.x, v.y, renderer.getPixelRatio()); }
+
     return { group, ...STAGE, far: 1900, fog: new THREE.FogExp2(0x16233f, .0022), background: new THREE.Color(0x0b0609),
-      mood: { ambient: [0x4a5f96, 1.9], hemi: [0xa9c4ff, 0x4a3a46, .95] }, footing,
+      mood: { ambient: [0x2c3c6e, 1.15], hemi: [0x7f9fe8, 0x3a2a34, .62] }, footing,
       place(anchors){
         // the bells own the church (slot 0); every other machine gets a run of houses
         const live = anchors.filter(a => a.cue?.length), bells = live.find(a => a.key === 'bells'), order = [bells || live[0], ...live.filter(a => a !== (bells || live[0]))].filter(Boolean).slice(0, MAX_PAD);
@@ -91,6 +94,6 @@ export default {
         gm.u.uTree.value = k; gm.u.uStar.value = star; gm.u.uTime.value = t;
         out.update(t, camera, G, storm, .25 * k);
       },
-      dispose(){ footing.dispose(); dot.dispose(); } };
+      resize, dispose(){ footing.dispose(); dot.dispose(); } };
   },
 };

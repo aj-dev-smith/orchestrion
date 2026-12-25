@@ -49,7 +49,7 @@ export function makeTree(floor, dot){
   const group = new THREE.Group(); group.name = 'tree';
   const y0 = floor + 5, H = TREE.H - 5, R = rng(11), at = (u, a, k = 1) => { const r = treeR(u) * k; return [TREE.x + Math.cos(a) * r, y0 + u * H, TREE.z + Math.sin(a) * r]; };
   // the boughs: a golden-angle spiral, denser toward the tip's thin rings
-  const spray = sprayGeometry(), mat = foliageMat(), M = [];
+  const spray = sprayGeometry(.26), mat = foliageMat(), M = [];
   const n = 3400;
   for (let i = 0; i < n; i++){
     const u = 1 - Math.sqrt(1 - (i + .5) / n * .9995), a = i * GOLD, r = treeR(u), L = Math.min(r * .78, 3.2 + r * .3) * (.8 + .45 * R());
@@ -71,12 +71,12 @@ export function makeTree(floor, dot){
   // fairy lights: thousands of warm pinpricks, coming up with the garland
   const fN = 1500, fp = [], fr = []; for (let i = 0; i < fN; i++){ const u = 1 - Math.sqrt(1 - R() * .985), a = R() * TAU; fp.push(...at(u, a, .93 + .1 * R())); fr.push(u, R(), R()); }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fg.setAttribute('aR', new THREE.Float32BufferAttribute(fr, 3));
-  const fm = new THREE.ShaderMaterial({ uniforms: { uMap: { value: dot }, uT: { value: 0 }, uUp: { value: 0 }, uAll: { value: .2 }, uPx: { value: 1 } },
+  const fm = new THREE.ShaderMaterial({ uniforms: { uMap: { value: dot }, uT: { value: 0 }, uUp: { value: 0 }, uAll: { value: .2 }, uPx: { value: 360 } },
     vertexShader: `attribute vec3 aR; uniform float uT, uUp, uAll, uPx; varying vec3 vC;
       void main(){ float tw = .62 + .38 * sin(uT * (1.2 + 2.4 * aR.y) + aR.z * 40.);
         float on = uAll + (1. - uAll) * smoothstep(-.02, .05, uUp - aR.x);
         vC = mix(vec3(1., .62, .25), vec3(1., .82, .55), aR.y) * tw * on;
-        vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = max(1.4, uPx * (.7 + .5 * aR.z) * 620. / -mv.z); gl_Position = projectionMatrix * mv; }`,
+        vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = max(uPx * .004, (.7 + .5 * aR.z) * projectionMatrix[1][1] * uPx / -mv.z); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform sampler2D uMap; varying vec3 vC; void main(){ float a = texture2D(uMap, gl_PointCoord).a; gl_FragColor = vec4(vC * 1.6, a); }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const fairy = new THREE.Points(fg, fm); fairy.frustumCulled = false; group.add(fairy);
@@ -85,11 +85,11 @@ export function makeTree(floor, dot){
   const gp = new Float32Array(MAX_BULBS * 3), gc = new Float32Array(MAX_BULBS * 3), gt = new Float32Array(MAX_BULBS * 2);
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(gp, 3)); gg.setAttribute('aC', new THREE.BufferAttribute(gc, 3)); gg.setAttribute('aT', new THREE.BufferAttribute(gt, 2));
   gg.setDrawRange(0, 0);
-  const gm = new THREE.ShaderMaterial({ uniforms: { uMap: { value: dot }, uT: { value: -9 }, uOut: { value: 1 }, uPx: { value: 1 } },
+  const gm = new THREE.ShaderMaterial({ uniforms: { uMap: { value: dot }, uT: { value: -9 }, uOut: { value: 1 }, uPx: { value: 360 } },
     vertexShader: `attribute vec3 aC; attribute vec2 aT; uniform float uT, uOut, uPx; varying vec3 vC; varying float vHot;
       void main(){ float d = uT - aT.x, on = step(0., d), hot = on * exp(-max(d, 0.) * 2.6), pre = (1. - on) * smoothstep(.35, 0., -d);
         vHot = hot; vC = mix(aC, vec3(1., .96, .88), .75 * hot) * (.10 + uOut * (.78 * on + 5. * hot * aT.y) + .3 * pre);
-        vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = max(2., uPx * (2.4 + 9. * hot) * 640. / -mv.z); gl_Position = projectionMatrix * mv; }`,
+        vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = max(uPx * .006, (2.4 + 9. * hot) * projectionMatrix[1][1] * uPx / -mv.z); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform sampler2D uMap; varying vec3 vC; varying float vHot;
       void main(){ vec2 q = gl_PointCoord - .5; float r = length(q) * 2., k = 1. + 3.2 * vHot, core = smoothstep(.5 / k, .3 / k, r), a = texture2D(uMap, gl_PointCoord).a;
         gl_FragColor = vec4(vC * (core * 1.7 + a * .55), 1.); }`,
@@ -114,7 +114,7 @@ export function makeTree(floor, dot){
   const halo = new THREE.Mesh(hg, hm); halo.position.copy(star.position); halo.frustumCulled = false; group.add(halo);
 
   let g = null, up = null;
-  return { group, star,
+  return { group, star, px(v){ gm.uniforms.uPx.value = fm.uniforms.uPx.value = v; },
     score(G){                                               // a new song: hang its notes
       g = G; const n = G.bulbs.length;
       G.bulbs.forEach((b, i) => { const p = bulbAt(n > 1 ? i / (n - 1) : 0); gp.set(p, i * 3); pitchColor(b.midi, cc); gc[i * 3] = cc.r; gc[i * 3 + 1] = cc.g; gc[i * 3 + 2] = cc.b; gt[i * 2] = b.t; gt[i * 2 + 1] = .45 + .55 * b.v; wireP.set(p, i * 3); });

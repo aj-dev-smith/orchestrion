@@ -317,6 +317,12 @@ export default {
   bpm: 168, barBeats: 3,
   scale: ['G', 'A', 'A#', 'B', 'C', 'D', 'E', 'F#'],
   room: 'snowglobe',
+  // the stage, by hand: tall things at the back, a clear aisle to the belt, the music box front and centre
+  stage: {
+    belt: [0, -14, 0], bells: [20, -17, -.35], horns: [35, -9, -.8, 4], bowwheel: [-20, -17, .35], staircase: [-35, -9, .8, 4],
+    drums: [20, 3, 0, 1.5], riff: [-21, 3, .4, 1.5], theremin: [0, 4, 0, 1], dulcimer: [-14, 16, .35], tonguedrum: [15, 16, -.35],
+    bass: [34, 15, -.8], kalimba: [-30, 15, .7], handbells: [13.5, 26, -.35], musicbox: [0, 27, 0],
+  },
   // the globe's own weather (rooms/snowglobe-score.js)
   globe: {
     snow: [[0, .12], [N(30), .22], [N(39), .4], [S2, .95], [N(48), .85], [N(64), 1], [N(68), .9], [N(72), .1], [N(104), .1], [N(110), .45], [N(111), .06], [S3 - .1, .06], [S3, .8], [N(136), 1], [CO, .9], [LAST, .35], [END, .12]],

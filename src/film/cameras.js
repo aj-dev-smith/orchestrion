@@ -19,7 +19,7 @@
    ============================================================ */
 export const FOV = { MIN: 15, MAX: 100, BASE: 55 };
 export const MAX_CAMS = 400;
-const BOUND = 200, EPS = 1e-6, SAME = 1e-3;
+const BOUND = 1000, EPS = 1e-6, SAME = 1e-3;
 const KEY_RE = /^[a-z][a-z0-9_-]{0,31}$/i;
 const r3 = v => Math.round(v * 1000) / 1000 + 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

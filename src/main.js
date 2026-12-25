@@ -32,6 +32,7 @@ import { encodeSong, decodeSong } from './share.js';
 import { parseMidi } from './midi/parse.js';
 import { convertToSong } from './midi/convert.js';
 import { makeFilm } from './film/panel.js';
+import { renderFilm, frameSize, planFilm, fadeTail } from './film/render.js';
 import { recSupported, startRecording } from './record.js';
 import { spatialize } from './spatial.js';
 import { velLook } from './dynamics.js';
@@ -93,6 +94,7 @@ const FIXED_ZMAX = 30;                                  // FIXED cam: cap the pu
 let muted = false;                                      // sound toggle (mute button)
 let songTime = 0;                                       // the timeline; clock only supplies deltas
 let playRate = 1, skipStrikes = false, dbg = null;      // ?debug scrub: rate + jump suppression
+let shooting = null;                                    // a FILM being rendered: { draw } (shootFilm)
 let playing = true;                                     // the transport (STOP / START): a stopped song is a frozen frame
 let devStrikes = null;                                   // ?debug sound sweep: strikes per machine (+ ids with no baked voice)
 let voiceCacheStat = null;                              // dev: what the last build's voice-cache sweep kept/dropped (__dev.bank)
@@ -137,9 +139,10 @@ scene.fog = new THREE.FogExp2(0x07060e, 0.026);
    lives in the camera rig. It owns the camera object, the cam-button row, the orbit
    + WASD/QE fly controls, and the per-frame framing. main just feeds it the live
    marbles each frame and the tracks on each song change. */
+let devPin = null;                                       // (__dev.pin)
 const cam = makeCameraRig({ stageY: STAGE_Y, fixedZMax: FIXED_ZMAX,
                             dom: renderer.domElement, camsEl: document.getElementById('cams'), pathBlocked, ridePose: rideCam, eyeGuard: guardEye,
-                            film: { has: () => !!film?.count, at: t => film?.at(filmBeat(t)) } });
+                            film: { has: () => !!(devPin || film?.count), at: t => devPin || film?.at(filmBeat(t)) } });
 /* does the straight line a → b pass through any drawn machine part? (the director asks once
    per cut: a glide that would dolly through geometry becomes a hard cut) */
 function pathBlocked(a, b){
@@ -247,11 +250,15 @@ composer.addPass(new OutputPass());
 let bloomScale = 1;
 const _bloomSize = bloom.setSize.bind(bloom);
 bloom.setSize = (w, h) => _bloomSize(Math.max(1, Math.round(w * bloomScale)), Math.max(1, Math.round(h * bloomScale)));
-const gov = makePerfGovernor({ screen: () => ({ maxPR: Math.min(devicePixelRatio, 2), msaa: Math.min(devicePixelRatio, 2) < 1.5 ? 4 : 0 }), apply(q){
+let quality = { pr: Math.min(devicePixelRatio, 2), msaa: MSAA, bloomScale: 1 };   // the governor's last word (a film borrows the renderer, then puts this back)
+const gov = makePerfGovernor({ screen: () => ({ maxPR: Math.min(devicePixelRatio, 2), msaa: Math.min(devicePixelRatio, 2) < 1.5 ? 4 : 0 }), apply: applyQuality });
+function applyQuality(q){
+  quality = q;
+  if (shooting) return;
   bloomScale = q.bloomScale;
   for (const rt of [composer.renderTarget1, composer.renderTarget2]) if (rt.samples !== q.msaa){ rt.samples = q.msaa; rt.dispose(); }
   renderer.setPixelRatio(q.pr); composer.setPixelRatio(q.pr);   // (both re-size their targets)
-  rooms.resize(innerWidth, innerHeight, q.pr); } });
+  rooms.resize(innerWidth, innerHeight, q.pr); }
 
 const chrome = new THREE.MeshStandardMaterial({color:0xd8dde8, metalness:1, roughness:.12, envMap, envMapIntensity:1.4});
 
@@ -1593,8 +1600,9 @@ function instStrike(rig, hit){
 /* the song clock: THREE.Timer (THREE.Clock is deprecated) wearing Clock's old contract —
    getDelta() is 0 until start(), and start() re-zeroes elapsedTime */
 const clock = (() => { const tm = new THREE.Timer(); let on = false, el = 0;
-  return { start(){ tm.reset(); on = true; el = 0; },
-           getDelta(){ if (!on) return 0; const d = tm.update().getDelta(); el += d; return d; },
+  return { fixed: 0,                                    // (a film: every step is exactly this long, whatever it takes to draw)
+           start(){ tm.reset(); on = true; el = 0; },
+           getDelta(){ if (this.fixed){ el += this.fixed; return this.fixed; } if (!on) return 0; const d = tm.update().getDelta(); el += d; return d; },
            get elapsedTime(){ return el; } }; })();
 let started = false;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1838,7 +1846,7 @@ function xrSession(on, mode){
 /* YOUR CAMERAS: beats ↔ songTime. The count-in shows the loop's first frame's camera */
 const filmBeat = t => ((t < 0 ? 0 : wrapP(t, ROLL_T + LOOP_T)) - ROLL_T) / BEAT;
 film = makeFilm({ host: {
-  canvas: renderer.domElement,
+  canvas: renderer.domElement, seconds: () => ROLL_T + LOOP_T, render: o => shootFilm(o),
   time: () => ({ beat: filmBeat(songTime), b0: -ROLL_T / BEAT, b1: LOOP_T / BEAT, bar: curBuild?.S.barBeats || 4 }),
   seek(beat){
     if (!jplan?.solved) return;                         // (the planner gate: nothing passes 0 before the belt's plan)
@@ -1942,6 +1950,7 @@ function animate(){
   film.update();                                        // film: the playhead
   editor.update();                                      // stage edit: name tags follow their machines
   watchFrozen();                                        // re-check a slice of the frozen still parts (mergestatic.js)
+  if (shooting && !shooting.draw) return;               // (a film's in-between step: strikes and motion, no picture)
   if (xr.presenting) xrRender();                        // XR: straight to the headset (no composer; ACES still applies)
   else {
     if (BATCH_2D && world){
@@ -1953,7 +1962,7 @@ function animate(){
       scene.matrixWorldAutoUpdate = true;
       flatBatch.after(); flatBatch.group.visible = false;   // (only ever drawn by this render: never in a headset frame, a raycast, a probe)
     } else composer.render();
-    gov.frame(frameT0, started && playing && playRate > 0 && document.visibilityState === 'visible');   // adaptive resolution (perfgov.js)
+    if (!shooting) gov.frame(frameT0, started && playing && playRate > 0 && document.visibilityState === 'visible');   // adaptive resolution (perfgov.js)
   }
   for (let i = frameTaps.length - 1; i >= 0; i--) if (frameTaps[i]()) frameTaps.splice(i, 1);   // (dev: renderInfo counts frames HERE — XR has no window rAF)
 }
@@ -2048,7 +2057,7 @@ function resetRecUI(){
   recEl.textContent = '● REC';
   recEl.classList.remove('live');
 }
-function showRecCard(blob){
+function showRecCard(blob, what = 'ONE LOOP'){
   const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
   const file = new File([blob], `orchestrion-${sel.value}.${ext}`, {type: blob.type});
   const url = URL.createObjectURL(blob);
@@ -2056,7 +2065,7 @@ function showRecCard(blob){
   const vid = document.createElement('video');
   Object.assign(vid, {src: url, controls: true, loop: true, muted: true, autoplay: true, playsInline: true});
   const cap = document.createElement('span');
-  cap.textContent = `ONE LOOP · ${ext.toUpperCase()} · ${(blob.size/1e6).toFixed(1)} MB`;
+  cap.textContent = `${what} · ${ext.toUpperCase()} · ${(blob.size/1e6).toFixed(1)} MB`;
   const row = document.createElement('div'); row.className = 'row';
   const mk = (txt, fn) => { const b = document.createElement('button');
     b.className = 'camb'; b.textContent = txt; b.addEventListener('click', fn); row.appendChild(b); };
@@ -2066,6 +2075,74 @@ function showRecCard(blob){
   mk('CLOSE', () => { URL.revokeObjectURL(url); card.remove(); });
   card.append(vid, cap, row);
   document.body.appendChild(card);
+}
+/* ---------------- FILM: the song once through, drawn a frame at a time (src/film/render.js) ---------------- */
+async function shootFilm({ shape = 'wide', short = 1080, fps = 60, from = 0, secs = null } = {}){
+  if (shooting || xr.presenting || !jplan?.solved) return null;
+  if (recState !== 'idle') abortRec();
+  const P = ROLL_T + LOOP_T, t0 = Math.max(0, Math.min(P - .1, from)), len = Math.min(P - t0, secs ?? P);
+  const [w, h] = frameSize(shape, short), { frames, sub } = planFilm({ P: len, fps }), step = 1 / (fps * sub);
+  const back = { t: songTime, playing, rate: playRate, silent: muted }, ctl = new AbortController(), cv = renderer.domElement;
+  const work = document.createElement('div'); work.className = 'fm-work';
+  const pill = document.createElement('div'), say = document.createElement('span'), bar = document.createElement('progress'), stop = document.createElement('button');
+  stop.textContent = 'CANCEL'; stop.addEventListener('click', () => ctl.abort()); pill.append(say, bar, stop); work.append(pill); document.body.append(work);
+  const keys = e => { e.stopImmediatePropagation(); if (e.key === 'Escape') ctl.abort(); };   // (nothing else may touch the take)
+  addEventListener('keydown', keys, true); document.body.classList.add('filming');
+  let film0 = 0, result = null;
+  audio.silence(); renderer.setAnimationLoop(null);
+  try {
+    shooting = { draw: false };
+    // the authored glow is a ~1700 px tall retina page's: the bloom chain keeps that size whatever the film's
+    bloomScale = 1700 / Math.min(w, h);
+    const msaa = short > 1440 ? 2 : 4;
+    for (const rt of [composer.renderTarget1, composer.renderTarget2]) if (rt.samples !== msaa){ rt.samples = msaa; rt.dispose(); }
+    renderer.setPixelRatio(1); composer.setPixelRatio(1);
+    renderer.setSize(w, h, false); composer.setSize(w, h); rooms.resize(w, h, 1); cam.resize(w / h);
+    Object.assign(cv.style, { width: '100vw', height: '100vh', objectFit: 'contain' });
+    // run in unseen: the count-in (every machine arms, the belt spins up), or a second before a later start
+    playing = true; playRate = 1; skipStrikes = true; muted = false; clock.fixed = step;
+    songTime = (t0 > 0 ? Math.max(0, t0 - 1) : -LEAD_IN); loopIndex = Math.floor(songTime / P);
+    if (t0 === 0) jugSpin = spinFor(songTime, jugBreath(jplan), LEAD_IN);
+    audio.startTake(() => songTime - film0);
+    for (let n = Math.round((t0 - songTime) / step) - 1; n > 0; n--) animate();
+    audio.endTake();
+    film0 = t0; audio.startTake(() => songTime - film0);
+    songTime = t0 - step;
+    const began = performance.now();
+    result = await renderFilm({ canvas: cv, fps, frames, signal: ctl.signal,
+      frame(i){
+        for (let s = 0; s < sub; s++){                  // (frame i shows film time i / fps: its last step lands on it)
+          if (i === 0 && s < sub - 1) continue;
+          shooting.draw = s === sub - 1;
+          songTime = t0 + (i * sub + s - (sub - 1) - 1) * step;   // (no drift: each step starts where the count says)
+          animate();
+        }
+      },
+      async sound(){
+        const hits = audio.endTake();
+        if (back.silent) return null;
+        const buf = await audio.renderTake(hits, frames / fps);
+        fadeTail([buf.getChannelData(0), buf.getChannelData(1)], buf.sampleRate);
+        return buf;
+      },
+      progress(f, what){
+        const left = f > .02 ? (performance.now() - began) / 1000 * (1 - f) / f : null;
+        bar.value = f; say.textContent = what === 'sound' ? 'mixing the sound…' : `${w} × ${h} · ${Math.round(f * 100)}%${left ? ` · ${left > 90 ? `${Math.round(left / 60)} min` : `${Math.round(left)} s`} left` : ''}`;
+      } });
+  } catch (e){
+    if (e.name !== 'AbortError'){ console.error('film:', e); document.getElementById('songsub').textContent = `the film failed: ${e.message}`; }
+  } finally {
+    audio.endTake(); shooting = null; clock.fixed = 0;
+    removeEventListener('keydown', keys, true); document.body.classList.remove('filming'); work.remove();
+    Object.assign(cv.style, { objectFit: '' });
+    cam.resize(); applyQuality(quality); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+    rooms.resize(innerWidth, innerHeight, renderer.getPixelRatio()); gov.hold(90);
+    songTime = back.t; loopIndex = Math.floor(songTime / P); skipStrikes = true; playRate = back.rate; muted = back.silent;
+    playing = back.playing; if (playing) audio.unsilence(); showPlaying();
+    clock.getDelta(); renderer.setAnimationLoop(animate);
+  }
+  if (result) showRecCard(result.blob, `FILM · ${w} × ${h} · ${fps} FPS`);
+  return result;
 }
 /* every tap: prime samples, retry/rebuild the context (gesture context!) */
 ['touchend','pointerdown'].forEach(ev => addEventListener(ev, () => {
@@ -2213,7 +2290,7 @@ document.getElementById('mute').addEventListener('click', e => {
   audio.showState();
 });
 addEventListener('resize', () => {
-  if (xr.presenting) return;                            // three refuses size changes mid-session; xrSession re-syncs at the end
+  if (xr.presenting || shooting) return;                // (a film re-syncs at its end, like a headset) three refuses size changes mid-session; xrSession re-syncs at the end
   cam.resize();
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
@@ -2253,7 +2330,10 @@ if (new URLSearchParams(location.search).has('debug')){
   document.body.appendChild(box);
   // dev handle for driving the scene from DevTools (look at a station, scrub, slow-mo)
   window.__dev = {
-    look(px, py, pz, tx, ty, tz){ cam.orbit.maxDistance = Math.max(cam.orbit.maxDistance, 1.1 * Math.hypot(px - tx, py - ty, pz - tz)); cam.camera.position.set(px, py, pz); cam.target.set(tx, ty, tz); cam.orbit.target.set(tx, ty, tz); cam.orbit.update(); },
+    film: o => shootFilm(o),                             // (dev / scripts: { shape, short, fps, from, secs } → { blob })
+    /** hold the picture on one pose (null: let go) — any distance, any lens: scouting shots for song.film */
+    pin(eye, aim, fov = 55){ devPin = eye ? { eye, aim, fov } : null; if (eye) cam.mode = 'film'; },
+    look(px, py, pz, tx, ty, tz){ cam.camera.position.set(px, py, pz); cam.target.set(tx, ty, tz); cam.orbit.target.set(tx, ty, tz); cam.orbit.update(); },
     get t(){ return songTime; }, set t(v){ songTime = v; skipStrikes = true; },
     set rate(r){ playRate = r; },
     transport: () => ({ playing, songTime, ready: !!jplan?.solved, from: jplan?.from ?? null, spin: { ...jugSpin } }),

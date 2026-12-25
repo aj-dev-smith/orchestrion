@@ -16,8 +16,10 @@
      cuts() → [{ beat, key, color }]  the director's edit
      changed()                        the film changed (buttons, share link)
      enter()                          close the other tools
+     render({ shape, short, fps })    render the film to a file
      canvas                           the picture (grabbing it flies)
    ============================================================ */
+import { SHAPES, frameSize, filmSupported } from './render.js';
 import { sanitizeFilm, encodeFilm, addCam, moveCam, patchCam, removeCam, snapBeat, filmAt, glidesInto, loadFilm, saveFilm, FOV } from './cameras.js';
 
 const store = (() => { try { return window.localStorage; } catch (e){ return null; } })();
@@ -41,9 +43,17 @@ export function makeFilm({ host }){
   const delB = btn('DELETE', 'remove it (⌫)', del);
   const undoB = btn('↶', 'undo (⌘Z)', undoOne);
   const watchB = btn('WATCH', 'see your film; press again to fly', () => watch(host.mode() !== 'film'));
+  /* the film's SHAPE: a matte over the page shows what a taller frame will keep (the lens's height is the
+     frame's height, so a vertical film is the middle of a wide window) */
+  const shapeSel = el('select', '', '', 'the shape of the film'); shapeSel.setAttribute('aria-label', 'film shape');
+  shapeSel.append(new Option('WIDE 16:9', 'wide'), new Option('VERTICAL 9:16', 'tall'), new Option('SQUARE 1:1', 'square'));
+  const matte = el('div', 'fm-matte'); matte.hidden = true; document.body.appendChild(matte);
+  const fitMatte = () => { const [a, b] = SHAPES[shapeSel.value], w = innerHeight * a / b; matte.hidden = !on || w >= innerWidth - 2; matte.style.width = `${w}px`; };
+  shapeSel.addEventListener('change', () => { shapeSel.blur(); fitMatte(); }); addEventListener('resize', fitMatte);
+  const renderB = btn('RENDER…', 'make a video file, frame by frame', askRender, 'main'); renderB.hidden = !filmSupported();
   const doneB = btn('DONE', 'close', () => toggle(false), 'main');
   const info = el('span', 'fm-info');
-  tools.append(addB, handSel, info, moveB, lensL, setB, delB, undoB, watchB, doneB);
+  tools.append(addB, handSel, info, moveB, lensL, setB, delB, undoB, watchB, shapeSel, renderB, doneB);
   strip.append(under, over, head); bar.append(tools, strip); document.body.appendChild(bar);
   pill.addEventListener('click', () => toggle());
 
@@ -78,6 +88,21 @@ export function makeFilm({ host }){
     const r = addCam(cams, { beat: here(), shot }); if (r.i >= 0) edit(r.cams, r.i); });
   lens.addEventListener('input', () => { if (host.mode() !== 'free') host.fly(host.pose()); host.lens(+lens.value); });
   lens.addEventListener('change', () => lens.blur());
+
+  /* ---- RENDER: pick a size, then main draws it (main.js shootFilm) ---- */
+  function askRender(){
+    const card = el('div', 'fm-ask'), box = el('div'), shape = shapeSel.value;
+    const { b0, b1 } = host.time(), secs = host.seconds?.() ?? 0;
+    box.append(el('b', '', 'RENDER THE FILM'), el('p', '', `The whole song once through, ${Math.round(secs)} seconds, with sound. Each frame is drawn in full before the next, so it comes out smooth on any computer. Keep this tab open while it works.`));
+    const row = el('div', 'fm-row');
+    for (const [name, short, fps] of [['1080p · 60', 1080, 60], ['4K · 60', 2160, 60], ['4K · 30', 2160, 30]]){
+      const [w, h] = frameSize(shape, short);
+      row.append(btn(`${name}`, `${w} × ${h}, ${fps} frames a second`, () => { card.remove(); toggle(false); host.render({ shape, short, fps }); }, 'main'));
+    }
+    row.append(btn('CANCEL', '', () => card.remove())); box.append(row); card.append(box);
+    card.addEventListener('click', e => { if (e.target === card) card.remove(); });
+    document.body.appendChild(card);
+  }
 
   /* ---- the strip: drag a camera to retime it, drag anywhere else to scrub ---- */
   let drag = null;
@@ -166,7 +191,7 @@ export function makeFilm({ host }){
     on = v; bar.hidden = !on; document.body.classList.toggle('film-editing', on);
     if (on){ host.enter(); if (cams.length) host.mode('film'); else host.fly(host.pose()); }
     else { host.lens(null); sel = -1; host.mode(cams.length ? 'film' : 'auto'); }
-    render();
+    fitMatte(); render();
   }
 
   return {
@@ -191,6 +216,17 @@ function injectStyles(){
   .fm-bar[hidden],.fm-bar [hidden]{display:none!important}
   .fm-bar{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:11;width:min(1100px,calc(100vw - 32px));background:rgba(7,6,14,.86);
     border:1px solid rgba(255,183,100,.4);border-radius:12px;padding:9px 12px 11px;color:var(--dim);font-size:10px;letter-spacing:.08em}
+  .fm-matte[hidden]{display:none}
+  .fm-matte{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;box-shadow:0 0 0 100vmax rgba(7,6,14,.72);outline:1px solid rgba(255,183,100,.5)}
+  .fm-ask{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(7,6,14,.7)}
+  .fm-ask>div{max-width:min(520px,calc(100vw - 32px));background:#0b0a15;border:1px solid rgba(255,183,100,.45);border-radius:12px;padding:20px 22px;color:var(--ink);font-size:11px;line-height:1.6}
+  .fm-ask b{color:var(--amber);letter-spacing:.25em} .fm-ask p{margin:10px 0 16px} .fm-row{display:flex;gap:8px;flex-wrap:wrap}
+  .fm-row button,.fm-work button{background:none;border:1px solid rgba(90,97,120,.5);color:var(--dim);font:inherit;font-size:11px;letter-spacing:.12em;padding:7px 14px;border-radius:999px;cursor:pointer}
+  .fm-row button.main{color:var(--amber);border-color:rgba(255,183,100,.55)} .fm-row button:hover,.fm-work button:hover{color:var(--ink)}
+  .fm-work{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;padding-bottom:36px;color:var(--ink);font-size:11px;letter-spacing:.1em}
+  .fm-work>div{display:flex;align-items:center;gap:14px;background:rgba(7,6,14,.9);border:1px solid rgba(255,183,100,.45);border-radius:999px;padding:9px 12px 9px 20px}
+  .fm-work progress{width:200px;accent-color:var(--amber)}
+  body.filming #hud,body.filming #note,body.filming #cams,body.filming #mute,body.filming #rec,body.filming #astate{visibility:hidden}
   .fm-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
   .fm-tools button,.fm-tools select{background:rgba(7,6,14,.6);border:1px solid rgba(90,97,120,.45);color:var(--dim);font:inherit;letter-spacing:.14em;padding:5px 11px;border-radius:999px;cursor:pointer}
   .fm-tools select{max-width:150px}
