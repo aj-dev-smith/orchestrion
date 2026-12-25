@@ -208,6 +208,7 @@ for (const k of Object.keys(P)){ const best = new Map(); for (const e of P[k]){ 
 const alto = chain(UNDER, .56);
 const SECTIONS = [['moonrise', at(1, 1)], ['descent', at(5)], ['rubato', at(15)], ['climb', at(19)], ['crest', at(25)], ['water', at(27)], ['tide', at(37)], ['peak', at(41)],
                   ['calm', at(43)], ['return', at(51)], ['cadence', at(63)], ['tune', at(66)], ['farewell', at(69)], ['last', at(72)], ['end', T]];
+
 // ---- THE FILM (src/film/cameras.js): [beat, cut | glide, eye, aim, lens]. 37 slow shots, one move each; cuts on his bars -------------
 const FILM = [
   [-6.5, 'c', -3, 5, 6, -7.5, 4.5, -17, 58], [5, 'g', 1, 8.4, 28, -4.6, 2.4, -17.6, 52], [18.49, 'g', 14, 16, 64, -4, 2, -20, 48],   // it falls out of its port in the dark; its first ring uncovers the moon in the lake; back and up until the whole pool is there
@@ -246,7 +247,7 @@ const FILM = [
   [345, 'c', -18.5, -3, 1, -21, 10, -60, 50], [355.99, 'g', -15, -4, 4, -20.5, 3, -60, 52],   // FAREWELL: the moonrise, backwards
   [356, 'c', -44, -2, 46, -30, 6, -20, 50], [365.69, 'g', -46, -1, 50, -28, 10, -20, 50],   // the boat again; only the gold is left
   [365.7, 'c', -3.03, .4, 22.06, -1.28, -1.5, 14.84, 40], [377.29, 'g', 4.43, 1.4, 19.01, 1.88, -1.4, 13.11, 44],   // the last arpeggio, four octaves
-  [377.3, 'c', 11.5, 3, 0, 4.4, 4.6, -18, 50], [380.6, 'g', 10, 2.2, -1, 4.5, 2.9, -17, 59], [383.7, 'g', 7.4, .4, -6.6, 4.5, -3.6, -15.8, 54], [392.89, 'g', 5, -2.2, -12.8, 4.5, -5.5, -15.4, 44],   // the last chord: it lets go, meets its reflection, and puts the light out
+  [377.3, 'c', 11.5, 3, 0, 4.4, 4.6, -18, 50], [380.6, 'g', 10, 2.2, -1, 4.5, 2.9, -17, 59], [383.6, 'g', 7.6, .3, -6.4, 4.5, -3.6, -15.8, 54], [387.4, 'g', 5.3, -1.6, -12.2, 4.5, -5.5, -15.4, 46], [392.89, 'g', 4.9, -2.4, -13.2, 4.5, -5.5, -15.4, 44],   // the last chord: it lets go, meets its reflection, and puts the light out
 ];
 
 export default {
@@ -256,7 +257,7 @@ export default {
   room: 'moonpool',
   album: { n: 8, note: 'G#4' },
   mix: {},
-  master: { near: .2, trim: 1.1, fade: 2.2,                                                        // (the shape of the whole, over the limiter)
+  master: { near: .2, trim: 1.1, fade: 1,                                                        // (the shape of the whole, over the limiter)
     gain: [[0, 0], [at(8), 0], [at(15), -1], [at(20), -.6], [at(25), 0], [at(42), 0], [at(43), -.6], [at(47), -1.4], [at(49), -2.2], [at(50, 8), -1], [at(51, 3), 0], [at(63), 0], [at(64), -1], [at(66), -2], [at(69), -1.2], [at(71), -1.6], [T, -2.2]] },
   // the stage, by hand: rafts far apart on black water. The grand is alone in front; the belt far behind it, across the
   // open lane where the tune's drops land (rooms/moonpool-score.js LANE); the two tall ones at the back
