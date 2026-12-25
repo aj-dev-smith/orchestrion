@@ -73,7 +73,7 @@ export function makePlanets(U, envMap, floor){
       for (let i = 0; i < N_PLANET; i++){ const A = arms[i], a = S.planet(i, t); A.g.rotation.y = -a; A.hang.position.y = A.y + S.dip(i, t) * (i === 4 ? 6 : 2.6 + .5 * i); A.body.rotation.y = a * 3 + t * .05; A.uG.value = Math.max(S.struck(i, t), i === 2 ? Math.max(S.guest(4, t), 0) : 0) * o;
         if (A.moon) A.moon.rotation.y = beats / 3 * Math.PI * 2 * .25 + S.dance(t) * 0; if (A.rings){ A.rings.rotation.set(.36 + .10 * S.dip(4, t), 0, .20 + .07 * S.dip(3, t)); } }
       if (S.guest(5, t) > 0) arms[2].uG.value = Math.max(arms[2].uG.value, S.guest(5, t) * o);
-      cause.rotation.y = -S.jupiter(t).az; S.ripples(t, age); const x = S.tau(t) - S.at(S.F.end), base = (.10 + .42 * Math.min(1, L.rim)) * o;
-      for (let k = 0; k < LAMP; k++){ const d = 8 + k * 12.2, u = (d + r0) / 600; let v = base * S.lampOut(.35 + .65 * (1 - u), t); if (x < 0) for (let j = 0; j < 3; j++){ const q = (age[j] * 640 - d) / 34; v += 1.3 * Math.exp(-q * q) * Math.exp(-age[j] * 1.1) * (beats > S.F.fall && beats < S.F.great ? .25 : 1); } else { const q = (500 - x * 330 - d) / 40; v = Math.max(v * .5, 1.6 * Math.exp(-q * q)); } lA.array[k] = v; } lA.needsUpdate = true;
+      cause.rotation.y = -S.jupiter(t).az; S.ripples(t, age); const x = S.tau(t) - S.at(S.F.end), s0 = S.since(t), base = (.10 + .42 * Math.min(1, L.rim)) * o;
+      for (let k = 0; k < LAMP; k++){ const d = 8 + k * 12.2, u = (d + r0) / 600; let v = base * S.lampOut(.35 + .65 * (1 - u), t); if (x < 0) for (let j = 0; j < 3; j++){ const q = (age[j] * 640 - d) / 34; v += 1.3 * Math.exp(-q * q) * Math.exp(-age[j] * 1.1) * (beats > S.F.fall && beats < S.F.great ? .25 : 1); } else { const q = (500 - x * 330 - d) / 40; v = Math.max(v * .5, 1.6 * Math.exp(-q * q)); } if (x < 0 && s0 >= 0){ const q = (s0 * 520 - d) / 46; v += 2.4 * Math.exp(-q * q); } lA.array[k] = v; } lA.needsUpdate = true;
     }, dispose(){ spine.dispose(); } };
 }

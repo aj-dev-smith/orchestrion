@@ -27,7 +27,7 @@ export const GLOBE_LIGHT = /* glsl */`
 export function makeJupiter(U, floor){
   const group = new THREE.Group(); group.name = 'jupiter';
   const globe = new THREE.Group(); globe.rotation.set(5 * D2R, 0, -5 * D2R); group.add(globe);
-  const u = { uAng: { value: new Float32Array(N_DRUM) }, uSing: { value: new Float32Array(N_DRUM) }, uMoon: { value: Array.from({ length: N_MOON }, () => new THREE.Vector4(0, 0, 0, 1)) }, uIgn: f1(-1.4), uIgnA: v3(.8, .6, 0), uSeam: f1(.1), uDay: f1(0), uRib: f1(0), uWake: f1(1),
+  const u = { uAng: { value: new Float32Array(N_DRUM) }, uSing: { value: new Float32Array(N_DRUM) }, uMoon: { value: Array.from({ length: N_MOON }, () => new THREE.Vector4(0, 0, 0, 1)) }, uIgn: f1(-1.4), uIgnA: v3(.8, .6, 0), uSeam: f1(.1), uDay: f1(0), uRib: f1(-1), uWake: f1(1), uLoud: f1(0), uHit: f1(0), uKeep: f1(1),
     uA: { value: ENAMEL.map(c => c[0]) }, uB: { value: ENAMEL.map(c => c[1]) }, uC: { value: ENAMEL.map(c => c[2]) }, uSpotG: f1(0) };
   const SPIN = /* glsl */`uniform float uAng[${N_DRUM}]; vec3 spin(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s); }`;
 
@@ -44,7 +44,7 @@ export function makeJupiter(U, floor){
       fragmentShader: `${NOISE} ${SKY} ${GLOBE_LIGHT} varying vec3 vP, vN, vL, vD;
         /* noise that stops where a pixel does: f = how much of a noise cell one pixel covers */
         float fb(vec3 p, float f){ float s = 0., a = .5, w = 0.; for (int i = 0; i < 4; i++){ float k = a * smoothstep(.75, .30, f); s += k * vn3(p) + (a - k) * .5; p = p.zxy * 2.03 + 17.1; a *= .5; f *= 2.03; } return s / .9375; }
-        uniform vec3 uA[${N_DRUM}], uB[${N_DRUM}], uC[${N_DRUM}]; uniform float uSing[${N_DRUM}], uSeam, uDay, uRib, uWake;
+        uniform vec3 uA[${N_DRUM}], uB[${N_DRUM}], uC[${N_DRUM}]; uniform float uSing[${N_DRUM}], uSeam, uDay, uRib, uWake, uLoud, uHit;
         void main(){ int id = int(vD.x + .5); vec3 cA = uA[id], cB = uB[id], cC = uC[id]; float sg = uSing[id], v = vD.y, fi = vD.x; vec3 dl = normalize(vL); float cl = length(dl.xz);
           float px = length(fwidth(vP)) * .72;                                               // (one pixel, in units of the globe)
           // the marbling: slow noise bent by noise, drawn out along the turning
@@ -60,7 +60,7 @@ export function makeJupiter(U, floor){
           // panels: a seam every 24 degrees with its rivets; one gold rib a drum, all in line only at the start and on the last chord
           float lon = atan(dl.x, dl.z), Rl = ${R.toFixed(1)} * cl, pa = abs(fract(lon / .418879 + .5) - .5) * .418879 * Rl, seam = 1. - smoothstep(.5, 1.1 + px, pa);
           float edge = (1. - abs(v)) * vD.z * .5, rv = length(vec2(pa - 3.4, (fract((v * .5 + .5) * floor(vD.z / 8.)) - .5) * 8.)), riv = 1. - smoothstep(.6, 1.0 + px, rv);
-          float rib = 1. - smoothstep(2.4, 3.0 + px, abs(lon) * Rl), trim = 1. - smoothstep(4.2, 5. + px, edge);
+          float up = uRib < 0. ? 0. : smoothstep(.10, -.10, dl.y - (-1.15 + 2.3 * min(uRib / .5, 1.))), rw = mix(2.4, 7., up), rib = 1. - smoothstep(rw, rw + .6 + px, abs(lon) * Rl), rg = up * exp(-pw(abs(lon) * Rl / 24., 2.)), trim = 1. - smoothstep(4.2, 5. + px, edge);
           c *= 1. - .42 * seam; float gold = clamp(max(max(hit * .85, riv * .8), max(rib, trim * .9)), 0., 1.);
           vec3 N = normalize(vN); float bmp = h * 1.6 + fine * .5; vec3 dx = dFdx(vP), dy = dFdy(vP), r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1); vec3 sG = sign(det) * (dFdx(bmp) * r1 + dFdy(bmp) * r2); N = normalize(abs(det) * N - min(1., .55 / max(px, .1)) * .7 * sG);
           vec3 V = normalize(cameraPosition - vP), L = normalize(uSunP - uJup), G = normalize(vN); float nv = max(dot(G, V), 0.), g0 = dot(G, L), nl = dot(N, L);
@@ -72,8 +72,9 @@ export function makeJupiter(U, floor){
           vec3 met = goldA * (sun * (.42 + 1.1 * pw(max(dot(rf, L), 0.), 9.)) + (skyCol(rf) * .22 + vec3(.020, .014, .010)) * uWake);
           body = mix(body, met, gold) + vec3(.0035, .0035, .0085) * (1. - uWake);
           // the drum that sings: a furnace in both its seams, and a light under the enamel
-          float s2 = sg * sg, fz = max(0., vP.z - uJup.z) / ${R.toFixed(1)}; body += vec3(1., .42, .10) * (exp(-edge / 3.2) * (uSeam + 2.6 * sg) + exp(-edge / 16.) * .34 * sg) + c * vec3(1., .72, .42) * s2 * .30 * nv * (1. - .5 * uDay);
-          body += goldA * rib * uRib * 1.5;
+          float s2 = sg * sg, shy = uDay * uLoud * (1. - smoothstep(.05, .7, sg)); body *= mix(vec3(1.), vec3(.40, .31, .36), shy);
+          body += vec3(1., .42, .10) * (exp(-edge / mix(3.2, 5., uDay)) * (uSeam + (2.6 + 1.6 * uDay) * sg + 1.4 * uHit) + exp(-edge / mix(16., 24., uDay)) * (.34 + .30 * uDay) * sg) + c * mix(vec3(1., .72, .42) * .30, vec3(1.15, .74, .32) * .55, uDay) * s2 * nv;
+          float rk = up * (.55 + 1.6 * exp(-max(0., uRib - .25) / 1.3)); body += vec3(1., .60, .20) * (rib * 1.5 + rg * .45) * rk;
           gl_FragColor = vec4(clamp(body, 0., 6.), 1.);${TAIL}
         }` });
     const mesh = new THREE.Mesh(g, m); mesh.name = 'drums'; mesh.frustumCulled = false; globe.add(mesh); }
@@ -101,23 +102,32 @@ export function makeJupiter(U, floor){
   jw.setAttribute('aA', jA); jw.setAttribute('aT', jT); jw.setAttribute('aS', jS); jw.instanceCount = 0;
   const stones = new THREE.Mesh(jw, new THREE.ShaderMaterial({ uniforms: { ...U, ...u, uTau: f1(), uOut: f1(1) }, fog: false,
     vertexShader: `${SPIN} attribute vec4 aA, aT, aS; uniform float uTau; varying vec3 vP, vN, vQ; varying vec4 vS; varying float vGl;
-      float env(float t0, float h){ float x = uTau - t0; return x < 0. ? 0. : min(1., x / .06) * (x < h ? 1. - .3 * x / max(.1, h) : .7 * exp(-(x - h) / .9)); }
+      uniform float uKeep, uDay, uRib; float env(float t0, float h){ float x = uTau - t0; return x < 0. ? 0. : min(1., x / .06) * (x < h ? 1. - .3 * x / max(.1, h) : .7 * exp(-(x - h) / .9)); }
       void main(){ int i = int(aA.x + .5); float lon = aA.y + uAng[i], lat = aA.z, r = aA.w, big = aS.z, g = big > .5 ? 1. : smoothstep(-.04, .16, uTau - aT.x);
         vec3 n = vec3(sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat)), e = vec3(cos(lon), 0., -sin(lon)), k = vec3(-sin(lon) * sin(lat), cos(lat), -cos(lon) * sin(lat));
-        vec3 sz = vec3(aS.xy * g, (big > .5 ? 13. : 8.5) * g), p = n * (r - 1.2) + e * position.x * sz.x + k * position.y * sz.y + n * position.z * sz.z;
+        vGl = max(env(aT.x, aT.y), env(aT.z, aT.w)); if (uRib >= 0. && big < .5) vGl = max(vGl, .95 * exp(-uRib / 1.7)); float grow = big > .5 ? 1. : max(uKeep, vGl) * (1. + (.35 + .45 * uDay) * vGl); vec3 sz = vec3(aS.xy, big > .5 ? 13. : 7.) * g * max(grow, .001), p = n * (r - 1.2) + e * position.x * sz.x + k * position.y * sz.y + n * position.z * sz.z;
         p -= n * (position.x * position.x * sz.x * sz.x) / (2. * r);                          // (it follows the drum's curve)
         vec3 nn = normalize(e * position.x / max(sz.x, .01) + k * position.y / max(sz.y, .01) + n * position.z / max(sz.z, .01));
-        vQ = position; vS = vec4(aS.xyz, aS.w); vGl = max(env(aT.x, aT.y), env(aT.z, aT.w)); vec4 w = modelMatrix * vec4(p, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * nn); gl_Position = projectionMatrix * viewMatrix * w; }`,
+        vQ = position; vS = vec4(aS.xyz, aS.w); vec4 w = modelMatrix * vec4(p, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * nn); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `${NOISE} ${SKY} ${GLOBE_LIGHT} varying vec3 vP, vN, vQ; varying vec4 vS; varying float vGl; uniform float uDay, uOut;
       void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP), L = normalize(uSunP - uJup), rf = reflect(-V, N), G = normalize(vP - uJup); float g0 = dot(G, L), day = smoothstep(-.05, .28, g0) * sunAt(vP, L) * lit01(vP); vec3 sun = uSunJ * mix(vec3(1.), vec3(1.25, .62, .3), .8 * (1. - smoothstep(0., .42, g0))) * day;
         float q = length(vQ.xy), rim = smoothstep(vS.z > .5 ? .90 : .84, vS.z > .5 ? .92 : .87, q), nv = max(dot(N, V), 0.);
         float an = atan(vQ.y, vQ.x), sw = .5 + .5 * sin(an * 2. - 9. * q + (vS.z > .5 ? -uT * .22 : 0.) + 3. * vn3(vec3(vQ.xy * 5., vS.w)));
-        vec3 st = mix(mix(vec3(.62, .085, .035), vec3(1., .30, .08), sw * .7), mix(vec3(.30, .012, .012), vec3(.86, .085, .035), sw), step(.5, vS.z)), deep = mix(st, st * .45, q * q);
+        vec3 st = mix(mix(vec3(.62, .085, .035), vec3(1., .30, .08), sw * .7), mix(vec3(.30, .012, .012), vec3(.86, .085, .035), sw), step(.5, vS.z)), deep = mix(st, st * .45, q * q); deep = mix(mix(vec3(.085, .008, .012), vec3(.17, .018, .016), sw), deep, max(step(.5, vS.z), smoothstep(0., .5, vGl)));       // (at rest a garnet, almost black)
         vec3 c = deep * (sun * (.50 + .5 * max(dot(N, L), 0.)) + vec3(.035, .022, .03)) + sun * pw(max(dot(rf, L), 0.), 60.) * 1.1 + skyCol(rf) * .10 * pw(1. - nv, 3.);
-        float gl = vGl * uOut, bg = step(.5, vS.z); c += mix(mix(vec3(1., .34, .07), vec3(1., .80, .42), gl * (1. - q * .75)) * (1.9 - 1.2 * q), mix(vec3(.42, .012, .006), vec3(1.25, .20, .035), sw * sw), bg) * gl + st * .11 * uOut * (1. - uDay) * smoothstep(1., .2, q);       // (sung, it burns; afterwards it keeps an ember)
-        vec3 met = vec3(1., .66, .27) * (sun * (.40 + 1.2 * pw(max(dot(rf, L), 0.), 8.)) + skyCol(rf) * .3 + vec3(.02, .013, .008) + vec3(1., .5, .16) * gl * .8);
+        float gl = vGl * uOut, bg = step(.5, vS.z); c += mix(mix(vec3(1., .20, .03), vec3(1., .66, .20), gl * (1. - q * .85)) * (2.3 - 1.3 * q), mix(vec3(.42, .012, .006), vec3(1.25, .20, .035), sw * sw), bg) * gl + st * .09 * uOut * (1. - uDay) * smoothstep(1., .2, q);       // (sung, it burns; afterwards it keeps an ember)
+        vec3 met = vec3(1., .66, .27) * (sun * (.40 + 1.2 * pw(max(dot(rf, L), 0.), 8.)) + skyCol(rf) * .3 + vec3(.02, .013, .008) + vec3(1., .5, .16) * gl * .8); met = mix(met * vec3(.42, .34, .30), met, max(step(.5, vS.z), smoothstep(0., .4, vGl)));
         gl_FragColor = vec4(mix(c, met, rim), 1.);${TAIL}
       }` })); stones.name = 'stones'; stones.frustumCulled = false; globe.add(stones);
+
+  // … and the light round a stone while it sings: a ring that opens on its beat
+  const hq = new THREE.InstancedBufferGeometry(); { const c = new THREE.CircleGeometry(1, 40); hq.index = c.index; hq.setAttribute('position', c.attributes.position); } hq.setAttribute('aA', jA); hq.setAttribute('aT', jT); hq.setAttribute('aS', jS); hq.instanceCount = 0;
+  const glory = new THREE.Mesh(hq, new THREE.ShaderMaterial({ uniforms: { ...u, uTau: stones.material.uniforms.uTau, uOut: stones.material.uniforms.uOut }, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+    vertexShader: `${SPIN} attribute vec4 aA, aT, aS; uniform float uTau, uDay, uOut, uRib; varying vec2 vQ; varying float vE, vAge; float env(float t0, float h){ float x = uTau - t0; return x < 0. ? 0. : min(1., x / .06) * (x < h ? 1. - .3 * x / max(.1, h) : .7 * exp(-(x - h) / .5)); }
+      void main(){ int i = int(aA.x + .5); float lon = aA.y + uAng[i], lat = aA.z, a2 = uTau - aT.z, a1 = uTau - aT.x; vE = max(env(aT.x, aT.y), env(aT.z, aT.w)) * uOut; if (aS.z < .5 && uRib >= 0.) vE = max(vE, .45 * exp(-uRib / 1.2)); vAge = a2 >= 0. ? a2 : a1; if (aS.z > .5) vE *= .8;
+        vec3 n = vec3(sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat)), e = vec3(cos(lon), 0., -sin(lon)), k = vec3(-sin(lon) * sin(lat), cos(lat), -cos(lon) * sin(lat)); float w = (aS.z > .5 ? 175. : mix(62., 92., uDay)) * step(.004, vE), r = aA.w + 9.; vQ = position.xy;
+        vec3 p = n * r + e * position.x * w + k * position.y * w * .8; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(normalize(p) * r, 1.); }`,
+    fragmentShader: `varying vec2 vQ; varying float vE, vAge; uniform float uDay; void main(){ float r = length(vQ), R1 = .30 + .55 * (1. - exp(-vAge / .28)), d = (r - R1) / .055, ring = exp(-d * d) * exp(-vAge / .55) * .9, core = exp(-r * r * 11.) * .55; gl_FragColor = vec4(vec3(1., .46, .11) * (ring + core) * vE * smoothstep(1., .8, r) * mix(.8, 1.15, uDay), 1.); }` })); glory.name = 'glory'; glory.frustumCulled = false; glory.renderOrder = 2; globe.add(glory);
 
   // ---- the air: a thin shell, brightest where the light grazes it ----
   const air = new THREE.Mesh(new THREE.SphereGeometry(R * 1.030, 160, 96), new THREE.ShaderMaterial({ uniforms: { ...U, ...u, uAir: f1(1) }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
@@ -136,9 +146,9 @@ export function makeJupiter(U, floor){
     ring.push([gearRing(ri + 6, ri + 9, ri + 9.01, 120, 11, 14).rotateX(Math.PI / 2), [1.25, 1.2, 1.1]], [gearRing(ri + 25, ri + 28, ri + 28.01, 120, 11, 14).rotateX(Math.PI / 2), [1.25, 1.2, 1.1]]);
     for (let i = 0; i < 180; i++){ const a = i / 180 * Math.PI * 2, L = i % 15 ? i % 5 ? 4 : 8 : 14, c = Math.cos(a), s = Math.sin(a), r0 = ri + 10; ring.push([bar([s * r0, c * r0, 13], [s * (r0 + L), c * (r0 + L), 13], 1.1, 2), [.32, .30, .34]]); }
     for (let i = 0; i < 8; i++){ const a = (i + .5) / 8 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), P = (r, z) => [s * r, c * r, z]; ring.push([bar(P(ri + 38, 0), P(ri + 8, 30), 16, 16), [1, 1, 1]], [bar(P(ri + 12, 26), P(ri - 26, 20), 12, 12), [1.1, 1.05, 1]], [bar(P(ri - 26, 20), P(ri - 36, 4), 8, 9), [1.2, 1.15, 1.05]], [new THREE.SphereGeometry(8, 20, 14).translate(...P(ri + 20, 27)), [1.2, 1.1, 1]]); }
-    for (let i = 0; i < 96; i++) if (i % 12 !== 6){ const a = i / 96 * Math.PI * 2; win.push(new THREE.PlaneGeometry(2.4, 5).rotateZ(-a).translate(Math.sin(a) * (ri + 19), Math.cos(a) * (ri + 19), 11.6)); } }
-  const setting = new THREE.Mesh(weld(ring), litMat(U, { color: 0xa87432, rough: .36, grain: .35, vertexColors: true })); setting.name = 'setting'; setting.position.z = zR; group.add(setting);
-  const uWin = f1(1), wins = new THREE.Mesh(weld(win), new THREE.ShaderMaterial({ uniforms: { uWin }, vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float uWin; void main(){ gl_FragColor = vec4(vec3(1.5, .82, .34) * uWin, 1.);${TAIL}\n }`, fog: false })); wins.position.z = zR; group.add(wins);
+    for (let i = 0; i < 96; i++) if (i % 12 !== 6){ const a = i / 96 * Math.PI * 2; win.push(new THREE.PlaneGeometry(3.4, 6.5).rotateZ(-a).translate(Math.sin(a) * (ri + 19), Math.cos(a) * (ri + 19), 11.6)); } }
+  const setting = new THREE.Mesh(weld(ring), litMat(U, { color: 0xa87432, rough: .36, grain: .35, vertexColors: true, uniforms: { uHit: u.uHit }, head: 'uniform float uHit;', glow: 'vec3(1., .50, .15) * uHit * (.10 + .55 * smoothstep(1.02, 1.12, vCol.r))' })); setting.name = 'setting'; setting.position.z = zR; group.add(setting);
+  const uWin = f1(1), uSince = f1(-1), wins = new THREE.Mesh(weld(win), new THREE.ShaderMaterial({ uniforms: { uWin, uSince }, vertexShader: 'varying vec2 vW; void main(){ vW = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float uWin, uSince; varying vec2 vW; void main(){ float a = 1. - abs(atan(vW.x, vW.y)) / 3.14159265, x = uSince < 0. ? 0. : uSince / .9 - a, w = x < 0. ? 0. : exp(-x * 2.2); gl_FragColor = vec4(vec3(1.5, .82, .34) * (uWin + 3.2 * w), 1.);${TAIL}\n }`, fog: false })); wins.position.z = zR; group.add(wins);
 
   // ---- four moons on their wires ----
   const MO = [[492, 13, 0xe6c24a, 0xff9a3c], [548, 11, 0xe8e2d2, 0xbfd8ff], [606, 19, 0x9a8f86, 0xd8c8ff], [664, 17, 0x5b5552, 0xffc890]], moons = [], wires = [];
@@ -153,15 +163,15 @@ export function makeJupiter(U, floor){
   return { group, globe, u, uWin, ringBottom: -ri - 40, zR, ri,
     score(S){ const J = S.jewels; let n = 0; const put = (i, lon, w, h, t, h1, t2, h2, big, seed) => { jA.setXYZW(n, i, lon, latOf(i), drumR(i)); jT.setXYZW(n, t, h1, t2, h2); jS.setXYZW(n, w, h, big, seed); n++; };
       put(S.spot.i, S.spot.lon - .25, 84, 43, S.spot.t, S.spot.hold, 1e6, 0, 1, 3.3);                                             // (it comes up TO the meridian, and stops: under it, the causeway's head would stand in front of it)
-      for (const j of J){ const w = Math.min(46, 9 + 16.5 * j.len), h = Math.min(25, 12 + 5.5 * j.len); put(j.i, j.lon, w, h, j.t, j.hold, j.t2, j.hold2, 0, j.n * 1.7); }
-      jw.instanceCount = n; jA.needsUpdate = jT.needsUpdate = jS.needsUpdate = true; },
+      for (const j of J){ const w = Math.min(28, 7 + 9.5 * j.len), h = Math.min(16, 8 + 3.2 * j.len); put(j.i, j.lon, w, h, j.t, j.hold, j.t2, j.hold2, 0, j.n * 1.7); }
+      jw.instanceCount = hq.instanceCount = n; jA.needsUpdate = jT.needsUpdate = jS.needsUpdate = true; },
     /** the azimuth it stands at, its height, the light: everything from the score at songTime t */
     update(S, t, L, on){
       const j = S.jupiter(t), a = -j.az; group.rotation.y = a; group.position.set(Math.sin(j.az) * ORR.D, j.y, ORR.zS - Math.cos(j.az) * ORR.D); group.updateMatrixWorld(true);
       U.uJup.value.copy(group.position); U.uJax.value.set(0, 1, 0).transformDirection(globe.matrixWorld);
       for (let i = 0; i < N_DRUM; i++){ u.uAng.value[i] = S.drum(i, t) % (Math.PI * 2); u.uSing.value[i] = S.sing(i, t); }
       u.uIgn.value = S.ignite(t); const b = S.beats(t); u.uSeam.value = b < S.F.hymn ? 0 : .10 * on; u.uDay.value = L.day; u.uWake.value = .12 + .88 * smooth((b - S.F.pickup) / 14); uWin.value = .25 + .75 * Math.min(1, L.lamp + (b > S.F.hymn ? .15 : 0)) * S.lampOut(1, t);
-      u.uRib.value = b > S.F.end ? Math.min(1, (b - S.F.end) * 2) * S.out(t) : 0; stones.material.uniforms.uTau.value = S.tau(t); stones.material.uniforms.uOut.value = S.out(t);
+      u.uRib.value = b >= S.F.end && S.out(t) > .02 ? S.tau(t) - S.at(S.F.end) : -1; u.uHit.value = S.greatHit(t); uSince.value = S.since(t); u.uKeep.value = S.keep(t); { let m = 0; for (let i = 0; i < N_DRUM; i++) m = Math.max(m, u.uSing.value[i]); u.uLoud.value = m; } stones.material.uniforms.uTau.value = S.tau(t); stones.material.uniforms.uOut.value = S.out(t);
       moons.forEach((o, k) => { const q = S.moon(k, t); _w.set(Math.sin(q) * o.r, 0, Math.cos(q) * o.r).applyEuler(wire.rotation); o.m.position.copy(_w); o.hold.position.copy(_w); o.uG.value = S.guest(k, t); o.m.getWorldPosition(_x); u.uMoon.value[k].set(_x.x, _x.y, _x.z, o.s * 1.5); });
     } };
 }

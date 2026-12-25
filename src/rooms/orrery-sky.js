@@ -14,7 +14,7 @@ const dirOf = (az, el) => [Math.sin(az * D2R) * Math.cos(el * D2R), Math.sin(el 
 // the figures: nodes in a unit box (x right, y up), and which are joined. Sites are azimuth, height, half size in degrees
 export const FIGURES = {
   belt:      { at: [176, 44, 13], n: [[-.9, -.6], [-.45, .75], [0, -.6], [.45, .75], [.9, -.6]], l: [[0, 1], [1, 2], [2, 3], [3, 4]] },
-  horns:     { at: [-37, 25, 12], n: [[-1, .55], [-.35, .5], [.3, .42], [.95, .85], [1, .05], [.3, .2], [.1, -.55], [-.45, -.7], [-.7, -.2], [-.3, .15]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 5]] },
+  horns:     { at: [126, 54, 11], n: [[-1, .55], [-.35, .5], [.3, .42], [.95, .85], [1, .05], [.3, .2], [.1, -.55], [-.45, -.7], [-.7, -.2], [-.3, .15]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 5]] },
   harpcolumn:{ at: [-64, 27, 13], n: [[-.6, -1], [-.7, .9], [-.2, .75], [.25, .85], [.75, .45], [.35, -.65], [-.42, .45], [-.05, .3], [.3, .25]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [2, 6], [6, 0], [3, 7], [7, 0], [4, 8], [8, 5]] },
   handbells: { at: [50, 24, 11], n: [[0, 1], [0, .6], [-.35, .45], [-.45, -.25], [-.8, -.7], [.8, -.7], [.45, -.25], [.35, .45], [0, -.98]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 1], [4, 8], [8, 5]] },
   chimes:    { at: [80, 26, 12], n: [[-.9, .8], [.9, .8], [-.6, .8], [-.6, -.3], [-.2, .8], [-.2, -.6], [.2, .8], [.2, -.85], [.6, .8], [.6, -1]], l: [[0, 2], [2, 4], [4, 6], [6, 8], [8, 1], [2, 3], [4, 5], [6, 7], [8, 9]] },
@@ -72,7 +72,7 @@ export function makeSky(U){
     vertexShader: `attribute vec4 aD, aG; uniform float uArr, uT; uniform float uDraw[${NG}], uLit[${NG}]; varying vec2 vQ; varying float vB, vPts, vPh;
       void main(){ vec3 d = normalize(aD.xyz), f = abs(d.y) > .98 ? vec3(1., 0., 0.) : vec3(0., 1., 0.), r = normalize(cross(d, f)), up = cross(r, d); float s = aD.w; int g = int(aG.x + 1.5) - 1; vPh = aG.z; vPts = aG.w;
         float tw = .72 + .28 * sin(uT * (.6 + 1.7 * aG.z) + aG.z * 60.); vB = tw;
-        if (g >= 0){ float on = smoothstep(aG.y - .002, aG.y + .012, uDraw[g]) * step(.0001, uDraw[g]); vB = on * (.75 + 1.7 * uLit[g]) + (g > 0 ? .20 : 0.); s *= .72 + .28 * on + .35 * uLit[g] * on; }
+        if (g >= 0){ float on = smoothstep(aG.y - .002, aG.y + .012, uDraw[g]) * step(.0001, uDraw[g]); vB = on * (.75 + 1.7 * uLit[g]) + (g > 0 ? .20 : 0.); s *= .72 + .28 * on + .35 * uLit[g] * on; if (g == 0){ float ag = uDraw[0] - aG.y, bu = ag < 0. ? 0. : exp(-ag / .012); vB += 2.6 * bu; s *= 1. + 1.5 * bu; } }
         vQ = position.xy; float st = uArr * uArr; vec3 p = d * ${SKY_R.toFixed(1)} + (r * position.x * mix(1., .35, uArr) + up * position.y * (1. + st * 46.)) * s; vB *= mix(1., .55, uArr); gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + p, 1.); }`,
     fragmentShader: `${NOISE} uniform float uStars, uArr; varying vec2 vQ; varying float vB, vPts, vPh;
       void main(){ float r = length(vQ), a = atan(vQ.x, vQ.y) + vPh * .5, k = 3.14159265 / vPts, e = abs(mod(a, 2. * k) - k) / k, R1 = mix(vPts > 7. ? .20 : .36, 1., pw(e, vPts > 7. ? 2.6 : 1.25)); float px = fwidth(r) + .001, star = smoothstep(R1 + px, R1 - px, r);

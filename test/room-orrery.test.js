@@ -29,7 +29,7 @@ describe('The Orrery: the hymn plays Jupiter', () => {
 });
 
 describe('The Orrery: the heavens are solved backward', () => {
-  it('four planets stand before Jupiter on the great downbeat, and again on the last chord', () => { for (const b of [F.great, F.end]) for (let i = 0; i < 4; i++) expect(off(S.planet(i, at(b)) - AXIS), `planet ${i} at ${b}`).toBeLessThan(1.5 * D); });
+  it('four planets stand before Jupiter on the great downbeat, and again from the last brass chord through the silence to the end', () => { for (const b of [F.great, F.hush, F.hush + 1, F.end]) for (let i = 0; i < 4; i++) expect(off(S.planet(i, at(b)) - AXIS), `planet ${i} at ${b}`).toBeLessThan(1.5 * D); });
   it('Jupiter has come round behind the belt before the hymn, and stays', () => { for (let b = F.hymn; b <= F.end; b += 4) expect(off(S.jupiter(at(b)).az - AXIS)).toBeLessThan(1e-3); expect(off(S.jupiter(at(0)).az - AXIS)).toBeGreaterThan(60 * D); });
   it('its lamp is not lit until the hymn; the sun is behind it then, and never runs backward', () => {
     for (let b = -4; b < F.hymn; b += 1) expect(S.sunOn(at(b))).toBeLessThan(.02); expect(S.sunOn(at(F.hymn + 4))).toBeGreaterThan(.95);
@@ -37,6 +37,24 @@ describe('The Orrery: the heavens are solved backward', () => {
   });
   it('nothing jumps: arms, drums and Jupiter move less than a few degrees in a film frame', () => {
     for (let t = -2; t < S.P - .1; t += 1 / 60){ for (let i = 0; i < N_PLANET; i++) expect(off(S.planet(i, t + 1 / 60) - S.planet(i, t))).toBeLessThan(6 * D); for (let i = 0; i < N_DRUM; i++) expect(off(S.drum(i, t + 1 / 60) - S.drum(i, t))).toBeLessThan(6 * D); expect(off(S.jupiter(t + 1 / 60).az - S.jupiter(t).az)).toBeLessThan(1 * D); }
+  });
+});
+
+describe('The Orrery: the great downbeat, and what turns', () => {
+  it('the daylight waits: Jupiter is no more than half lit until the last beat before the great statement, and is full on it', () => {
+    const lit = b => { const th = S.sunTheta(at(b)), x = ORR.SUN * Math.cos(th) - ORR.D, y = ORR.SUN * Math.sin(th); return (1 - x / Math.hypot(x, y)) / 2; };            // (the part of the disc we see that the sun is on)
+    for (const b of [204, 211, 216, 219, 220]) expect(lit(b), `beat ${b}`).toBeLessThan(.52); expect(lit(F.great)).toBeGreaterThan(.88); expect(lit(204)).toBeGreaterThan(.2);
+    expect(S.full(at(220))).toBe(0); expect(S.full(at(F.great + .2))).toBe(1); expect(S.greatHit(at(F.great) - .001)).toBe(0); expect(S.greatHit(at(F.great))).toBe(1); expect(S.since(at(F.great) - .01)).toBe(-1); expect(S.since(at(F.end))).toBeCloseTo(0, 6);
+  });
+  it('a wheel stands still until its first note; nothing that turns ever snaps', () => {
+    const h = 1 / 240; for (let k = 0; k < N_RING; k++){ const t0 = at(W.wheels[k][0][0]); expect(Math.abs(S.ring(k, t0 - .01))).toBe(0); expect(Math.abs(S.ring(k, t0 + .1))).toBeCloseTo(Math.PI * 2 / 144, 9); }
+    for (let t = -1; t < S.P - .05; t += h){ for (let k = 0; k < N_RING; k++) expect(off(S.ring(k, t + h) - S.ring(k, t)), `ring ${k} at ${t}`).toBeLessThan(.6 * D); for (let j = 0; j < 3; j++) expect(off(S.inlay(j, t + h) - S.inlay(j, t)), `inlay ${j} at ${t}`).toBeLessThan(1 * D);
+      for (let i = 0; i < N_PLANET; i++) expect(Math.abs(S.dip(i, t + h) - S.dip(i, t)), `dip ${i} at ${t}`).toBeLessThan(.05); for (let i = 0; i < N_MOON; i++) expect(off(S.moon(i, t + h) - S.moon(i, t))).toBeLessThan(.5 * D); expect(off(S.sunTheta(t + h) - S.sunTheta(t)), `sun at ${t}`).toBeLessThan(1.5 * D); }
+  });
+  it('the marble has its pipe and its drain where the song says, and a song without them has neither', () => {
+    const { b } = buildRoom(room), g = b.group.getObjectByName('plumbing'); b.update(1 / 60, 1, null, 0, CUE); expect(g.visible).toBe(true); const w = g.getObjectByName('well'); expect([w.position.x, w.position.z]).toEqual([W.drain[0], W.drain[2]]);
+    const x = new THREE.Box3().setFromObject(g.getObjectByName('pipe'), true); expect(x.min.y).toBeGreaterThan(W.port[1] + .9); expect(x.min.z).toBeLessThan(ORR.zS + 4);
+    b.update(1 / 60, 1, null, 0, { ...CUE, world: null }); expect(g.visible).toBe(false); disposeTree(b.group); b.dispose?.();
   });
 });
 
