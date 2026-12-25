@@ -68,7 +68,7 @@ export function solveHome(cues, G){
   const END = (NW - 1) * D8 + LAP + D8 / 2;                                   // (…and the last half eighth while the clock is set back: eight pearls all alike look as they did)
   const turn = t => turnB(B(t)) + D8 / 2 * ease((B(t) - back) / (every * NW));
   const slot = (k, t) => turn(t) - k * D8;
-  const low = (k, t) => { const b = B(t), w = worlds[k]; return ease((b - w.at + MOVE) / MOVE) * (1 - ease((b - w.leave) / 4)); };
+  const low = (k, t) => { const b = B(t), w = worlds[k]; return ease((b - w.at + MOVE) / MOVE) * (1 - ease((b - w.leave) / 6)); };
   const wake = (k, t) => { const b = B(t), w = worlds[k]; return smooth((b - w.at + 2.5) / 3) * (1 - smooth((b - w.leave + .2) / 2.2)); };
   const place = (k, t, out) => { const a = slot(k, t), l = low(k, t), aside = 1 - Math.cos(a), y = CROWN.PARK + (CROWN.LOW + (k % 2 ? 3 : -5) * smooth(aside * 1.2) - (k === 6 ? 8.5 * (1 - smooth(aside * 1.2)) : 0) - CROWN.PARK) * l, r = CROWN.R;
     out[0] = CROWN.x + Math.sin(a) * r; out[1] = y; out[2] = CROWN.z - Math.cos(a) * r; out[3] = -a; return out; };

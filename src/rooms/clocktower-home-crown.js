@@ -47,11 +47,11 @@ export function makeCrown(U, envMap, mats){
   const racks = none(new THREE.InstancedMesh(merge(rg), brass, NW)); racks.name = 'racks'; group.add(racks);
   const sg = []; for (let i = 0; i < 14; i++) sg.push(new THREE.BoxGeometry(1.5, .5, .46).translate(0, RK + .12, 0).rotateX(i / 14 * TAU)); sg.push(new THREE.CylinderGeometry(RK, RK, 1.5, 36).rotateZ(Math.PI / 2)); const spur = none(new THREE.InstancedMesh(merge(sg), blue, NW)); spur.name = 'rack wheels'; group.add(spur);
 
-  // the marbles' fittings: a cap with six claws, two meridian wires, a drop at the foot
+  // the marbles' fittings: a cap with six claws, a belt below its waist, a drop at the foot
   const B = CROWN.BALL, cg = [new THREE.LatheGeometry([[0, B + 1.9], [.7, B + 1.9], [.8, B + 1.5], [1.9, B + 1.2], [2.2, B + .7], [3.4, B - .02], [3.7, B - .60], [3.5, B - .66], [0, B - .2]].map(([x, y]) => new THREE.Vector2(x, y)), 48)];
   for (let i = 0; i < 6; i++){ const a = i / 6 * TAU, pts = Array.from({ length: 9 }, (_, j) => { const q = .32 + j / 8 * .52, r = B + .10 + .10 * Math.sin(j / 8 * Math.PI) + (j === 8 ? .3 : 0); return new THREE.Vector3(Math.cos(a) * Math.sin(q) * r, Math.cos(q) * r, Math.sin(a) * Math.sin(q) * r); }); cg.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, .17, 8), new THREE.SphereGeometry(.34, 14, 10).translate(pts[8].x, pts[8].y, pts[8].z)); }
-  cg.push(new THREE.TorusGeometry(B + .12, .13, 8, 128).rotateX(Math.PI / 2), new THREE.LatheGeometry([[0, -B - 2.9], [.12, -B - 2.6], [.5, -B - 1.7], [.3, -B - 1.2], [.75, -B - .7], [1.7, -B - .25], [1.9, -B + .18], [0, -B + .1]].map(([x, y]) => new THREE.Vector2(x, y)), 36));
-  for (let i = 0; i < 60; i++){ const a = i / 60 * TAU; cg.push(new THREE.BoxGeometry(.10, i % 5 ? .34 : .7, .16).translate(0, 0, B + .24).rotateY(a)); }      // (its belt is divided like a dial: sixty minutes)
+  const BY = -B * .60, BR = Math.sqrt((B + .1) ** 2 - BY * BY); cg.push(new THREE.TorusGeometry(BR, .15, 8, 128).rotateX(Math.PI / 2).translate(0, BY, 0), new THREE.LatheGeometry([[0, -B - 2.9], [.12, -B - 2.6], [.5, -B - 1.7], [.3, -B - 1.2], [.75, -B - .7], [1.7, -B - .25], [1.9, -B + .18], [0, -B + .1]].map(([x, y]) => new THREE.Vector2(x, y)), 36));
+  for (let i = 0; i < 60; i++){ const a = i / 60 * TAU; cg.push(new THREE.BoxGeometry(.10, i % 5 ? .34 : .7, .16).translate(0, BY, BR + .10).rotateY(a)); }      // (its belt is divided like a dial: sixty minutes)
   const caps = none(new THREE.InstancedMesh(merge(cg), brass, NW)); caps.name = 'marble fittings'; group.add(caps);
 
   // the glass itself

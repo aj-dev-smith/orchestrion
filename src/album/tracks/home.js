@@ -329,7 +329,7 @@ for (const k of Object.keys(P)){ const best = new Map(); for (const e of P[k]){ 
 const STAGE = {
   belt: [0, -10, 0], organ: [-22, -26, .35], bells: [22, -27, -.35], staircase: [-35, -16, .9, 3], harpcolumn: [34, -19, -.8, 2],
   bowwheel: [-20, -9, .45], drums: [24, -9, -.3], horns: [-32.5, -1, .95], marimba: [-20.5, 7, .6], bass: [31.5, 5, -1], musicbox: [18.5, 8, -.55],
-  dulcimer: [-30, 20, .8], kalimba: [-14, 19, .4], handbells: [28, 20, -.8], riff: [13.5, 21, -.4], theremin: [-20, 32, .55], glassharp: [20, 33, -.55],
+  dulcimer: [-30, 20, .8], kalimba: [-14, 19, .4], handbells: [28, 20, -.8], theremin: [13.5, 21, -.4], riff: [-20.5, 32.5, .55], glassharp: [20, 33, -.55],
 };
 
 // ---- THE WORLD (src/rooms/clocktower.js, and clocktower-home*.js for what only this song has) ------------------------------------------

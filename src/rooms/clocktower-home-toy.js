@@ -26,6 +26,7 @@ export const TOY = /* glsl */`
     vec3 c = dif * uFill * (.60 + .40 * N.y) + dif * uKey * max(0., dot(N, K) * .86 + .14); vec3 H = normalize(K + V); float ks = pow(max(dot(N, H), 0.), min(sh, 300.)) * (.10 + .10 / (rough * rough)); c += F0 * uKey * min(ks, 5.);
     vec3 d = turnY(uLamp, uYaw) + uCtr - P; float l2 = dot(d, d); d /= sqrt(l2 + 1e-4); c += dif * uLampC * max(0., dot(N, d) * .75 + .25) * 14. / (l2 + 9.); H = normalize(d + V); c += F0 * uLampC * min(4., pow(max(dot(N, H), 0.), min(sh, 200.)) * (.1 + .1 / (rough * rough))) * 14. / (l2 + 9.);
     H = normalize(uSun + V); c += uSunC * uDisc * sun * uSunIn * (dif * max(0., dot(N, uSun) * .85 + .15) * .30 + F0 * min(4., pow(max(dot(N, H), 0.), min(sh, 260.))) * .20);
+    c += dif * (uHor * uDisc * (.8 + 1.6 * uSunIn) + uFill * .5) * max(0., -N.y);      // (the white floor and the clouds, from below)
     float fr = pow(1. - max(dot(N, V), 0.), 4.); vec3 R = reflect(-V, N); R.y = abs(R.y); c += (F0 + (1. - F0) * fr * (1. - rough)) * mix(uFill * 1.6, ctSky(normalize(R)), .4) * (1. - .7 * rough) * (.35 + .65 * metal);
     return c; }`;
 const VARY = `varying vec3 vP, vN, vC, vL; varying vec4 vK; varying vec2 vM; varying float vSun;`;

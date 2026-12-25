@@ -50,3 +50,24 @@ Guests in HOME's held bars: 212 the bee over the fugue subject (grand), 220 the 
 Integrated -16.0 LUFS, true peak -2.0 dBFS, LRA 10.1. Short-term, averaged over 16 beats: ALONE -24, CHORALE -21 to -18, BEE -16, SEA -20, FORGE -14,
 MOON -20, HYMN -20 to -17, HOME -13 to -12, EMPTY -20, end -30. The mix was set from solo renders of every machine by section;
 these are renders and meters, nobody has listened to it yet. Re-measure once cameras exist (`master.near` .25 lets distance turn voices down).
+
+## The world (room `clocktower`, src/rooms/clocktower-home*.js; tests in test/room-clocktower-home.test.js)
+The idea: track 1's clock was wound; what winds it are the eight worlds. They are eight glass marbles (radius 12) on toothed brass racks,
+hung from a crown gear (144 teeth, centre 0, 4 at y 104) that a 56-tooth pinion on the spine turns. Asleep they are eight identical pearls at y 85.
+- **Remembering (48-208).** On each world's downbeat the crown has moved on an eighth and that marble has come down to THE STATION, (0, 41, -35), in front
+  of the dial's hub; its glass clears from the foot up. The one before it stands an eighth to the right, (29, ~38-44, -23), and so on round.
+  Arrivals: arabesque 48, bumblebee 64, little fugue 80, maple leaf 104, aquarium 120, furnace 144, clair de lune 160 (hangs lower, y 32.5), jupiter 184.
+- **Who moves what.** `world.home.worlds[k].notes` (beat, midi, velocity, voice) is computed from the parts that quote that world. Blossoms open and stay
+  open; a chromatic path of cells lights and the bee flies it; each pick weaves the notes themselves (subject blue, answer orange, pedals red, marble green);
+  windows come on under the neon leaf; eight jellyfish; five hammers land on the beat; fireflies and rings on the water; Jupiter's bands turn.
+- **Eclipse (152-188).** The moon crosses the sun, total 162-181: night, stars, corona through the open rose just over the clair de lune marble. Day returns with the hymn.
+- **HOME (208).** From 201 to 208 the three other walls lie back like petals (60 degrees), the light goes to noon, all eight marbles go round the
+  orchestra once in under half a turn (to 252). Both hands reach XII on the great chord, 252, and their shadow falls down the aisle.
+- **Emptying (256-272).** A tick, a world: jupiter first, arabesque last, each goes up and turns to pearl; an hour back a tick; walls close by 271;
+  sun down by about 262, before dawn by 271. Hands end at 5:31, where track 1 starts: same light, same pearls.
+### Cameras that work (eye, aim, fov)
+- The room, from the aisle: `0,14,50 > 0,38,-60, 62`. Every world at its station: `3,33,-2 > 0,41,-35, 40` (fills the frame); eclipse: the aisle shot, 163-181.
+- HOME from outside: `34,40,104 > -2,33,-12, 54` (the poster, 246-252), `46,46,118 > 0,30,-8, 52` (also right for the emptying), `-40,30,96 > 4,34,-16, 52`.
+  Eyes outside |x| or z about 90 are INSIDE a wall before 203 and after 266.
+- HOME from the terrace edge, marbles overhead: `-30,16,70 > 2,34,-20, 60`. The noon shadow: `--cam stage`, 236-254.
+- The loop: `-10,4.2,2.6 > -8.7,7.2,-6, 66` at 272-276 is track 1's first shot, pearls out of frame.
