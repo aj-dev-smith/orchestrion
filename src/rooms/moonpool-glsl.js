@@ -2,13 +2,13 @@
    rings, evaluated in closed form wherever they are needed: on the lake (as slope) and on the stone (as light). */
 import * as THREE from 'three';
 import { STAGE } from './common.js';
-import { RINGS, KEYS } from './moonpool-score.js';
+import { RINGS, OWN, TIDES, KEYS } from './moonpool-score.js';
 export const THROW = 5.5;
-export const SLOTS = RINGS + 2;
+export const SLOTS = RINGS + OWN + TIDES;
 export const makeUniforms = () => ({
   uT: { value: 0 }, uP: { value: 160 }, uRA: { value: new Float32Array(4 * SLOTS).fill(0) }, uRB: { value: new Float32Array(4 * SLOTS).fill(1) },
   uMoon: { value: new THREE.Vector4(0, -60, -150, 42) },            // x, height over the water (under 0: in it), z, radius
-  uLight: { value: 1 }, uUp: { value: 0 }, uLoud: { value: 0 }, uVeil: { value: new Float32Array(6) }, uNight: { value: 0 }, uKey: { value: new Float32Array(2 * KEYS) }, uPx: { value: 400 },
+  uLight: { value: 1 }, uUp: { value: 0 }, uLoud: { value: 0 }, uVeil: { value: new Float32Array(6) }, uNight: { value: new THREE.Vector3(1, 1, 0) }, uKey: { value: new Float32Array(2 * KEYS) }, uPx: { value: 400 },
 });
 export const NOISE = /* glsl */`
   float h1(vec3 p){ p = fract(p * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
@@ -23,11 +23,11 @@ export const RINGS_GLSL = /* glsl */`
     vec4 o = vec4(0.);
     for (int i = 0; i < ${SLOTS}; i++){
       vec4 A = uRA[i], B = uRB[i]; if (A.z < 0.) continue;
-      vec2 d = q - A.xy; float r = length(d) + 1e-3, lam = B.x, x = r - B.y * A.z, W = lam * (1.5 + .55 * A.z);
+      vec2 d = q - A.xy; float r = length(d) + 1e-3, lam = B.x, x = r - B.w - B.y * A.z, W = lam * (1.5 + .55 * A.z);
       if (x > lam * .9 || x < -W * 2.4) continue;
       float env = x > 0. ? 1. - smoothstep(0., lam * .9, x) : exp(-x * x / (W * W));
-      float a = A.w * env / sqrt(1. + r * .055) * (1. - smoothstep(.22, .8, foot / lam)), ph = 6.2832 * x / lam;
-      o.xy += d / r * a * cos(ph); o.z += a * sin(ph + 1.57); o.w += B.z * a * pow(.5 + .5 * cos(ph), 7.);
+      float a = A.w * env / sqrt(1. + max(0., r - B.w) * .055) * (1. - smoothstep(.22, .8, foot / lam)), ph = 6.2832 * x / lam;
+      o.xy += d / r * a * cos(ph); o.z += a * sin(ph + 1.57); if (B.z > 0.) o.w += B.z * a * pow(.5 + .5 * cos(ph), 70.);
     }
     return o; }
   /* the same rings as light in the hall: each is a ball of light growing from where it was struck, THROW times wider than the wave on the lake (so: large, and late) */
@@ -35,7 +35,7 @@ export const RINGS_GLSL = /* glsl */`
     vec2 o = vec2(0.);
     for (int i = 0; i < ${SLOTS}; i++){
       vec4 A = uRA[i], B = uRB[i]; if (A.z < 0.) continue;
-      float r = distance(W, vec3(A.x, ${STAGE.FLOOR.toFixed(1)}, A.y)) / ${THROW.toFixed(1)}, lam = B.x, x = (r - B.y * A.z) / lam;
+      float r = distance(W, vec3(A.x, ${STAGE.FLOOR.toFixed(1)}, A.y)) / ${THROW.toFixed(1)}, lam = B.x, x = (r - B.w * .4 - B.y * A.z) / lam;
       if (x > .6 || x < -2.6) continue;
       float a = A.w * (exp(-x * x * 16.) + .42 * exp(-(x + 1.) * (x + 1.) * 16.) + .16 * exp(-(x + 2.) * (x + 2.) * 16.)) / (1. + r * .012);
       o += vec2(a, a * B.z);

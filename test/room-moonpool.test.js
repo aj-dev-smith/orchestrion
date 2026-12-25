@@ -4,7 +4,8 @@ import { disposeTree, STAGE } from '../src/rooms/common.js';
 import { G as ENGINE_G } from '../src/engine.js';
 import { ARM_AT } from '../src/transport.js';
 import room from '../src/rooms/moonpool.js';
-import { solvePool, solveRings, laneAt, fallTime, MOON, RINGS, KEYS, STARS, DROPS, G } from '../src/rooms/moonpool-score.js';
+import { solvePool, solveRings, laneAt, fallTime, MOON, RINGS, OWN, TIDES, KEYS, STARS, DROPS, G } from '../src/rooms/moonpool-score.js';
+import { solveFlies, FLIES } from '../src/rooms/moonpool-flies.js';
 import { columns, rho, vaultAt, HALL } from '../src/rooms/moonpool-stone.js';
 import song, { _form } from '../src/album/tracks/clair-de-lune.js';
 /* ============================================================
@@ -15,7 +16,7 @@ const beat = 60 / song.bpm, T = _form.T, rollT = 2.6, P = rollT + T * beat + 1.2
 const CUE = { beat, rollT, P, loopBeats: T, melody: song.melody, world: song.world, start: ARM_AT };
 const Q = solvePool(CUE), S = song.world, sec = Object.fromEntries(S.sections);
 const RAFTS = { dulcimer: { x: 0, z: 13, w: 11.5, yaw: .5 }, harpcolumn: { x: -23, z: 9, w: 7.2 }, glassharp: { x: 23, z: 10, w: 11.8 }, bowls: { x: 33, z: -13, w: 10.6 }, bowwheel: { x: 22, z: -31, w: 11 }, bass: { x: -35, z: -14, w: 11.7 } };
-const W = solveRings(Q, RAFTS), A = new Float32Array(4 * (RINGS + 2)), B = new Float32Array(4 * (RINGS + 2));
+const W = solveRings(Q, RAFTS), SLOTS = RINGS + OWN + TIDES, A = new Float32Array(4 * SLOTS), B = new Float32Array(4 * SLOTS);
 
 describe('The Moon Pool: the song plays the room', () => {
   it('every note of the tune is a drop that free fall puts on the water on its beat, at its pitch\'s place', () => {
@@ -37,20 +38,38 @@ describe('The Moon Pool: the song plays the room', () => {
     let y = Q.moon(-2.4); for (let t = -2.4; t < 1.5 * P; t += .05){ const n = Q.moon(t); expect(Math.abs(n - y)).toBeLessThan(1.1); y = n; }          // (never jumps, the seam included)
   });
   it('it goes down one step with each of the eight bowls', () => {
-    const y = S.descent.map(([b]) => Q.moon(at(b) + 1.15)); expect(y.length).toBe(8); for (let i = 1; i < 8; i++) expect(y[i]).toBeLessThan(y[i - 1] - 2);
+    const y = S.descent.map(([b]) => Q.moon(at(b) + 1.15)); expect(y.length).toBe(8); for (let i = 1; i < 8; i++) expect(y[i]).toBeLessThan(y[i - 1] - 4);
   });
+  it('it climbs one step with each step of the bass under the tide, tears free ON the loudest bar, and comes down again a step at a time', () => {
+    const y = b => Q.moon(at(b)), up = [...S.ascent, S.peak]; expect(S.ascent.length).toBe(12);
+    for (let i = 0; i < 12; i++){ expect(y(up[i + 1]) - y(up[i]), `step ${i}`).toBeGreaterThan(4); const g = up[i + 1] - up[i], struck = y(up[i] + .6 * g) - y(up[i]), after = y(up[i + 1]) - y(up[i] + .8 * g); expect(struck).toBeGreaterThan(3 * after); }
+    expect(y(S.peak - .05)).toBeLessThan(MOON.R - 3); expect(Q.moon(at(S.peak) + .5)).toBeGreaterThan(MOON.R);
+    const dn = [...S.farewell, S.last]; expect(dn.length).toBe(10); for (let i = 1; i < 10; i++) expect(y(dn[i])).toBeLessThan(y(dn[i - 1]) - 4);
+  });
+  it('the lake feels it: a ring from its water line at each step while it stands in the water, the greatest when it tears free', () => {
+    const t = Q.tides, cut = S.ascent.filter(b => Math.abs(Q.moon(at(b) + .25)) < MOON.R); expect(cut.length).toBeGreaterThan(9); for (const b of cut) expect(t.some(e => Math.abs(e.t - at(b)) < 1e-6)).toBe(true);
+    const big = t.reduce((a, b) => b.amp > a.amp ? b : a); expect(big.t).toBeCloseTo(at(S.peak), 6); expect(t.every((e, i) => i < TIDES || t[i - TIDES].t + t[i - TIDES].life <= e.t + 1e-9)).toBe(true); expect(t.every(e => e.t + e.life < P)).toBe(true);
+  });
+  it('the light runs out from the moon at the peak and goes back into it before the return; no frame of it jumps', () => {
+    const h = t => Q.hush(t, []), far = (t, d) => { const [a, b, r] = h(t), x = Math.max(0, Math.min(1, (d - r + 46) / 52)); return a + (b - a) * x * x * (3 - 2 * x); };
+    expect(far(at(S.peak) - .01, 150)).toBeGreaterThan(.5); expect(far(at(S.peak) + .5, 60)).toBeLessThan(.05); expect(far(at(S.peak) + 2.6, 150)).toBeLessThan(.05); expect(far(at(sec.return) + 1.5, 150)).toBeGreaterThan(.95); expect(far(at(sec.return) + 5, 5)).toBeLessThan(.75);
+    for (const d of [20, 60, 150, 260]){ let l = far(0, d); for (let t = 0; t < P + 2; t += .02){ const n = far(t, d); expect(Math.abs(n - l), `t ${t.toFixed(2)} d ${d}`).toBeLessThan(.16); l = n; } }
+  });
+  it('the fireflies go out one by one, and the marble is the last gold light', () => { const f = solveFlies(Q); expect(f.length).toBe(FLIES); for (const x of f){ expect(x.on).toBeLessThan(x.off); expect(x.off).toBeGreaterThanOrEqual(at(sec.farewell)); expect(x.off + 1.2).toBeLessThan(at(S.last) + .3); } expect(f.filter(x => x.on < at(sec.descent)).length).toBeLessThan(8); });
   it('the marble\'s first ring uncovers the moon and the ring of its fall puts it out; the seam does not flash', () => {
     expect(Q.light(at(S.marble.pad[2]) - .01)).toBe(0); expect(Q.light(.8)).toBe(1); expect(Q.light(at(S.marble.drain[2]) - .01)).toBe(1); expect(Q.light(at(S.marble.drain[2]) + 2.3)).toBe(0);
     let l = Q.light(P - 3); for (let t = P - 3; t < P + 3; t += .01){ const n = Q.light(t); expect(Math.abs(n - l)).toBeLessThan(.02); l = n; }
   });
   it('a ring is never cut off: each is spent before its slot is needed again', () => {
-    expect(W.ev.length).toBeGreaterThan(600);
+    expect(W.ev.length).toBeGreaterThan(450);
     expect(W.ev.every((e, i) => i < RINGS || W.ev[i - RINGS].t + W.ev[i - RINGS].life <= e.t + 1e-9)).toBe(true);
-    for (let t = -2; t < P; t += .13){ W.at(t, A, B); let ok = true; for (let i = 0; i < RINGS + 2; i++) ok &&= A[4 * i + 3] >= 0 && A[4 * i + 3] < .3 && B[4 * i] > 0; expect(ok, `t ${t}`).toBe(true); }
+    const med = (a, b) => { const l = W.ev.filter(e => e.t >= at(a) && e.t < at(b)).map(e => e.life).sort((x, y) => x - y); return l[l.length >> 1]; };           // (and the loudest water has the longest rings, not the shortest)
+    expect(med(sec.tide, sec.peak)).toBeGreaterThan(4.5); expect(med(sec.peak, sec.calm)).toBeGreaterThan(4.5); for (const d of Q.drops) expect(W.ev.some(e => e.drop && e.t === d.t)).toBe(true);
+    for (let t = -2; t < P; t += .13){ W.at(t, A, B); let ok = true; for (let i = 0; i < SLOTS; i++) ok &&= A[4 * i + 3] >= 0 && A[4 * i + 3] < .3 && B[4 * i] > 0; expect(ok, `t ${t}`).toBe(true); }
   });
   it('low notes make long waves, high notes fine ones', () => { const k = W.ev.filter(e => !e.gold), lo = Math.max(...k.map(e => e.lam)), hi = Math.min(...k.map(e => e.lam)); expect(lo).toBeGreaterThan(7); expect(hi).toBeLessThan(2.2); });
-  it('the grand climbs its columns: one a key, lit on the strike', () => {
-    const o = new Float32Array(2 * KEYS), [b, m] = song.world.notes.dulcimer[40]; Q.keys(at(b) + .01, o); expect(o[2 * (m - 21)]).toBeGreaterThan(.05); expect(o[2 * (m - 21) + 1]).toBeCloseTo(.01, 3);
+  it('the pianist climbs his columns, from the left horn to the right, lit on the strike', () => {
+    const o = new Float32Array(2 * KEYS), [b, m] = song.world.notes.dulcimer[40], k = Q.keyOf(m); Q.keys(at(b) + .01, o); expect(o[2 * k]).toBeGreaterThan(.05); expect(o[2 * k + 1]).toBeCloseTo(.01, 3); expect(Q.keyOf(37)).toBe(0); expect(Q.keyOf(85)).toBe(KEYS - 1);
     Q.keys(-1, o); expect(Math.max(...o.filter((_, i) => i % 2 === 0))).toBe(0);
   });
   it('the roof lights from the water on, and only the marble\'s six are left, in gold, for the last chord', () => {

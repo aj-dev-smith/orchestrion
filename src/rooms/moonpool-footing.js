@@ -33,7 +33,7 @@ export function raftStyle(){
     mats(kit, ctx = {}){ if (made) return made; const env = ctx.envMap ?? null, map = grain();
       made = { base: new THREE.MeshStandardMaterial({ map, color: 0x5a5c58, roughness: .5, metalness: 0, envMap: env, envMapIntensity: .35 }),
         deck: new THREE.MeshStandardMaterial({ map, color: 0x4c4a42, roughness: .42, metalness: 0, envMap: env, envMapIntensity: .35 }),
-        steel: new THREE.MeshStandardMaterial({ color: 0xb9cbd2, roughness: .22, metalness: .35, envMap: env, envMapIntensity: .7, emissive: 0x9fc0d0, emissiveIntensity: .05 }) }; return made; },
+        steel: new THREE.MeshStandardMaterial({ color: 0x4a5458, roughness: .34, metalness: .2, envMap: env, envMapIntensity: .4, emissive: 0x9fc0d0, emissiveIntensity: .012 }) }; return made; },
     edge(){ return true; },                                                                                // (their light is the ring each strike opens on the water)
     flush: raft, low: raft,
     dispose(){ if (made){ for (const m of Object.values(made)){ m.map?.dispose(); m.dispose(); } } made = null; } };

@@ -46,7 +46,7 @@ export function columns(){
     if (y > 0) out.push({ x, z, y: F + y, r, len: y + 4, dir: 1, key: -1, p });
   }
   // stepping stones, near: a few broken ones at the edge of the stage's water, and by the boat
-  for (const [cx, cz, m] of STONES) for (let q = 0; q < m; q++){ const a = q * 2.4 + cx, d = 2.05 * Math.sqrt(q) * 1.32, b = h2(q + cx, cz); out.push({ x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d, y: F + .25 + 1.7 * b * b, r: 1.5 + .45 * b, len: 4, dir: 1, key: -1, p: .5 }); }
+  for (const [cx, cz, m] of STONES) for (let q = 0; q < m; q++){ const a = q * 2.4 + cx, d = 2.05 * Math.sqrt(q) * 1.32, b = h2(q + cx, cz); out.push({ x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d, y: F + .25 + 1.7 * b * b, r: 1.5 + .45 * b, len: 4, dir: 1, key: -2, p: .5 }); }
   // the grand's eighty-eight, low at the left horn, high at the right
   for (let k = 0; k < KEYS; k++){ const u = k / (KEYS - 1), th = (-1.92 + 3.84 * u), R = 1 + .02 * Math.sin(k * 2.4), x = Math.sin(th) * KEYS_AT.RX * R, z = KEYS_AT.z - Math.cos(th) * KEYS_AT.RZ * R, blk = [1, 3, 6, 8, 10].includes((k + 9) % 12);
     out.push({ x, z, y: F + 40 - 23 * u + 2.5 * Math.sin(k * 1.7) - (blk ? 5 : 0), r: 2.35 - .85 * u, len: 60, dir: 1, key: k, p: rho(x, z) }); }
@@ -79,37 +79,41 @@ export const STONE_VERT = /* glsl */`
 export const STONE_FRAG = /* glsl */`
   precision highp float;
   varying vec3 vW, vN; varying vec4 vF; varying vec3 vK; varying vec4 vS; varying vec3 vC;
-  uniform vec4 uMoon; uniform float uLight, uUp, uLoud, uNight; ${NOISE} ${RINGS_GLSL}
+  uniform vec4 uMoon; uniform float uLight, uUp, uLoud; uniform vec3 uNight; ${NOISE} ${RINGS_GLSL}
   const float FL = ${F.toFixed(2)};
   void main(){
     vec3 n = normalize(vN); float hy = vW.y - FL, dist = distance(cameraPosition, vW), hang = step(vF.y, 0.), capf = smoothstep(.6, .95, abs(n.y));
     // the stone: pale where it is dry, streaked where water has run down it, jointed every few u like stacked drums
     float gr = fbm(vec3(vW.x * .5, vW.y * .09, vW.z * .5)), fine = vn(vW * 2.1), run = smoothstep(.45, .75, vn(vec3(vW.x * 1.3, vW.y * .05, vW.z * 1.3)));
     float jl = 5. + 9. * fract(vF.w * 7.3), jy = vF.x / jl + vF.w * 5. + .03 * gr, jn = abs(fract(jy) - .5) * jl, joint = (1. - capf) * (1. - smoothstep(.02, .20 + dist * .0008, jn)) * step(1.2, vF.x) * (.35 + .65 * step(.35, fract(floor(jy) * .37 + vF.w * 3.)));
-    vec3 alb = mix(vec3(.080, .108, .130), vec3(.36, .43, .44), clamp(.18 + .75 * gr + .30 * (vF.w - .5) + .1 * (fine - .5), 0., 1.));
+    vec3 alb = mix(vec3(.060, .088, .115), vec3(.31, .385, .41), clamp(.18 + .75 * gr + .30 * (vF.w - .5) + .1 * (fine - .5), 0., 1.));
     alb *= mix(1., .55, (1. - hang) * step(vF.x + hy, 5.5)) * mix(1., .75, (1. - hang) * capf);
     alb *= (1. - .45 * run * (1. - capf)) * (1. - .34 * joint);
     // light from the moon's image under the lake; and, once it is up, from the moon itself
     float ya = max(abs(uMoon.y), 14.); vec3 I = vec3(uMoon.x, FL - ya, uMoon.z), d = I - vW; float q = length(d); vec3 L = d / q;
-    float under = max(0., dot(n, L) * .72 + .28); under = under * under * 3. / (1. + q * q / 6200.);
-    vec3 e = vec3(uMoon.x, FL + uMoon.y, uMoon.z) - vW; float eq = length(e); float over = max(0., dot(n, e / eq) * .85 + .15) * 1.9 / (1. + eq * eq / 9000.);
+    float under = max(0., dot(n, L) * .72 + .28); under = under * under * 2.7 / (1. + q * q / 4600.);
+    vec3 e = vec3(uMoon.x, FL + uMoon.y, uMoon.z) - vW; float eq = length(e); float over = max(0., dot(n, e / eq) * .85 + .15) * 1.75 / (1. + eq * eq / 2700.);
     float ao = mix(1., .16 + .84 * exp(-vF.x / 15.), hang) * mix(.5 + .5 * smoothstep(0., .5, n.y + .5), 1., hang);
     // the lake's rings, thrown on the stone: one stone, one light
     vec2 w = hall(vec3(vC.x, mix(vW.y, vC.y, capf), vC.z)) * (.55 + .45 * max(0., -n.y) + .25 * (1. - hang)); float lines = w.x * 46.; lines = lines / (1. + .25 * lines);
-    float dim = 1. - .62 * uNight, caus = under * .62;
+    // how dark: near the moon, far from it, and where the edge is (moonpool-score.js hush). At its darkest only the moon's own neighbours have a rim of light
+    float night = mix(uNight.x, uNight.y, smoothstep(uNight.z - 46., uNight.z + 6., distance(vW.xz, uMoon.xz))), dim = 1. - .90 * night, caus = under * .62;
     vec3 silver = vec3(.66, .87, 1.), ivory = vec3(1., .945, .83);
-    vec3 col = alb * ao * (silver * (caus * uLight * mix(1.35, .8, uUp) + .035 + .085 * (1. - uLight) + uLight * (.012 + .16 * exp(-max(hy, 0.) / 18.))) + ivory * over * uUp * 1.15) * dim;
-    col += alb * ao * silver * lines * (.42 + 1.1 * under) * uLight;
+    vec3 col = alb * ao * (silver * (caus * uLight * mix(1.35, .8, uUp) + .035 + .085 * (1. - uLight) + uLight * (.012 + .16 * exp(-max(hy, 0.) / 18.))) + ivory * over * uUp * 1.15 * (1. - .7 * night * hang * capf)) * dim;
+    col += alb * ao * silver * lines * (.42 + 1.1 * under) * uLight * (1. + .7 * uUp) * (1. - .55 * night);
     col += alb * ao * vec3(1., .72, .3) * w.y * 9.;
-    col *= col * 1.32 / (col + .055);                                             // (deeper shadows: it is night in here)
+    col *= col * 1.25 / (col + .10);                                             // (deeper shadows: it is night in here)
     // wet at the water: a dark tide band, and one bright hair where the lake touches it
-    float wet = 1. - smoothstep(.5, 3.4, hy); col *= 1. - .5 * wet; col += silver * uLight * .28 * smoothstep(.05 + dist * .0035, .0, abs(hy - .06)) * (.6 + .8 * vn(vec3(vW.xz * .6, uMoon.y * .1)));
+    float wet = 1. - smoothstep(.5, 3.4, hy); col *= 1. - .5 * wet; col += silver * uLight * (.16 - .10 * night) * smoothstep(.04 + dist * .0026, .0, abs(hy - .05)) * (.6 + .8 * vn(vec3(vW.xz * .6, uMoon.y * .1)));
+    // the stepping stones are near enough to touch: broken, wet, with the moon on their edges
+    if (vF.z < -1.5){ vec3 v = normalize(cameraPosition - vW), nn = normalize(n + .8 * (vec3(vn(vW * 2.7), vn(vW * 2.7 + 9.), vn(vW * 2.7 + 17.)) - .5) + .35 * (vec3(vn(vW * 9.), vn(vW * 9. + 9.), vn(vW * 9. + 17.)) - .5)); float crack = 1. - .7 * smoothstep(.05, .0, abs(vn(vW * vec3(1.1, 2.4, 1.1) + 3.) - .5));
+      float sheen = pow(max(0., dot(reflect(-v, nn), e / eq)), 9.), edge = pow(1. - abs(dot(nn, v)), 3.); col *= .6; col += uLight * crack * silver * (alb * (.07 + .10 * max(0., nn.y)) + .10 * edge * (.4 + .6 * vn(vW * 5.)) + sheen * (.05 + .5 * uUp)) * (1. - .5 * wet); }
     // a voiced column: the note climbs it from the water
-    float top = 46. * vK.y + 1.5, climb = vK.x * (1. - smoothstep(top - 2., top + 2., hy)) * (.42 + .9 * exp(-abs(hy - top) * .13)); col += vK.z * alb * silver * (.10 + .5 * exp(-max(hy, 0.) / 9.)) * uLight * (1. - .4 * uNight); col += climb * (.35 + 1.2 * alb.g) * mix(vec3(.72, .88, 1.), ivory, .35) * 2.6 * (.55 + .45 * smoothstep(.1, .5, jn));
+    float top = 46. * vK.y + 1.5, climb = vK.x * (1. + 1.7 * uNight.y) * (1. - smoothstep(top - 2., top + 2., hy)) * (.42 + .9 * exp(-abs(hy - top) * .13)); col += vK.z * alb * silver * (.10 + .5 * exp(-max(hy, 0.) / 9.)) * uLight * (1. - .75 * night); col += climb * (.35 + 1.2 * alb.g) * mix(vec3(.72, .88, 1.), ivory, .35) * 2.6 * (.55 + .45 * smoothstep(.1, .5, jn));
     // a stone of the roof that has been played
-    float face = hang * capf; col += face * mix(vec3(.62, .82, 1.), vec3(1., .66, .22), vS.z) * (vS.x * (.13 + .10 * uNight) + vS.y * 1.3);
+    float face = hang * capf; col += face * mix(vec3(.62, .82, 1.), vec3(1., .66, .22), vS.z) * (vS.x * (.10 + .30 * vS.z) + vS.y * 1.3);
     vec2 toI = normalize(vec2(uMoon.x, uMoon.z) - cameraPosition.xz), look = normalize(vW.xz - cameraPosition.xz); float ahead = pow(max(0., dot(toI, look)), 7.);
-    float hz = 1. - exp(-dist * .0024 - smoothstep(60., 260., dist) * .5 * exp(-max(hy, 0.) / 26.)); vec3 haze = mix(vec3(.014, .021, .030), vec3(.030, .050, .068) + vec3(.055, .080, .092) * ahead * exp(-max(hy, 0.) / 90.), uLight) * (1. - .45 * uNight);
+    float hz = 1. - exp(-dist * .0024 - smoothstep(60., 260., dist) * .5 * exp(-max(hy, 0.) / 26.)); vec3 haze = mix(vec3(.014, .021, .030), vec3(.030, .050, .068) + vec3(.055, .080, .092) * ahead * exp(-max(hy, 0.) / 90.), uLight) * (1. - .72 * night);
     col = mix(col, haze, clamp(hz, 0., 1.));
     // (clamped: one bad sub-sample, and bloom smears it over the whole frame)
     gl_FragColor = vec4(clamp(col, 0., 4.), cameraPosition.y < FL ? 0. : 1.);                     // (in the lake's own picture alpha says "far": moonpool-water.js bends it more)

@@ -4,7 +4,7 @@
      STARS   one under each stone of the vault that a note has lit (moonpool-score.js stars) */
 import * as THREE from 'three';
 import { STAGE } from './common.js';
-import { G, DROPS, STARS } from './moonpool-score.js';
+import { G, DROPS, STARS, KEYS } from './moonpool-score.js';
 const HEAD = /* glsl */`attribute vec4 iA; attribute vec4 iB; uniform float uT, uP; varying vec3 vN, vV; varying float vG;
   float ageOf(){ float a = uT - iA.w; return a > uP * .5 ? a - uP : a; }`;
 const DROP_V = HEAD + /* glsl */`
@@ -28,9 +28,9 @@ const SKIN_F = /* glsl */`uniform float uLight; varying vec3 vN, vV; varying flo
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-const STAR_V = /* glsl */`attribute vec4 aS; uniform float uT, uPx; varying vec3 vC; void main(){ float a = uT - aS.x, on = step(0., a) * aS.z * (1. - smoothstep(aS.y, aS.y + 1.2, uT)), hit = exp(-max(a, 0.) * 1.3);
-  vec4 m = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * m; float s = (3. + 1.6 * aS.z + 2.6 * hit + 6.5 * aS.w) * step(.001, on); gl_PointSize = min(90., s * projectionMatrix[1][1] * uPx / -m.z);
-  vC = 1.35 * mix(vec3(.72, .88, 1.05), vec3(2.3, 1.3, .42), aS.w) * on * (.62 + 1.1 * hit + .1 * sin(uT * 1.3 + position.x * 3.)); }`;
+const STAR_V = /* glsl */`attribute vec4 aS; attribute float aK; uniform float uT, uPx, uKey[${2 * KEYS}]; varying vec3 vC; void main(){ float a = uT - aS.x, on = step(0., a) * aS.z * (1. - smoothstep(aS.y, aS.y + 1.2, uT)), hit = exp(-max(a, 0.) * 1.3), again = (1. - aS.w) * uKey[2 * int(aK + .5)] * smoothstep(1., 3., a);       // (and it answers whenever its note is played again)
+  vec4 m = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * m; float s = (4.2 + 2. * aS.z + 2.6 * hit + 2. * again + 6.5 * aS.w) * step(.001, on); gl_PointSize = min(90., s * projectionMatrix[1][1] * uPx / -m.z);
+  vC = 1.9 * mix(vec3(.72, .88, 1.05), vec3(2.3, 1.3, .42), aS.w) * on * (1.0 + 1.1 * hit + 1.8 * again + .1 * sin(uT * 1.3 + position.x * 3.)); }`;
 const STAR_F = /* glsl */`varying vec3 vC; void main(){ vec2 u = gl_PointCoord * 2. - 1.; float r = length(u); if (r > 1.) discard; float c = exp(-r * r * 26.) * 1.7 + pow(1. - r, 3.) * .34 + .3 * (exp(-abs(u.x) * 26.) * exp(-abs(u.y) * 4.) + exp(-abs(u.y) * 26.) * exp(-abs(u.x) * 4.)) * (1. - r); gl_FragColor = vec4(vC * c, 0.); }`;
 export function makeDrops(U){
   const uni = () => ({ uT: U.uT, uP: U.uP, uLight: U.uLight }), F = STAGE.FLOOR;
@@ -46,11 +46,11 @@ export function makeDrops(U){
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); sg.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); sg.setIndex(ix); const spl = inst(sg);
   const M = (g, v, name, f = WET_F, o = {}) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: uni(), vertexShader: v, fragmentShader: f, side: THREE.DoubleSide, ...o })); m.frustumCulled = false; m.name = name; return m; };
   const drops = M(drop, DROP_V, 'moonpool:drops'), splash = M(spl, SPL_V, 'moonpool:splash', SKIN_F, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
-  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * STARS), 3)); pg.setAttribute('aS', new THREE.BufferAttribute(new Float32Array(4 * STARS), 4)); pg.setDrawRange(0, 0);
-  const stars = new THREE.Points(pg, new THREE.ShaderMaterial({ uniforms: { uT: U.uT, uPx: U.uPx }, vertexShader: STAR_V, fragmentShader: STAR_F, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor })); stars.frustumCulled = false; stars.name = 'moonpool:stars';
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * STARS), 3)); pg.setAttribute('aS', new THREE.BufferAttribute(new Float32Array(4 * STARS), 4)); pg.setAttribute('aK', new THREE.BufferAttribute(new Float32Array(STARS), 1)); pg.setDrawRange(0, 0);
+  const stars = new THREE.Points(pg, new THREE.ShaderMaterial({ uniforms: { uT: U.uT, uPx: U.uPx, uKey: U.uKey }, vertexShader: STAR_V, fragmentShader: STAR_F, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor })); stars.frustumCulled = false; stars.name = 'moonpool:stars';
   return { meshes: [drops, splash, stars],
     score(Q, at){
       for (const g of [drop, spl]){ const A = g.attributes.iA, B = g.attributes.iB; Q.drops.forEach((d, i) => { A.setXYZW(i, d.x, d.z, d.h, d.t); B.setXYZW(i, d.fall, .26 - .11 * (d.m - Q.lo) / Math.max(1, Q.hi - Q.lo), d.vel, 0); }); g.instanceCount = Q.drops.length; A.needsUpdate = B.needsUpdate = true; }
-      const P = pg.attributes.position, S = pg.attributes.aS; at.forEach((p, i) => { const s = Q.stars[i]; P.setXYZ(i, ...p); S.setXYZW(i, s.t, s.off, s.w, s.gold); }); pg.setDrawRange(0, at.length); P.needsUpdate = S.needsUpdate = true;
+      const P = pg.attributes.position, S = pg.attributes.aS, K = pg.attributes.aK; at.forEach((p, i) => { const s = Q.stars[i]; P.setXYZ(i, ...p); S.setXYZW(i, s.t, s.off, s.w, s.gold); K.setX(i, s.key || 0); }); pg.setDrawRange(0, at.length); P.needsUpdate = S.needsUpdate = K.needsUpdate = true;
     } };
 }
