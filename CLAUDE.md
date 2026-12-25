@@ -171,6 +171,9 @@ on. Treat it as live, and confirm with the human before running it.
                      timing), encoder.js (mediabunny, its own chunk). main shootFilm() drives it; strikes are
                      LOGGED while drawing, then audio.js renderTake plays them through the same graph offline.
                      Scripts: ?debug → __dev.film({shape, short, fps, from, secs}) → { blob }. test/film.test.js
+    src/film/master.js  pure: `song.master` — a rendered film's last hand on the sound (gain curve in dB by beat, the
+                     sides' width, a key's ratchet, a ceiling) + the picture's fade; `near` / `trim` are read LIVE too
+                     (main placeAt: how much a shot's distance may turn a voice down). test/master.test.js
     src/record.js    canvas captureStream + MediaRecorder → "one perfect loop" video
     src/songs/*.js   one module per song (the comments are sacred), aggregated by index.js
     src/main.js      scene, rigs, buildWorld, ballPos, animate(), controls — the orchestrator
@@ -685,7 +688,7 @@ stands): the render places beat `b` at `ROLL_T + b·BEAT`, so a negative beat la
 marble's roll-in window and butts up against the downbeat — the intro tom roll leads into the
 first note instead of stranding at the loop tail. Covered in `test/midi.test.js`.
 
-Catalog (25 — `src/songs/index.js` SONGS; the menu reads SONG_GROUPS shelves; the house song is
+Catalog (26 — `src/songs/index.js` SONGS; the menu reads SONG_GROUPS shelves; the house song is
 Daybreak Engine, Danse Macabre through October, pinned to Daybreak under `?debug`):
 - **Showcase**: Daybreak Engine (original; every pre-tonight plugin EXCEPT volley — no hand-authored
   song plays the volley yet: `?solo=volley` or an import that overflows to it).
@@ -699,6 +702,9 @@ Daybreak Engine, Danse Macabre through October, pinned to Daybreak under `?debug
   (original folk-pop, autoharp + cello wheel + grand, cathedral). Each pins its bpm so the 3.8 s
   breath is a whole number of beats (bpm = 60·n/3.8 — 142.1, 110.53, 94.74, 78.95, 63.16) and the
   last chord rings THROUGH the breath into the downbeat.
+- **snowglobe** Carol of the Bells in a snow globe (2026-12-24; Leontovych 1916 + Silent Night, both PD; 15 machines,
+  168 bpm, its own `stage`, `film`, `globe` and `master`): plays in the **snowglobe** room (src/rooms/snowglobe*.js: the
+  town, the tree, the glass and the table outside it; `snowglobe-score.js` is the pure half, solved from the song).
 - **The Orchestra**: Canon in D — Orchestra, Carol of the Bells, Morning Mood.
 - **October** (graveyard): Danse Macabre, Night on Bald Mountain, Funeral March of a Marionette.
 - **Classics**: Für Elise (duo), Ode to Joy (trio thirds), Canon in D (true canon), Greensleeves
