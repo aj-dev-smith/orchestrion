@@ -96,7 +96,7 @@ export function makeVillage(floor, edgeR, cx, cz){
       void main(){ float r = length(v); if (r > 1.) discard; float a = atan(v.x, v.y), k = fract(a / T * 12. + .5) - .5;
         float tick = smoothstep(.09, .06, abs(k)) * step(.74, r) * step(r, .9), rim = smoothstep(.93, .96, r);
         float h = max(tick, max(hand(v, -uHour * T, .74, .035), hand(v, -uHour * T / 12., .48, .055)));
-        vec3 c = mix(vec3(1., .80, .48) * (1. - .35 * r) * uL * 2.1, vec3(.03, .02, .02), h); c = mix(c, vec3(.55, .38, .16) * (.4 + uL), rim); gl_FragColor = vec4(c, 1.);
+        vec3 c = mix(vec3(1., .80, .48) * (1. - .35 * r) * uL * 1.25, vec3(.03, .02, .02), h); c = mix(c, vec3(.55, .38, .16) * (.4 + uL), rim); gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });

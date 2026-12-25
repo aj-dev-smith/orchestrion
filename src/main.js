@@ -2330,6 +2330,13 @@ if (new URLSearchParams(location.search).has('debug')){
   document.body.appendChild(box);
   // dev handle for driving the scene from DevTools (look at a station, scrub, slow-mo)
   window.__dev = {
+    /** the whole loop's sound without its picture: every strike, logged as a film logs them */
+    hits(){ const st = 1 / 120, back = songTime; audio.silence(); renderer.setAnimationLoop(null); shooting = { draw: false }; playing = true; playRate = 1; muted = false; clock.fixed = st;
+      songTime = -LEAD_IN; loopIndex = -1; skipStrikes = true; for (let n = Math.round(LEAD_IN / st) - 1; n > 0; n--) animate();
+      audio.startTake(() => songTime); songTime = 0; for (let i = 1; i * st < ROLL_T + LOOP_T; i++){ songTime = (i - 1) * st; animate(); }
+      const h = audio.endTake(); shooting = null; clock.fixed = 0; songTime = back; skipStrikes = true; renderer.setAnimationLoop(animate); return h; },
+    /** render logged strikes offline → AudioBuffer (a hit's fn may be its name: a log saved as JSON) */
+    render: (hits, secs, sr) => audio.renderTake(hits.map(x => typeof x.fn === 'string' ? { ...x, fn: audio[x.fn] } : x), secs, sr),
     film: o => shootFilm(o),                             // (dev / scripts: { shape, short, fps, from, secs } → { blob })
     /** hold the picture on one pose (null: let go) — any distance, any lens: scouting shots for song.film */
     pin(eye, aim, fov = 55){ devPin = eye ? { eye, aim, fov } : null; if (eye) cam.mode = 'film'; },

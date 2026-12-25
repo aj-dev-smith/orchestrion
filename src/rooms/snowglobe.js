@@ -70,10 +70,10 @@ export default {
     function score(cues){ if (cues === seen) return; seen = cues; G = solveGlobe(cues); tree.score(G); }
 
     const resize = (w, h, pr) => { const v = h * pr / 2; snow.u.uPx.value = v; tree.px(v); };   // (a flake is a size in the world, whatever the picture's)
-    if (renderer){ const v = renderer.getSize(new THREE.Vector2()); resize(v.x, v.y, renderer.getPixelRatio()); }
+    if (renderer?.getSize){ const v = renderer.getSize(new THREE.Vector2()); resize(v.x, v.y, renderer.getPixelRatio()); }
 
     return { group, ...STAGE, far: 1900, fog: new THREE.FogExp2(0x16233f, .0022), background: new THREE.Color(0x0b0609),
-      mood: { ambient: [0x2c3c6e, 1.15], hemi: [0x7f9fe8, 0x3a2a34, .62] }, footing,
+      mood: { ambient: [0x2c3c6e, 1.0], hemi: [0x7f9fe8, 0x4a3038, .5] }, footing,
       place(anchors){
         // the bells own the church (slot 0); every other machine gets a run of houses
         const live = anchors.filter(a => a.cue?.length), bells = live.find(a => a.key === 'bells'), order = [bells || live[0], ...live.filter(a => a !== (bells || live[0]))].filter(Boolean).slice(0, MAX_PAD);
@@ -92,7 +92,7 @@ export default {
         const u = snow.u; u.uT.value = t; u.uFall.value = G.fall(t); u.uSwirl.value = G.swirl(t); u.uStorm.value = storm; lastShakes(G, t, shake);
         u.uTint.value.setRGB(.86 + .14 * star, .93 + .02 * star, 1 - .14 * star);
         gm.u.uTree.value = k; gm.u.uStar.value = star; gm.u.uTime.value = t;
-        out.update(t, camera, G, storm, .25 * k);
+        u.uOut.value = out.update(t, camera, G, storm, .25 * k);
       },
       resize, dispose(){ footing.dispose(); dot.dispose(); } };
   },

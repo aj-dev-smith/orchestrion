@@ -20,7 +20,7 @@ export function makeOutside(C, Rg, floor, envMap){
       float h1(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i.xyx), h1((i + vec2(1., 0.)).xyx), f.x), mix(h1((i + vec2(0., 1.)).xyx), h1((i + 1.).xyx), f.x), f.y); }
       void main(){ vec3 d = normalize(v); float y = d.y;
-        vec3 c = mix(vec3(.045, .085, .20), vec3(.006, .014, .055), smoothstep(-.25, .75, y)); c += vec3(.10, .13, .22) * exp(-max(0., y + .28) * 5.) * (.7 + .8 * uStorm);
+        vec3 c = mix(vec3(.022, .045, .125), vec3(.003, .008, .034), smoothstep(-.25, .6, y)); c += vec3(.055, .08, .15) * exp(-max(0., y + .28) * 6.) * (.5 + 1.1 * uStorm);
         vec3 g = floor(d * 95.), l = fract(d * 95.) - .5; float s = h1(g), st = step(.991, s) * smoothstep(.34, 0., length(l)); c += vec3(.85, .92, 1.) * st * (.6 + .4 * sin(uT * (1. + 3. * h1(g + 3.)) + s * 900.)) * smoothstep(-.1, .3, y) * (1. - .75 * uStorm) * 1.3;
         float az = atan(d.x, -d.z);
         vec3 au = vec3(0.); for (int i = 0; i < 3; i++){ float f = float(i), base = .20 + .13 * f + .09 * sin(az * (2. + f) + uT * (.10 + .05 * f) + f * 2.) + .05 * sin(az * 7. - uT * .2 + f);
@@ -52,7 +52,7 @@ export function makeOutside(C, Rg, floor, envMap){
   // the base: turned walnut, brass rings, an engraved plate
   const wood = canvasTex(1024, 256, (x, w, h) => { x.fillStyle = '#5a2f1a'; x.fillRect(0, 0, w, h); const q = rng(5);
     for (let i = 0; i < 420; i++){ const y = q() * h, a = .05 + .16 * q(); x.strokeStyle = q() < .6 ? `rgba(24,9,4,${a})` : `rgba(168,98,52,${a * .8})`; x.lineWidth = .6 + 2.4 * q(); x.beginPath(); x.moveTo(0, y); for (let k = 0; k <= 16; k++) x.lineTo(k * w / 16, y + 5 * Math.sin(k * .8 + i * .1) + 3 * Math.sin(k * 2.1 + i)); x.stroke(); } }, { repeat: [6, 1] });
-  const r0 = ringR, prof = [[r0 - 4, 1], [r0 + 1.5, 1], [r0 + 3, -.5], [r0 + 3, -3], [r0 - 1, -5], [r0 - 2.5, -9], [r0 + .5, -13], [r0 + 3, -17], [r0 + 4, -30], [r0 + 8, -33], [r0 + 13, -35], [r0 + 14, -38], [r0 + 14, -44], [r0 + 11, -45.5]].map(([r, y]) => new THREE.Vector2(r, y));
+  const r0 = ringR, prof = [[r0 - 4, 1], [r0 + 1.5, 1], [r0 + 3, -.5], [r0 + 3, -3], [r0 - 1, -5], [r0 - 2.5, -9], [r0 + .5, -13], [r0 + 3, -17], [r0 + 4, -30], [r0 + 8, -33], [r0 + 13, -35], [r0 + 14, -38], [r0 + 14, -44], [r0 + 11, -45.5]].reverse().map(([r, y]) => new THREE.Vector2(r, y));
   const walnut = new THREE.MeshStandardMaterial({ map: wood, color: 0xffffff, roughness: .3, metalness: .1, envMap, envMapIntensity: .9, emissive: 0x2a1006, emissiveIntensity: .55 });
   const base = new THREE.Mesh(new THREE.LatheGeometry(prof, 128), walnut); base.position.set(C.x, baseTop, C.z); group.add(far(base));
   const brass = new THREE.MeshStandardMaterial({ color: 0xe0a94e, metalness: 1, roughness: .22, envMap, envMapIntensity: 1.5, emissive: 0x4a2806, emissiveIntensity: .5 });
@@ -106,7 +106,7 @@ export function makeOutside(C, Rg, floor, envMap){
   back.position.copy(C); back.renderOrder = -12; group.add(far(back));
   const bk = [], q = rng(404), pal = [[1, .55, .18], [1, .7, .32], [1, .22, .12], [.25, .9, .35], [1, .8, .5], [.3, .5, 1]];
   const put = (d, s, c, a, ph) => bk.push({ d, s, c, a, ph });
-  for (let i = 0; i < 120; i++){ const u = Math.sqrt(q()), w = u * .46, a = (q() - .5) * 2 * w; put([-.72 + a * .70, .62 - u * .95, -.70 - a * .72], 26 + 26 * q(), pal[Math.floor(q() * 6)], .30 + .3 * q(), q()); }   // (the tree)
+  for (let i = 0; i < 120; i++){ const u = Math.sqrt(q()), w = u * .46, a = (q() - .5) * 2 * w; put([-.72 + a * .70, .62 - u * .95, -.70 - a * .72], 20 + 22 * q(), pal[Math.floor(q() * 6)], .13 + .2 * q(), q()); }   // (the tree)
   for (let i = 0; i < 80; i++){ const a = q() * TAU, y = -.12 + .5 * q(); put([Math.cos(a), y, Math.sin(a)], 20 + 34 * q(), pal[q() < .75 ? Math.floor(q() * 2) : Math.floor(q() * 6)], .10 + .2 * q(), q()); }
   for (let i = 0; i < 26; i++){ const a = .1 + (q() - .5) * .5; put([Math.cos(a), -.1 + .14 * q(), Math.sin(a)], 36 + 40 * q(), pal[q() < .5 ? 0 : 2], .22 + .25 * q(), q()); }                         // (the fire)
   const bp = [], bc = [], bu = []; const dir = new THREE.Vector3(), rt = new THREE.Vector3(), upv = new THREE.Vector3();

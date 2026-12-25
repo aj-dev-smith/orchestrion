@@ -77,9 +77,10 @@ export function solveGlobe(cues){
     fall: integral(F), swirl: integral(S),
     aurora: t => aEnv(Math.max(0, tau(t))),
     star: t => { const x = tau(t) - starT; return x < 0 ? 0 : smooth(x / .12) * (1 - smooth((x - (P - starT) + 1.1) / 1)); },
-    hour: t => { const x = tau(t); return x < midT ? Math.min(.25, (midT - Math.max(0, x)) / midT * .2) : 0; },   // (12 minutes to midnight, on the beat)
+    hour: t => { const x = tau(t); const d = midT - Math.max(0, x), W = Math.min(9, midT / 2);
+      return d <= 0 ? 0 : d < W ? .1 * d / W : .1 + .22 * (d - W) / (midT - W); },   // (nineteen minutes to midnight; the last six go in nine seconds)
     key: t => { const x = tau(t);
-      if (x < rollT - .2){ const n = 7, u = Math.max(0, Math.min(1, (x + 2.2) / (rollT + 2))) * n, k = Math.floor(u); return (k + smooth((u - k) * 1.7)) / n * Math.PI * 4; }   // wound: 7 wrist turns
+      if (x < rollT - .2){ const n = 6, u = Math.max(0, Math.min(1, (x - .1) / (rollT - .3))) * n, k = Math.floor(u); return (k + smooth((u - k) * 1.7)) / n * Math.PI * 4; }   // wound: 6 wrist turns
       return Math.PI * 4 - (x - rollT + .2) * .42 * (1 - .5 * Math.max(0, (x - P * .9) / (P * .1))); },
   };
 }
