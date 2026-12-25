@@ -51,9 +51,10 @@ export const LIGHT = {
   blaze: { zen: [.006, .015, .092], mid: [.014, .036, .165], hor: [.190, .070, .115], nad: [.014, .013, .056], fill: [.130, .125, .28], sky: [.42, .46, .84], gnd: [.44, .25, .13], lamp: 1.35, stars: 1, rim: 1.2 },
   rose:  { zen: [.009, .036, .118], mid: [.020, .082, .165], hor: [.320, .090, .135], nad: [.030, .016, .066], fill: [.160, .130, .26], sky: [.46, .66, .82], gnd: [.56, .25, .24], lamp: 1.2, stars: .9, rim: 1.1 },
   ink:   { zen: [.003, .006, .024], mid: [.006, .011, .036], hor: [.016, .020, .046], nad: [.004, .005, .016], fill: [.105, .125, .235], sky: [.50, .62, 1.02], gnd: [.42, .24, .12], lamp: 0, stars: .62, rim: 0 },
-  open:  { zen: [.007, .013, .060], mid: [.022, .024, .085], hor: [.170, .075, .060], nad: [.024, .018, .048], fill: [.150, .128, .200], sky: [.66, .60, .80], gnd: [.62, .32, .16], lamp: 0, stars: .8, rim: .25 },
-  day:   { zen: [.008, .032, .170], mid: [.032, .074, .210], hor: [.500, .215, .085], nad: [.062, .030, .046], fill: [.360, .260, .190], sky: [1.0, .82, .62], gnd: [.95, .56, .27], lamp: .5, stars: .8, rim: 1 },
-  noon:  { zen: [.006, .036, .200], mid: [.020, .084, .270], hor: [.340, .180, .090], nad: [.036, .030, .070], fill: [.280, .240, .240], sky: [.86, .80, .78], gnd: [.80, .47, .22], lamp: 1, stars: .9, rim: 1.2 },
+  limb:  { zen: [.003, .006, .026], mid: [.007, .011, .038], hor: [.030, .021, .042], nad: [.005, .005, .017], fill: [.115, .120, .215], sky: [1.30, .74, .34], gnd: [.36, .40, .66], lamp: 0, stars: .66, rim: 0 },      // (from here on `sky` is the light from Jupiter's side, `gnd` the light on our side: tilt)
+  open:  { zen: [.007, .013, .060], mid: [.022, .024, .085], hor: [.170, .075, .060], nad: [.024, .018, .048], fill: [.160, .134, .190], sky: [1.45, .84, .42], gnd: [.62, .48, .48], lamp: 0, stars: .8, rim: .25 },
+  day:   { zen: [.008, .032, .170], mid: [.032, .074, .210], hor: [.500, .215, .085], nad: [.062, .030, .046], fill: [.400, .290, .200], sky: [1.35, 1.0, .62], gnd: [1.90, 1.32, .78], lamp: .5, stars: .8, rim: 1 },
+  noon:  { zen: [.006, .036, .200], mid: [.020, .084, .270], hor: [.340, .180, .090], nad: [.036, .030, .070], fill: [.300, .250, .230], sky: [1.10, .90, .74], gnd: [1.25, .86, .56], lamp: 1, stars: .9, rim: 1.2 },
   dawn:  { zen: [.012, .030, .130], mid: [.040, .055, .170], hor: [.300, .110, .070], nad: [.560, .200, .070], fill: [.110, .080, .110], sky: [.34, .32, .46], gnd: [.70, .30, .10], lamp: .25, stars: .8, rim: .2 },
 };
 
@@ -84,7 +85,7 @@ export function solveOrrery(cues){
     const up = sum(moves[i].filter(m => m.t0 < at(F.hymn) - 1e-6), m => m.d);                // (the upbeat's own turn: the great statement starts from where the first one did)
     const once = up + sign(i) * TAU * Math.max(1, Math.ceil((Math.abs(first - up) + 2.2) / TAU));
     moves[i].push({ t0: at(whirl0), t1: at(F.great), d: once - first, e: smooth });          // round, and home on the downbeat
-    let far = 0; if (i === spotDrum){ far = sign(i) * 40 * Math.PI / 180; moves[i].push({ t0: at(F.hang - 7 * Math.min(1, k0 * 2)), t1: at(F.hang), d: far, e: EASE.run }); }
+    let far = 0; if (i === spotDrum){ far = 40 * Math.PI / 180; moves[i].push({ t0: at(F.hang - 7 * Math.min(1, k0 * 2)), t1: at(F.hang), d: far, e: EASE.run }); }
     const home = sign(i) * TAU * Math.ceil((Math.abs(once + after + far) + TAU * (.5 + .22 * ((i * 5) % 4))) / TAU) - once - after - far;
     moves[i].push({ t0: at(F.back), t1: at(F.end), d: home, e: EASE.run });                  // …and every seam is straight again on the last chord
   }
@@ -93,15 +94,15 @@ export function solveOrrery(cues){
   firstOf.slice(0, MAX_JEWEL - 1).forEach((h, n) => { const again = third.find(g => Math.abs((g.b - F.great) - (h.b - F.hymn)) < 1e-3 && g.m === h.m); if (again) again.used = true;
     jewels.push({ i: h.i, lon: -ang[h.i](h.t), len: h.d, t: h.t, hold: h.e - h.t, t2: again ? again.t : 1e6, hold2: again ? again.e - again.t : 0, s: h.s, n }); });
   for (const h of third) if (!h.used && jewels.length < MAX_JEWEL - 1) jewels.push({ i: h.i, lon: -ang[h.i](h.t), len: h.d, t: h.t, hold: h.e - h.t, t2: 1e6, hold2: 0, s: 3, n: jewels.length });
-  const spot = { i: spotDrum, lon: -ang[spotDrum](at(F.hang)), t: at(F.hang), hold: at(F.back) - at(F.hang) };
+  const spot = { i: spotDrum, lon: -ang[spotDrum](at(F.hang)), draw: -.20, w: 84, t: at(F.hang), hold: at(F.back) - at(F.hang) };          // (drawn short of its mark by its own half width: it comes in from the left, and its edge just touches the brass)
   const env = (h, t) => t < h.t ? 0 : Math.min(1, (t - h.t) / .05) * (t < h.e ? 1 - .35 * (t - h.t) / Math.max(.1, h.e - h.t) : .65 * Math.exp(-(t - h.e) / .5));
-  const returnHits = [F.shout, F.great, F.back, F.coda, F.last, F.end].map(at);
+  const returnHits = [[F.great, .68, .5], [F.back, .5, 1.1], [F.coda, .6, 1.1], [F.last, .5, 1.1], [F.end, .35, 1.1]].map(([b, v, d]) => [at(b), v, d]);         // (not the shout at 43: its lamp has never been lit then)
 
   // ---- JUPITER's own place: round from the side during the dance, home for the hymn's upbeat ----
   const azC = curve([[-9 * k0, 104], [F.climb, 99], [F.shout, 92], [F.dance, 82], [F.danceAll, 60], [F.fall, 27], [F.guest, 17], [F.pickup, 8.5]].map(([b, d]) => [at(b), d * Math.PI / 180]));
   const yC = curve([[at(F.dance), 40], [at(F.pickup), 150]]);
   // ---- THE SUN on its hoop: degrees past the globe's own direction ----
-  const thC = curve([[F.hymn, 3], [F.hymnA2, 9], [F.hymnB - .5 * k0, 21.5], [F.hymnB + 6 * k0, 26], [F.hymnB + 30 * k0, 31.5], [whirl0, 38], [F.great - 1.6 * k0, 43], [F.great, 116], [F.great + 2 * k0, 124], [F.hang, 150], [F.end, 166]].map(([b, d]) => [at(b), d * Math.PI / 180]));
+  const thC = curve([[F.hymn, 3], [F.hymnA2, 9], [F.hymnB - .5 * k0, 21.5], [F.hymnB + 6 * k0, 26], [F.hymnB + 30 * k0, 31.5], [whirl0, 38], [F.great - 1.6 * k0, 43], [F.great - .2 * k0, 45.5], [F.great, 50], [F.great + .55 * k0, 84], [F.great + 1.15 * k0, 116], [F.great + 2.5 * k0, 125], [F.hang, 150], [F.end, 166]].map(([b, d]) => [at(b), d * Math.PI / 180]));
   const tEnd = at(F.end), out = t => 1 - smooth((t - Math.max(tEnd + .9, P - 1.9)) / 1.3);
 
   // ---- THE PLANETS: every arm solved backward from the conjunction ----
@@ -116,6 +117,7 @@ export function solveOrrery(cues){
   for (let i = 0; i < N_PLANET; i++) pm[i].push({ t0: at(F.fall), t1: at(F.great), d: [1.5, 1.2, -.95, .75, .5][i] * TAU * .5, e: u => .30 * smooth(u) + .70 * smooth((u - .52) / .48) });
   late.forEach(([b], n) => { const i = n % N_PLANET; pm[i].push({ t0: at(b) - .22, t1: at(b), d: STEP[i] * 1.5, e: EASE.arrive, ring: true }); kicks[i].push(at(b)); });
   for (let i = 0; i < N_PLANET; i++){ const s = sum(pm[i].filter(m => m.t0 >= at(F.back) - 1), m => m.d); pm[i].push({ t0: at(F.back), t1: at(F.hush), d: Math.sign(STEP[i]) * TAU - s, e: EASE.run }); }                                   // (the line is closed by the last brass chord; the silence holds it)
+  for (const l of kicks){ l.push(at(F.shout)); l.sort((a, b) => a - b); }                    // (the shout strikes all five)
   const pa = pm.map((m, i) => { const toGreat = sum(m.filter(q => q.t1 <= at(F.great) + 1e-6), q => q.d); return track(m, CONJ[i] - toGreat); });
   const pEnd = pa.map(f => f(P)), pStart = pa.map(f => f(-3)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -129,16 +131,17 @@ export function solveOrrery(cues){
 
   // ---- the rest: the tune written in stars, the runs as comets, the marble's tune as lights ----
   const stars = early.slice(0, MAX_TUNE).map(([b, m, d]) => ({ t: at(b), m, d: (d || .5) * beat }));
-  let comets = list(W.comets, 3).slice(0, MAX_COMET).map(([a, b, d]) => ({ t0: at(a), t1: at(b), dir: d }));
-  if (!comets.length) comets = [[F.fanfare, F.dance, -1], [F.rush, F.coda, 1]].map(([a, b, d]) => ({ t0: at(a), t1: at(b), dir: d }));
+  let comets = list(W.comets, 3).slice(0, MAX_COMET).map(([a, b, d, on]) => ({ t0: at(a), t1: at(b), dir: d, on: Array.isArray(on) && on.length > 1 && on.every(Number.isFinite) ? on.map(at) : null }));
+  if (!comets.length) comets = [[F.fanfare, F.dance, -1], [F.rush, F.coda, 1]].map(([a, b, d]) => ({ t0: at(a), t1: at(b), dir: d, on: null }));
+  for (const c of comets) c.on ||= Array.from({ length: 8 }, (_, i) => lerp(c.t0, c.t1, i / 8));
   const guest = list(W.guest, 1).map(e => at(e[0])); while (guest.length < 6) guest.push(at(lerp(F.guest, F.pickup, guest.length / 6)));
   const crash = [], dr = cues?.drums || {}; for (const l of ['kick', 'floorHigh', 'crash']) for (const h of dr[l] || []){ const b = Array.isArray(h) ? h[0] : h, v = Array.isArray(h) ? h[1] ?? 1 : 1; if (Number.isFinite(b) && v > .5 && (l !== 'floorHigh' || Math.abs(b - Math.round(b)) < 1e-3)) crash.push(at(b)); }
   const thumps = Float64Array.from([...new Set(crash)].sort((a, b) => a - b));
   const melT = Float64Array.from(tune.map(e => at(e[0]))), dance = t => { const b = beats(t); return b < F.dance || b >= F.fall ? 0 : Math.min(1, smooth((b - F.dance) / 1.5), smooth((F.fall - b) / 1.5)); };
 
   // ---- the light ----
-  const keys = [[-20, 'fall'], [-6.3, 'fall'], [-6.2, 'night'], [F.blaze - 1 * k0, 'night'], [F.shout, 'blaze'], [F.dance - 2 * k0, 'blaze'], [F.dance + 5 * k0, 'rose'], [F.danceAll, 'rose'], [F.fall, 'rose'], [F.pickup - 3 * k0, 'ink'], [F.hymnA2 + 12 * k0, 'ink'], [F.hymnB + 5 * k0, 'open'],
-    [F.great - 1.3 * k0, 'open'], [F.great + .15 * k0, 'day'], [F.hang, 'day'], [F.back, 'noon'], [F.last, 'noon'], [F.end + 5.2 * k0, 'dawn']];
+  const keys = [[-20, 'fall'], [-6.3, 'fall'], [-6.2, 'night'], [F.blaze - 1 * k0, 'night'], [F.shout, 'blaze'], [F.dance - 2 * k0, 'blaze'], [F.dance + 5 * k0, 'rose'], [F.danceAll, 'rose'], [F.fall, 'rose'], [F.pickup - 3 * k0, 'ink'], [F.hymn, 'ink'], [F.hymn + 9 * k0, 'limb'], [F.hymnA2 + 12 * k0, 'limb'], [F.hymnB + 5 * k0, 'open'],
+    [F.great - .2 * k0, 'open'], [F.great + .7 * k0, 'day'], [F.hang, 'day'], [F.back, 'noon'], [F.last, 'noon'], [F.end + 5.2 * k0, 'dawn']];
   const L = { zen: [0, 0, 0], mid: [0, 0, 0], hor: [0, 0, 0], nad: [0, 0, 0], fill: [0, 0, 0], sky: [0, 0, 0], gnd: [0, 0, 0], lamp: 0, stars: 0, rim: 0 };
   function light(t){ const b = beats(t), q = back(t); let i = 0; while (i < keys.length - 1 && b >= keys[i + 1][0]) i++; let A = LIGHT[keys[i][1]], B = LIGHT[keys[Math.min(keys.length - 1, i + 1)][1]], k = i < keys.length - 1 ? smooth((b - keys[i][0]) / (keys[i + 1][0] - keys[i][0])) : 0;
     if (q > 0 && b < F.horns){ B = LIGHT.dawn; k = q; }
@@ -149,7 +152,7 @@ export function solveOrrery(cues){
   return {
     P, F, at, tau, beats, jewels, spot, pitches, drumOf, stars, comets, horn, hymn, thumps, moves,
     drum: (i, t) => ang[i](tau(t)),
-    sing: (i, t) => { const x = tau(t); let v = 0; for (const h of sung[i]){ if (h.t > x) break; if (x - h.e < 4) v = Math.max(v, env(h, x) * (h.s === 3 ? 1 : .8)); } for (const r of returnHits) if (x >= r) v = Math.max(v, r === returnHits[1] ? .68 * Math.exp(-(x - r) / .5) : .8 * Math.exp(-(x - r) / 1.1)); return v * out(x); },
+    sing: (i, t) => { const x = tau(t); let v = 0; for (const h of sung[i]){ if (h.t > x) break; if (x - h.e < 4) v = Math.max(v, env(h, x) * (h.s === 3 ? 1 : .8)); } for (const [r, a, d] of returnHits) if (x >= r) v = Math.max(v, a * Math.exp(-(x - r) / d)); return v * out(x); },
     jupiter: t => { const x = tau(t), q = back(t); return { az: lerp(azC(x), azC(P), q), y: lerp(yC(x), yC(P), q) }; },
     sunTheta: t => { const x = tau(t), q = back(t); return q > 0 ? lerp(thC(-9), thC(P) - TAU, q) : thC(x); },
     sunOn: t => { const x = tau(t); return smooth((x - at(F.hymn) + .02) / .5) * out(x); },
@@ -160,8 +163,10 @@ export function solveOrrery(cues){
     moon: (j, t) => { const x = tau(t), T = [12, 24, 48, 96][j] * beat; return [.6, 2.3, 4.0, 5.2][j] + TAU * (x - at(F.great)) / T; },                  // the real 1 : 2 : 4, and a fourth twice as slow
     guest: (j, t) => { const x = tau(t) - guest[j]; const hold = smooth(x / .1) * (1 - .75 * smooth((x - 1.2) / 2.5)); return x < 0 ? 0 : hold * out(tau(t)) * (beats(t) < F.great ? 1 : .35); },
     /** the ostinato's lamps → out[ring * N_BULB + lamp] (0..1) */
-    bulbs(t, o){ o.fill(0); const x = tau(t); for (let w = 0; w < N_RING; w++){ const T = wt[w]; for (let n = upto(T, x), k = 0; n >= 0 && k < 26; n--, k++){ const a = x - T[n]; if (a > 3.2) break; const j = (w % 2 ? -n : n) * 1 + w * 18, s = w * N_BULB + ((j % N_BULB) + N_BULB) % N_BULB; o[s] = Math.max(o[s], (n % 3 ? .72 : 1) * (.75 * Math.exp(-a / .16) + .45 * Math.exp(-a / 1.0))); } } return o; },
+    bulbs(t, o){ o.fill(0); const x = tau(t); for (let w = 0; w < N_RING; w++){ const T = wt[w]; for (let n = upto(T, x), k = 0; n >= 0 && k < 26; n--, k++){ const a = x - T[n]; if (a > 3.2) break; const j = (w % 2 ? 3 - n : n - 12) + (w >> 1) * 2, s = w * N_BULB + ((j % N_BULB) + N_BULB) % N_BULB; o[s] = Math.max(o[s], (n % 3 ? .72 : 1) * (.6 * Math.exp(-a / .14) + .6 * Math.exp(-a / 1.0))); } } return o; },
     ring: (w, t) => { const x = tau(t), T = wt[w], n = upto(T, x); let a = n + 1; for (let k = n; k >= 0 && x - T[k] < .09; k--) a -= 1 - smooth((x - T[k]) / .09); return (w % 2 ? -1 : 1) * a * TAU / 144; },
+    /** how lit wheel w's own ring is: a glow from its first note on, and a flash with each (it goes down when it has not played for a while) */
+    wheelLit: (w, t) => { const x = tau(t), n = upto(wt[w], x); if (n < 0) return 0; const a = x - wt[w][n]; return (.30 * Math.exp(-Math.max(0, a - .6) / 1.2) + .70 * (n % 3 ? .6 : 1) * Math.exp(-a / .12)) * out(x); },
     /** seconds since wheel w first turned (−1 = not yet) */
     wheelAge: (w, t) => wt[w].length && tau(t) >= wt[w][0] ? tau(t) - wt[w][0] : -1,
     /** the three rings let into the floor: one steps on each beat of the dance's bar (a long dwell between), else they creep */
@@ -172,10 +177,20 @@ export function solveOrrery(cues){
     tune: t => { if (!stars.length) return 0; const a = stars[0].t, b = stars.at(-1).t + stars.at(-1).d; return clamp((tau(t) - a) / (b - a)); },
     arrive: t => lap(t) > 0 ? 0 : 1 - smooth((t + 2.35) / 2.2),                                       // (we have been fired up here: the stars are still streaks)
     /** the two chords the whole world answers: seconds since the great downbeat, or since the last chord (−1 = neither yet) */
+    /** seconds since the last chord that ran as a wave of lamps: the shout, the great downbeat, the last chord (−1 = none yet) */
+    wave: t => { const x = tau(t); return x >= at(F.end) ? x - at(F.end) : x >= at(F.great) ? x - at(F.great) : x >= at(F.shout) && x < at(F.fall) ? x - at(F.shout) : -1; },
+    /** where comet i's head is on its path: a step a note (0 before its run, 1 on the run's last note; then it flies on) */
+    comet: (i, t) => { const c = comets[i], x = tau(t), T = c.on, n = T.length; if (x < T[0]) return 0; if (x >= T[n - 1] + .1) return 1 + .55 * (x - T[n - 1] - .1) / (c.t1 - c.t0); let k = 0; while (k < n - 1 && x >= T[k + 1]) k++; const g = k < n - 1 ? T[k + 1] - T[k] : .1; return (k + smooth((x - T[k]) / Math.min(.1, g * .9))) / n; },
+    /** the stones that are sounding now → o = [{ i, lon, v }], the newest first; v = 0 when there is none */
+    sounding(t, o){ const x = tau(t); for (const q of o) q.i = q.lon = q.v = 0; let n = 0; for (let k = jewels.length - 1; k >= 0 && n < o.length; k--){ const j = jewels[k], t0 = x >= j.t2 ? j.t2 : j.t, h = x >= j.t2 ? j.hold2 : j.hold, a = x - t0; if (a < 0 || a > h + .5) continue; o[n].i = j.i; o[n].lon = j.lon; o[n].v = Math.min(1, a / .05) * (a < h ? 1 : Math.exp(-(a - h) / .15)) * out(x); n++; } return o; },
+    /** the stage lamps go down for the silence, and again when the marble leaves */
+    hold: t => { const b = beats(t); return b < F.hush || lap(t) > 0 ? 1 : b < F.end ? 1 - .45 * smooth((b - F.hush + .1) / .3) : 1 - .45 * smooth((b - F.end - 1.9) / .5); },
+    /** how far the light has gone round to Jupiter's side (0 = from above, 1 = from behind the stage) */
+    tilt: t => { const b = beats(t); return b < F.hymn ? back(t) : smooth((b - F.hymn) / (9 * k0)); },
     since: t => { const x = tau(t); return x >= at(F.end) ? x - at(F.end) : x >= at(F.great) ? x - at(F.great) : -1; },
     greatHit: t => { const x = tau(t), a = x - at(x >= at(F.end) ? F.end : F.great); return a < 0 ? 0 : Math.exp(-a / 1.2) * out(x); },
     /** 0 while the globe's daylight is still amber and low … 1 from the great downbeat on */
-    full: t => { const q = back(t); return Math.max(q, smooth((beats(t) - (F.great - 1.1 * k0)) / (1.2 * k0))); },
+    full: t => { const q = back(t); return Math.max(q, smooth((beats(t) - (F.great - .2 * k0)) / (1.1 * k0))); },
     /** the stones keep out of the Great Red Spot's way, and all come back burning on the last chord */
     keep: t => { const b = beats(t); return b >= F.end ? 1 : 1 - smooth((b - (F.hang - 4.5 * k0)) / (3.5 * k0)); },
     lampOut, light, dance, out: t => out(tau(t)),
