@@ -17,7 +17,7 @@ import { BEAT, clamp, smooth } from './path.js';
 import { renderSound } from './sound.js';
 
 const Q = new URLSearchParams(location.search), n = +(Q.get('leg') ?? 0), MASK = Q.get('mask'), LEGS = import.meta.glob('./leg-*.js'), veil = document.getElementById('veil');
-const load = import.meta.env.DEV ? () => import(/* @vite-ignore */ new URL(`./leg-${n}.js`, import.meta.url).href) : LEGS[`./leg-${n}.js`];   // (a dev server's glob is stale for a leg written after it started)
+const load = import.meta.env.DEV ? () => import(/* @vite-ignore */ '/src/album/tower/leg-' + n + '.js') : LEGS[`./leg-${n}.js`];   // (a dev server's glob is stale for a leg written after it started)
  if (!load){ veil.textContent = `NO LEG ${n}`; throw new Error(`no leg ${n}`); }
 const LEG = (await load()).default, S = LEG.solve();
 const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.shadowMap.enabled = !MASK; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; document.body.appendChild(renderer.domElement);
