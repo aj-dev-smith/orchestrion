@@ -1,0 +1,291 @@
+/* JUPITER, THE BRINGER OF JOLLITY — Gustav Holst (The Planets, op. 32, written 1914, printed 1921), abridged
+   for one marble and an orrery. Album track 9. The notes were read bar by bar from the first full score
+   (Curwen / Goodwin & Tabb, London 1921, public domain); docs/album/jupiter.md says which page gave what.
+
+   TIME. One tempo, 144, and Holst's own gear change: at the Andante maestoso he writes "crotchet = the old
+   minim", so the hymn's quarter is exactly two of ours (72 bpm) and one of its bars is six beats. Every
+   section here is a whole number of sixes: three bars of the 2/4, two of the dance, one of the hymn.
+
+   FORM (beats)
+     WHEELS    0–12     the ostinato: E G A | A C D | E G A | A C D, four wheels, one beat apart
+     HORNS    12–24     the horn tune (1st tune), molto pesante · 25 one C chord · 26–30 the wheels climb again
+     BLAZE    30–54     the tune in the basses under all the wheels · 43 the E major shout · 48 the fanfare down
+     DANCE    54–102    the 3/4: eight bars of horns over dry downbeats, eight bars of everybody
+     FALL    102–110    F sharp over B flat, fff; it breaks up into the drum's rhythm and dies away
+     GUEST   110–124    THE MARBLE'S TUNE in E flat, very quietly: its last note IS the hymn's first
+     HYMN    124–270    A A' (hushed) · B (opening out) · A A' (immense), left hanging on F over B flat as Holst leaves it
+     RETURN  270–288    C major, the wheels, the tune in the basses, the run up four octaves
+     CODA    288–324    the Presto: fourths, the hammered rhythm, C–F–B flat, a bar of silence, one chord */
+
+// ---- helpers ---------------------------------------------------------------------------------
+const PC = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const num = n => { const m = /^([A-G])([#b]?)(\d)$/.exec(n); return STEP[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12 * (+m[3] + 1); };
+const name = k => PC[((k % 12) + 12) % 12] + (Math.floor(k / 12) - 1);
+const up = (n, s) => name(num(n) + s);
+const r4 = x => +x.toFixed(4);
+const v2 = x => +Math.max(.05, Math.min(1, x)).toFixed(2);
+const sum = l => l.reduce((s, [, d]) => s + d, 0);
+/** a phrase as text: 'Eb4 1  F4 .5' → [[note, beats], …]; '-' is a rest; flats are written as flats (the format wants sharps); 't' = a third */
+const P_ = s => { const w = s.replace(/\|/g, ' ').trim().split(/\s+/), out = []; for (let i = 0; i < w.length; i += 2) out.push([w[i] === '-' ? '-' : name(num(w[i])), w[i + 1] === 't' ? 1 / 3 : +w[i + 1]]); return out; };
+const tr = (line, s) => line.map(([n, d, v]) => v === undefined ? [n === '-' ? n : up(n, s), d] : [n === '-' ? n : up(n, s), d, v]);
+const rep = (line, k) => Array.from({ length: k }, () => line).flat();
+/** a hairpin over a chained line, with the bar's lilt (bar = beats in a bar) */
+const dyn = (line, v0, v1 = v0, bar = 3) => { const T = sum(line); let b = 0; return line.map(([n, d]) => {
+  const v = v0 + (v1 - v0) * b / T, on = Math.abs(r4(b) % bar) < 1e-3 ? 1 : r4(b) % 1 ? .84 : .92; b += d; return [n, d, v2(v * on)]; }); };
+/** a chained line → pinned events (rests drop out; hold = how much of each note is held, max = its longest, in beats) */
+const pin = (line, at, v0 = .7, v1 = v0, { hold = .95, bar = 3, max = 99, sfx = '' } = {}) => { let b = 0; const out = [], T = sum(line); for (const [n, d] of line){
+  if (n !== '-'){ const on = Math.abs(r4(b) % bar) < 1e-3 ? 1 : r4(b) % 1 ? .84 : .92; out.push([r4(at + b), n + sfx, v2((v0 + (v1 - v0) * b / T) * on), r4(Math.min(max, d * hold))]); } b += d; } return out; };
+const chord = (at, notes, v, d, { roll = 0, sfx = '' } = {}) => notes.split(' ').map((n, i) => [r4(at + i * roll), name(num(n)) + sfx, v2(v * (1 - .02 * i)), r4(d - i * roll)]);
+
+// ---- the form ------------------------------------------------------------------------------------
+const S = { wheels: 0, horns: 12, climb: 26, blaze: 30, shout: 43, fanfare: 48, dance: 54, danceAll: 78, fall: 102, guest: 110,
+  pickup: 124, hymn: 126, hymnA2: 150, hymnB: 174, great: 222, greatA2: 246, hang: 262, back: 270, backTune: 276, rush: 284,
+  coda: 288, hammer: 296, call: 304, last: 312, hush: 316, end: 318, T: 324 };
+const Y = n => S.hymn + 6 * n;                                                     // hymn bar 0..23 → its first beat
+const DB = n => S.dance + 3 * n;                                                   // dance bar 0..15
+
+// ---- HOLST, first section (pp. 73–76). Written at the horns' pitch --------------------------------
+const TUNE = P_(`A3 .5 B3 1 G3 1 B3 .5 A3 1 | B3 .25 C4 .25 A3 .25 B3 .25 C4 .75 G3 1.25 B3 .5 A3 .5
+                 | G3 .25 A3 .25 C4 .25 E4 .25 G4 .75 G4 .25 | A3 .5 B3 1 G3 .5`);     // 12 beats (the last bar as at the tutti: short)
+const FAN = P_('G5 .5 F5 1 C5 1 E5 .5 D5 1 | C5 .5 B4 .5 A4 .5 G4 .5');               // 6: rehearsal I, top line
+const FANB = P_('D3 .5 E3 1 F3 1 A3 .5 C4 1 | E4 .5 F4 .5 G4 .5 A4 .5');              //    … and the bass climbing to meet it
+const BACK = P_('A3 .5 B3 1 G3 1 B3 .5 A3 1 | B3 t C4 t A3 t B3 .5 C4 1 A3 .5 B3 .75 A3 .25');   // the tune as it returns (p. 97)
+// the four wheels of the ostinato: three notes against four, each a beat after the one below
+const WHEEL = [['E4', 'G4', 'A4'], ['A4', 'C5', 'D5'], ['E5', 'G5', 'A5'], ['A5', 'C6', 'D6']];
+/** wheel w turning over beats a..b (its phase is always counted from `from`), v0 → v1, the first of each three leaning */
+const spin = (w, a, b, v0, v1 = v0, from = a, tpl = WHEEL[w]) => { const out = []; for (let i = Math.round((a - from) * 4); from + i / 4 < b - 1e-6; i++){ const t = from + i / 4;
+  out.push([r4(t), tpl[((i % 3) + 3) % 3], v2((v0 + (v1 - v0) * (t - a) / (b - a)) * (i % 3 ? .78 : 1)), .22]); } return out; };
+
+// ---- the dance (p. 83) and its counter-tune (pp. 87–88). 24 beats each --------------------------------
+const DANCE = P_(`G4 1 D4 1 E4 1 | F4 1 E4 1 D4 1 | G4 1 D4 1 E4 1 | A3 1 B3 1 C4 1
+                | G4 1 D4 1 E4 1 | F4 .5 G4 .5 A4 1 G4 t A4 t G4 t | F4 1 E4 t F4 t E4 t D4 1 | A3 t G3 t A3 t B3 1 C4 1`);
+const COUNTER = P_(`- 1 A4 .5 B4 .5 G4 1.5 B4 .5 A4 2 | - 1 A4 t B4 t G4 t A4 .75 B4 .25 | C5 1 B4 1 A4 1
+                  | - 1 A4 .5 B4 .5 G4 1.5 B4 .5 A4 2 | A4 .5 B4 .5 G4 .5 A4 .5 B4 .75 G4 .25 | C5 1 B4 1 A4 1`);
+const DCH = ['G', 'F', 'G', 'D', 'G', 'F', 'G', 'D'], DROOT = { G: 'G3', F: 'F3', D: 'D3' };
+const FOURTHS = ['A5', 'D6', 'D5', 'G5', 'C6', 'E5'];                               // the running quavers over it, one bar
+
+// ---- THE HYMN (pp. 91–94), at the octave Holst starts it. In OUR beats: his crotchet is 2 -----------------
+const HA  = P_('C4 2 C4 1 Eb4 1 D4 1.5 Bb3 .5 | Eb4 1 F4 1 Eb4 2 D4 2 | C4 1 D4 1 C4 2 Bb3 2 | G3 4 G3 1 Bb3 1');
+const HA2 = P_('C4 2 C4 1 Eb4 1 D4 1.5 Bb3 .5 | Eb4 1 F4 1 G4 2 G4 2 | G4 1 F4 1 Eb4 2 F4 2');
+const HB  = P_(`F4 2 F4 2 Eb4 1 G4 1 | F4 2 Bb3 2 Bb4 1 G4 1 | F4 2 F4 2 G4 1 Bb4 1 | C5 4 C5 1 D5 1
+              | Eb5 2 D5 2 C5 2 | Bb4 2 Eb5 2 G4 2 | F4 1 Eb4 1 F4 2 G4 2 | Bb4 4`);
+const HYMN_A = [...HA, ...HA2, ...P_('Eb4 4 Bb4 1 G4 1')];                          // 48 beats, with B's upbeat
+const HYMN_G = [...HA, ...HA2.slice(0, -1), ['F4', 8]];                             // 46+: the great statement, ending on the held F
+/* the bass and the harmony, a crotchet at a time: [his beat 1–3, bass, chord (low to high, in the tenor)] per bar.
+   A: Ab | Bb   Eb/G | g   Ab | Bb   c | g/Bb   … the bass walks A flat, B flat, G, and never sits on E flat. */
+const HARM_A = [
+  [[0, 'Ab2', 'Eb3 Ab3 C4'], [2, 'Bb2', 'F3 Bb3 D4']], [[0, 'G2', 'Eb3 Bb3 Eb4'], [2, 'G2', 'G3 Bb3 D4']],
+  [[0, 'Ab2', 'Eb3 Ab3 C4'], [2, 'Bb2', 'F3 Bb3 D4']], [[0, 'C3', 'Eb3 G3 C4'], [2, 'Bb2', 'D3 G3 Bb3']],
+  [[0, 'Ab2', 'Eb3 Ab3 C4'], [2, 'Bb2', 'F3 Bb3 D4']], [[0, 'G2', 'Eb3 Bb3 Eb4'], [2, 'G2', 'Eb3 Bb3 G4']],
+  [[0, 'Ab2', 'Ab3 C4 G4'], [2, 'C3', 'Ab3 C4 F4']], [[1, 'Eb3', 'G3 Bb3 Eb4'], [2, 'G3', 'Bb3 Eb4 G4']]];
+const HARM_B = [
+  [[0, 'Bb3', 'D4 F4 Bb4'], [2, 'C4', 'Eb4 G4 C5']], [[0, 'D4', 'D4 F4 Bb4'], [2, 'G2', 'Eb4 G4 Bb4']],
+  [[0, 'Bb2', 'D4 F4 Bb4'], [2, 'Eb3', 'Eb4 G4 Bb4']], [[0, 'Ab3', 'Eb4 Ab4 C5'], [1, 'G3', 'Eb4 G4 C5'], [2, 'F3', 'F4 Ab4 C5']],
+  [[0, 'C4', 'Eb4 G4 C5'], [1, 'Bb3', 'D4 F4 Bb4'], [2, 'Ab3', 'C4 Eb4 Ab4']], [[0, 'G3', 'Bb3 Eb4 G4'], [1, 'F3', 'C4 Eb4 Ab4'], [2, 'Eb3', 'Bb3 Eb4 G4']],
+  [[0, 'Ab3', 'C4 F4 Ab4'], [1, 'F3', 'C4 F4 Ab4'], [2, 'Eb3', 'C4 Eb4 G4']], [[0, 'D3', 'D4 F4 Bb4'], [1, 'C3', 'Eb4 G4 C5'], [2, 'Bb2', 'Eb4 G4 Bb4']]];
+const HARM_G = [...HARM_A.slice(0, 6), [[0, 'Ab2', 'Ab3 C4 G4'], [1, 'C3', 'Ab3 C4 Eb4'], [2, 'Bb2', 'F3 Bb3 F4']], [[0, 'Bb2', 'F3 Bb3 F4']]];
+const HARM = [...HARM_A, ...HARM_B, ...HARM_G];                                     // 24 bars
+
+// ---- the coda (pp. 111–112) --------------------------------------------------------------------------
+const PRESTO = ['C5', 'F5', 'Bb5', 'D5', 'G5', 'C6'].map(n => name(num(n)));          // fourths, six quavers across the 2/4
+const HAMMER = [[.5, .9], [1.5, .8], [2.5, .7], [3, .9], [4, .8], [4.25, .7], [4.5, .75], [4.75, .8], [5, 1], [5.75, .7], [6, .9], [6.5, .85], [7.5, 1]];   // the horn tune's rhythm, on one note
+
+// ---- THE BELT ------------------------------------------------------------------------------------
+const thirds = 'E5 .75 A5 .75 E5 .75 A5 .75 C6 .75 A5 .75 E5 .75 G5 .75';           // the wheel's own three-against-four, one ball per turn
+const lead = [
+  ['E5', 3, .34], ['A5', 3, .4], ...dyn(P_(thirds), .42, .62, 3),                     // WHEELS: it lands among them and joins in
+  ...dyn(P_(`A4 .5 B4 1 G4 1 B4 .5 A4 1 | B4 .25 C5 .25 A4 .25 B4 .25 C5 .75 G4 1.25 B4 .5 A4 .5
+              | G4 .5 C5 .5 G5 .75 G5 .25 | A4 .5 B4 1`), .84, .92, 2), ['G4', 1.5, .84], ['C6', 1, .95],    // HORNS … and the chord (the belt leaves the quickest turns, here and in the dance, to the horns)
+  ...dyn(P_('A4 .5 C5 .5 D5 .5 E5 .5 G5 .5 A5 .5 C6 .5 D6 .5'), .5, .9, 4),
+  ...dyn(tr(TUNE.slice(0, -1), 24), .96, 1, 2), ['G5', 1.5, .9], ['E6', 5, 1],         // BLAZE, the shout
+  ...dyn(FAN, 1, .9, 2),
+  ...dyn([...DANCE.slice(0, 15), ...P_('F4 .5 G4 .5 A4 1 G4 1 | F4 1 E4 1 D4 1 | A3 1 B3 1 C4 1')], .78, .84), ...dyn(tr(DANCE, 12), .92, 1),
+  ['F#5', 8, 1],                                                       // FALL
+  ...dyn(P_('Bb3 3 Eb4 1 D4 2 Bb3 2 | C4 6'), .36, .34, 8),                            // GUEST: the marble's tune …
+  ['G3', 1, .36], ['A#3', 1, .38],                                                    // … whose last note is the hymn's first
+  ...dyn(HYMN_A, .42, .5, 6), ...dyn(HB, .52, .86, 6), ['G4', 1, .88], ['A#4', 1, .92],
+  ...dyn(tr(HYMN_G, 12), .96, 1, 6),
+  ['E6', 6, 1],                                                                       // RETURN
+  ...dyn(P_('A5 .5 B5 1 G5 1 B5 .5 A5 1 | B5 t C6 t A5 t B5 .5 C6 1 A5 .5 B5 .75 A5 .25'), 1, 1, 2),
+  ...dyn(P_('G4 .5 A4 .5 C5 .5 E5 .5 G5 .5 A5 .5 C6 1'), .84, 1, 2),
+  ...dyn(Array.from({ length: 32 }, (_, i) => [PRESTO[i % 6], .5]), .9, .96, 3),        // CODA
+  ...dyn(P_('C5 2 F5 2 Bb5 3 D5 1'), 1, 1, 2), ['G5', 6, 1], ['C6', 6, 1],
+];
+/* the second voice: the dance's counter-tune, a tenor under the hymn, the hymn itself an octave down when it is immense */
+const TENOR_A = P_('Eb4 4 F4 2 | G4 4 G4 2 | Ab4 4 F4 2 | Eb4 4 D4 2 | Eb4 4 F4 2 | Eb4 4 Bb4 2 | C5 4 Ab4 2 | Bb4 2 G4 4');
+const TENOR_B = P_('D4 4 Eb4 2 | D4 4 Eb4 2 | D4 4 Eb4 2 | Eb4 4 Ab4 2 | G4 2 F4 2 Eb4 2 | G4 2 Ab4 2 Eb4 2 | C4 4 Eb4 2 | F4 2 Eb4 4');
+const chainRests = (line, first) => { const out = []; let pre = 0; for (const [n, d, v] of line){ if (n === '-'){ if (out.length) out.at(-1)[1] += d; else pre += d; } else out.push([n, d, v]); } if (pre) out.unshift([first, pre, .5]); return out; };
+const alto = { delay: S.danceAll, notes: [
+  ...dyn(chainRests(COUNTER, 'D5'), .84, .92),
+  ['C#5', 4, .9], ['C5', 4, .4], ['G4', 8, .24], ['D#4', 8, .24],
+  ...dyn(TENOR_A, .24, .3, 6), ...dyn(TENOR_B, .32, .62, 6),
+  ...dyn(HYMN_G, .8, .9, 6),
+  ['G5', 6, .9], ...dyn(tr(BACK, 12), .9, .9, 2), ['G4', 4, .8],
+  ['C5', 8, .9], ['G4', 8, .9], ...dyn(P_('C4 2 F4 2 Bb4 3 D4 1'), .9, .95, 2), ['E5', 6, .95], ['E5', 6, 1],
+] };
+const HBASS = HARM.slice(0, 23).flatMap(bar => { const o = []; bar.forEach(([q, b], i) => { const nx = bar[i + 1]?.[0] ?? 3; if (!i && q) o.push(['-', 2 * q]); o.push([name(num(b)), 2 * (nx - q)]); }); return o; });
+const bass = { delay: S.blaze, notes: [
+  ...dyn(TUNE.slice(0, -1), .95, 1, 2), ['G3', 1.5, .9], ['G#3', 5, 1], ...dyn(FANB, .9, .95, 2),
+  ...dyn(DCH.map(c => [DROOT[c], 3]), .74, .8), ...dyn(DCH.map(c => [DROOT[c], 3]), .86, .95),
+  ['A#3', 8, .9], ['D#3', 8, .34], ['C3', 8, .32],
+  ...dyn(chainRests(HBASS), .4, .9, 6).map((e, i, l) => i === l.length - 1 ? [e[0], e[1] + 6, .9] : e),
+  ['C4', 6, 1], ...dyn(BACK, 1, 1, 2), ['G3', 4, .9],
+  ['C3', 8, .95], ['C3', 8, .95], ['C3', 2, .9], ['F3', 2, .92], ['A#3', 3, .95], ['D3', 1, .9], ['C3', 6, 1], ['C3', 6, 1],
+] };
+
+// ---- THE MACHINES ----------------------------------------------------------------------------------
+const P = {}, put = (k, ...ev) => { (P[k] ||= []).push(...ev.flat()); };
+
+/* THE WHEELS: marimba, kalimba, grand, staircase, each its own three notes, entering a beat apart, exactly as the
+   first two bars of the score; at 26 they stop and climb in again one by one */
+const WM = ['marimba', 'kalimba', 'dulcimer', 'staircase'];
+WM.forEach((m, w) => {
+  put(m, spin(w, w, 12, .34 + .03 * w, .7));                                         // alone, growing
+  put(m, spin(w, 12, 25, .46, .54, w));                                              // under the horns
+  put(m, spin(w, S.climb + w, S.blaze, .42 + .08 * w, .84, S.climb + w), spin(w, S.blaze, 42, .84, .92, S.climb + w));
+  put(m, spin(w, S.back, S.rush, .9, 1, S.back + w % 2 * .25));                       // the return
+});
+
+/* HORNS: the tune, the calls, the dance, its counter-tune, the hymn */
+put('horns', pin(TUNE, S.horns, .8, .9, { bar: 2, hold: .85 }), chord(25, 'C4 E4 G4', .95, .6), chord(S.climb, 'C4 E4', .4, 3.9));
+put('horns', pin(TUNE, S.blaze, .95, 1, { bar: 2, hold: .85 }), chord(S.shout, 'B3 E4', 1, 4.8), pin(tr(FAN, -12), S.fanfare, 1, .92, { bar: 2, hold: .85 }));
+put('horns', pin(DANCE, S.dance, .84, .9, { hold: .84 }), pin(tr(COUNTER, -12), S.danceAll, .92, .98, { hold: .88 }));
+put('horns', chord(S.fall, 'Bb3 F#4', 1, 1.8));
+for (const [b, v] of HAMMER) if (b < 7 && ![4.25, 4.75, 5.75].includes(b)) put('horns', chord(S.fall + 2 + b * .75, 'Bb3 E4', v * (.8 - b * .075), .45));
+put('horns', pin(HYMN_A.slice(0, -2), S.hymn, .5, .56, { bar: 6, max: 6 }), pin(P_('G3 1 Bb3 1'), S.pickup, .42, .46, { bar: 6 }));
+for (const [n, notes] of [[8, 'D4 F4'], [9, 'D4 F4'], [10, 'D4 F4'], [11, 'C4 Eb4'], [12, 'Eb4 G4'], [13, 'Eb4 G4'], [14, 'C4 F4'], [15, 'D4 F4']]) put('horns', chord(Y(n), notes, .4 + .05 * (n - 8), n > 11 && n !== 14 ? 1.8 : 3.7));
+put('horns', pin(P_('G3 1 Bb3 1'), S.great - 2, .84, .88, { bar: 6 }), pin(HYMN_G, S.great, .95, 1, { bar: 6, max: 6 }));
+put('horns', chord(S.back, 'C4 E4 G4', 1, 5.6), pin(BACK, S.backTune, 1, 1, { bar: 2, hold: .85 }));
+put('horns', chord(S.coda, 'C4 G4', .95, 6), HAMMER.filter(([b]) => ![4.25, 4.75].includes(b)).flatMap(([b, v]) => chord(S.hammer + b, 'C4 G4', v, .4)));
+put('horns', pin(P_('C4 2 F4 2 Bb3 3 D4 1'), S.call, 1, 1, { bar: 2, hold: .92 }), chord(S.last, 'C4 E4 G4', 1, 3.6), chord(S.end, 'C4 E4 G4', 1, 5.5));
+
+/* BASSES. The pogo's four strings have the bustle; the great string bass has the hymn (Holst: pizzicato) */
+const low = l => tr(l, -12);
+put('pogo', chord(25, 'C2', .9, .8), pin(low(TUNE), S.blaze, .9, 1, { bar: 2, hold: .85 }), chord(S.shout, 'G#2', 1, 4.8), pin(low(FANB), S.fanfare, .95, .95, { bar: 2, hold: .85 }));
+DCH.forEach((c, n) => { put('pogo', chord(DB(n), up(DROOT[c], -12), .74, .8)); const r = up(DROOT[c], -12);
+  put('pogo', chord(DB(n + 8), r, .95, .9), c === 'G' ? [...chord(DB(n + 8) + 1, 'G3', .6, .8), ...chord(DB(n + 8) + 2, 'G2', .7, .8)] : chord(DB(n + 8) + 2, c === 'F' ? 'F3' : 'D3', .6, .8)); });
+put('pogo', chord(S.fall, 'Bb1', 1, 6));
+put('pogo', chord(S.back, 'C2', 1, 5), pin(low(BACK), S.backTune, 1, 1, { bar: 2, hold: .85 }));
+put('pogo', [0, 1, 2, 3].flatMap(i => chord(S.rush + i, 'G2', .8 + .05 * i, .6)));
+put('pogo', chord(S.coda, 'C2', 1, 7), HAMMER.map(([b, v]) => [r4(S.hammer + b), b === 4.25 || b === 4.75 ? 'C3' : 'C2', v2(v), .22]), chord(S.call, 'C2', .95, 1.8), chord(S.call + 2, 'F2', .95, 1.8), chord(S.call + 4, 'Bb1', 1, 2.8), chord(S.call + 7, 'D2', .9, .9), chord(S.last, 'C2', 1, 3.6), chord(S.end, 'C2', 1, 5.5));
+HARM.forEach((bar, n) => bar.forEach(([q, b], i) => { let k = num(b); while (k > (n === 13 ? 50 : 51)) k -= 12; const v = n < 8 ? .5 + .012 * n : n < 16 ? .56 + .035 * (n - 8) : .95;
+  put('bass', [[Y(n) + 2 * q, name(k), v2(v * (i ? .86 : 1)), 2 * ((bar[i + 1]?.[0] ?? 3) - q) * .9]]); }));
+
+/* THE DANCE: the autoharp's dry downbeats; then the running fourths in relay, high notes up the staircase, low ones on the kalimba,
+   the marimba an octave under them both */
+const STR = { G: 'G3 B3 D4 G4 B4 D5', F: 'F3 A3 C4 F4 A4 C5', D: 'D3 A3 D4 F4 A4 D5' };
+DCH.forEach((c, n) => { put('strum', chord(DB(n), STR[c], .66 + .015 * n, 1.2), chord(DB(n + 8), STR[c], .85, 1.4)); if (n > 3) put('strum', chord(DB(n) + 2, STR[c], .4, .8)); put('strum', chord(DB(n + 8) + 2, STR[c], .5, .8)); });
+for (let i = 0; i < 48; i++){ const t = S.danceAll + i / 2, n = FOURTHS[i % 6], v = (.66 + .2 * i / 48) * (i % 2 ? .85 : 1); if (!i || i === 1) continue;
+  put(['A5', 'D6', 'C6'].includes(n) ? 'staircase' : 'kalimba', [[t, n, v2(v), .45]]); put('marimba', [[t, up(n, -12), v2(v), .45]]); }
+for (let n = 4; n < 8; n++) put('kalimba', [[DB(n) + 1, 'D5', .42, .8], [DB(n) + 1.5, 'G5', .4, .8], [DB(n) + 2.5, 'E5', .38, .5]]);
+DCH.forEach((c, n) => put('dulcimer', chord(DB(n + 8), { G: 'G4 D5 G5', F: 'F4 C5 F5', D: 'D4 A4 D5' }[c], .74, 1.6), chord(DB(n + 8) + 1, { G: 'D4 G4', F: 'C4 F4', D: 'A4 D5' }[c], .5, .7)));
+
+/* THE HARP: his crotchet chords under the first statement, wave after wave of quavers under the great one */
+HARM_A.forEach((bar, n) => bar.forEach(([q, , c], i) => put('harpcolumn', chord(Y(n) + 2 * q, c, .44 + .012 * n - .05 * i, 1.9, { roll: .09 }))));
+const HS = ['G2', 'Ab2', 'Bb2', 'C3', 'D3', 'Eb3', 'F3', 'G3', 'Ab3', 'Bb3', 'C4', 'D4', 'Eb4', 'F4', 'G4', 'Bb4', 'C5', 'Eb5'].map(num);
+/** a chord's notes on the harp's own strings, from its bass up */
+const climb = (b, c, k) => { const pc = new Set(c.split(' ').map(n => num(n) % 12)); let lo = num(b); while (lo > 50) lo -= 12; const s = HS.filter(x => x >= lo && (pc.has(x % 12) || x === lo)); return Array.from({ length: k }, (_, i) => s[Math.min([0, 3, 1, 4, 2, 5, 6, 7][i] ?? i, s.length - 1)]); };
+HARM.forEach((bar, n) => { if (n < 8) return; const big = n >= 16; bar.forEach(([q, b, c], i) => { const len = 2 * ((bar[i + 1]?.[0] ?? 3) - q), m = len * 2, up8 = climb(b, c, m), at = Y(n) + 2 * q, seen = new Set();
+  up8.forEach((k, j) => { if (seen.has(k)) return; seen.add(k); put('harpcolumn', [[r4(at + j / 2), name(k), v2((big ? .74 : .42 + .035 * (n - 8)) * (j ? .86 : 1)), r4(Math.min(1.6, len - j / 2 + .1))]]); }); }); });
+put('harpcolumn', HS.slice(2, -1).map((k, i) => [r4(S.back - 4 + i / 4), name(k), v2(.45 + .035 * i), 1.2]));                       // the wave that carries the hanging chord into C
+
+/* STRINGS: the bow wheel is his violins, violas and cellos, the tune all the way through */
+put('bowwheel', pin(P_('Bb3 1'), S.pickup + 1, .4, .4, { bar: 6 }), pin(HYMN_A, S.hymn, .5, .6, { bar: 6, hold: 1, max: 8 }).filter(e => e[1] !== 'G3'));
+put('bowwheel', pin(HB, S.hymnB, .62, .9, { bar: 6, hold: 1, max: 8 }), pin(P_('G4 1 Bb4 1'), S.great - 2, .92, .95, { bar: 6 }), pin(tr(HYMN_G, 12), S.great, 1, 1, { bar: 6, hold: 1, max: 8 }));
+DCH.forEach((c, n) => put('bowwheel', chord(DB(n + 8), { G: 'D4 G4', F: 'C4 F4', D: 'D4 F4' }[c], .6, 2.7)));
+put('bowwheel', chord(S.back, 'C4 G4 C5 G5', 1, 6), chord(S.coda, 'C4 G4 C5', .8, 8), chord(S.hammer, 'C4 G4 C5', .85, 7.8), chord(S.last, 'C4 G4 C5 G5', 1, 3.7), chord(S.end, 'C4 G4 C5 G5', 1, 5.8));
+
+/* THE CHOIR and the organ. Nothing until the hymn opens out; then everything */
+HARM.forEach((bar, n) => { if (n < 11) return; const big = n >= 16; bar.forEach(([q, b, c], i) => { const len = 2 * ((bar[i + 1]?.[0] ?? 3) - q) * .97, v = big ? .8 : .3 + .07 * (n - 11);
+  if (n === 23) return; put('organ', chord(Y(n) + 2 * q, c, v, n === 22 && q === 2 ? 7.6 : len, { sfx: '|choir' })); if (big) put('organ', chord(Y(n) + 2 * q, up(b, -12 * (num(b) > 47)), .8, n === 22 && q === 2 ? 7.6 : len)); }); });
+put('organ', chord(S.fall, 'Bb2 F#3 C#4 F#4', .8, 3.4), chord(S.back, 'C3 G3 C4 E4 G4', .95, 6), chord(S.coda, 'C3 G3 C4', .7, 15.5), chord(S.last, 'C3 G3 C4 E4 G4', .95, 3.7), chord(S.end, 'C2 C3 G3 C4 E4 G4 C5', 1, 5.6));
+put('organ', chord(S.shout, 'E3 B3 E4 G#4', .8, 4.8));
+
+/* THE THEREMIN: joins the strings as the hymn opens (their flute), then a descant over the great statement, ours */
+put('theremin', pin(HB, S.hymnB, .42, .7, { bar: 6, hold: .98 }));
+put('theremin', pin(P_(`G5 1 Bb5 1 | C6 4 Bb5 2 | Bb5 4 G5 2 | Ab5 4 Bb5 2 | G5 2 Eb5 2 G5 2 | C6 4 Bb5 2 | Bb5 2 C6 2 Bb5 2 | C6 4 Bb5 2 | Bb5 6`), S.great - 2, .7, .8, { bar: 6, hold: .97 }));
+
+/* BELLS. The hand bells ring the shout, sing THE MARBLE'S TUNE once, peal through the great statement, and own the fourths at the end */
+put('handbells', chord(25, 'C5 G5 C6', .8, 2), pin(P_('Bb4 3 Eb5 1 D5 2 Bb4 2 | C5 6 G4 2'), S.guest, .62, .58, { bar: 8, hold: 1 }));
+const PEAL = [['C6', 'Eb5', 'Bb5'], ['Bb5', 'G5', 'D5'], ['C6', 'Eb5', 'F5'], ['Eb5', 'C5', 'D5'], ['C6', 'Eb5', 'F5'], ['Bb5', 'Eb5', 'G5'], ['C6', 'Eb5', 'F5']];
+PEAL.forEach((b, n) => b.forEach((x, q) => put('handbells', chord(Y(16 + n) + 2 * q, x, q ? .62 : .8, 2))));
+put('handbells', chord(S.back, 'C5 G5 C6', 1, 3), Array.from({ length: 48 }, (_, i) => [r4(S.coda + i / 2), PRESTO[i % 6], v2((.72 + .2 * i / 48) * (i % 3 ? .85 : 1)), 1]), chord(S.last, 'C5 G5 C6', .95, 3), chord(S.end, 'C5 G5 C6', 1, 5));
+/* the great tubes: one stroke on each strong beat of the great statement, then the return's */
+[['C5'], ['Eb5'], ['C5'], ['G4'], ['C5'], ['Eb5'], ['G5']].forEach(([x], n) => put('chimes', chord(Y(16 + n), x, .85, 4), n === 3 ? [] : chord(Y(16 + n) + 4, ['D5', 'D5', 'Bb4', '', 'D5', 'G5', 'F5'][n], .66, 2)));
+put('chimes', chord(S.dance, 'G4', .7, 3), chord(S.danceAll, 'G4 D5', .8, 3), chord(S.back, 'C5 G5', 1, 4), chord(S.coda, 'C5', .8, 4), chord(S.hammer, 'C5', .8, 4), chord(S.last, 'C5 G5', .9, 4), chord(S.end, 'C5 G5', 1, 4));
+
+/* THE RUSH (p. 97): pentatonic, up four octaves in semiquavers, handed from marimba to grand to staircase; then the fourths */
+const RUSH = 'G3 A3 C4 E4 G4 A4 C5 E5 G5 A5 C6 E6 G6 E6 C6 G5'.split(' ');
+RUSH.forEach((n, i) => put(i < 6 ? 'marimba' : i < 9 ? 'dulcimer' : 'staircase', [[S.rush + i / 4, n, v2(.84 + .01 * i), .4]]));
+for (let i = 0; i < 48; i++){ const t = S.coda + i / 2, n = PRESTO[i % 6]; put('marimba', [[t, up(n, -12), v2(i % 3 ? .74 : .92), .45]]); put('dulcimer', [[t, n, v2(i % 3 ? .74 : .9), .45]]); }
+put('dulcimer', chord(S.fall, 'F#4 C#5 F#5', .9, 3), chord(S.shout, 'E4 B4 E5', .95, 4.5), chord(25, 'C4 G4 C5', .9, .8), chord(S.last, 'C4 G4 C5', 1, 3.6), chord(S.end, 'C4 G4 C5', 1, 5));
+put('strum', chord(S.shout, 'E3 B3 E4 G#4 B4', .9, 4), chord(S.back, 'C4 E4 G4 C5', .9, 4), chord(S.last, 'C4 E4 G4 C5', .9, 3.5), chord(S.end, 'C4 E4 G4 C5', 1, 5));
+put('marimba', chord(S.shout, 'E4 B4', .9, 4.5), chord(S.end, 'C4 C5', 1, 4));
+
+// ---- THE KIT: his timpani are the toms; cymbals and bass drum only where he writes them ------------------
+const D = {}, hit = (l, b, v) => (D[l] ||= []).push([r4(b), v2(v)]);
+const timp = (rhythm, at, k) => rhythm.forEach(([b, v], i) => hit(b === 4.25 || b === 4.75 ? 'tomLow' : 'floorHigh', at + b, v * k));
+{ let b = 0; for (const [n, d] of TUNE){ hit(num(n) >= num('C4') ? 'tomLow' : 'floorHigh', S.blaze + b, .7 + (d >= .75 ? .2 : 0)); b += d; } }
+hit('kick', 25, .8); hit('splash', 25, .7);
+for (let i = 0; i < 8; i++) hit('hat', S.blaze - 4 + i / 2, .2 + .04 * i);
+hit('crash', S.shout, 1); hit('kick', S.shout, 1); for (let i = 0; i < 18; i++) hit(i % 2 ? 'floorHigh' : 'tomMid', S.shout + .5 + i / 4, .4 + .02 * i);
+for (let n = 0; n < 16; n++){ const k = n < 8 ? .55 : .85; hit('floorHigh', DB(n), k); if (n >= 8){ hit('kick', DB(n), .7); hit('tomLow', DB(n) + 2, .55); } if (n > 3) for (const [q, v] of [[1, .4], [1.5, .26], [2, .4], [2.5, .26]]) hit('hat', DB(n) + q, v * (n < 8 ? .8 : 1.2)); }
+hit('crash', S.danceAll, .7); hit('crash', S.fall, 1); hit('kick', S.fall, 1);
+timp(HAMMER, S.fall + 1, .9); for (const [b, v] of [[8, .3], [8.5, .28], [9.5, .26], [11, .2], [12.5, .15]]) hit('floorHigh', S.fall + b + 1, v);      // it goes on beating, further and further off
+for (let n = 13; n < 16; n++) hit('tomMid', Y(n), .2 + .1 * (n - 13));
+for (let i = 0; i < 12; i++) hit(i % 2 ? 'tomMid' : 'tomLow', S.great - 3 + i / 4, .2 + .055 * i);
+for (let n = 16; n < 23; n++){ hit('kick', Y(n), .7); hit('tomMid', Y(n), .6); hit('tomLow', Y(n) + 4, .4); } hit('crash', S.great, .95); hit('crash', S.greatA2, .8); hit('ride', Y(22) + 4, .5);
+for (let i = 0; i < 32; i++) hit(i % 2 ? 'floorHigh' : 'tomLow', S.hang + i / 4, .14 + .026 * i);                                                      // under the hanging F: the roll that turns the sky round
+hit('crash', S.back, 1); hit('kick', S.back, 1); hit('floorHigh', S.back, 1);
+{ let b = 0; for (const [n, d] of BACK){ hit(num(n) >= num('C4') ? 'tomLow' : 'floorHigh', S.backTune + b, .85); b += d; } }
+for (let i = 0; i < 16; i++) hit(['floorHigh', 'tomLow', 'tomMid', 'tomHiMid'][i >> 2], S.rush + i / 4, .3 + .03 * i);
+hit('crash', S.coda, .9); hit('kick', S.coda, 1); timp(HAMMER, S.hammer, 1); for (const [b] of [[0], [2], [4], [7]]) hit('kick', S.call + b, .9); hit('crash', S.call + 4, .85); hit('crash', S.last, .9); hit('kick', S.last, 1);
+for (let i = 0; i < 12; i++) hit(i % 2 ? 'floorHigh' : 'tomLow', S.last + .5 + i / 4, .75 - .02 * i);
+hit('crash', S.end, 1); hit('kick', S.end, 1); hit('floorHigh', S.end, 1); hit('china', S.end, .5);
+
+// ---- clean: one event per beat and pitch (the louder), in order ------------------------------------------
+for (const k in P){ const m = new Map(); for (const e of P[k]){ const id = e[0] + e[1], o = m.get(id); if (!o || e[2] > o[2]) m.set(id, e); } P[k] = [...m.values()].sort((a, b) => a[0] - b[0] || num(a[1].replace(/\|.*/, '')) - num(b[1].replace(/\|.*/, ''))); }
+for (const k in D){ const m = new Map(); for (const h of D[k]){ const o = m.get(h[0]); if (!o || h[1] > o[1]) m.set(h[0], h); } D[k] = [...m.values()].sort((a, b) => a[0] - b[0]); }
+
+/** the sections in beats, for the room, the film and the notes */
+export const _form = { ...S, hymnBar: 6, danceBar: 3, hymnBars: Array.from({ length: 24 }, (_, n) => Y(n)), danceBars: Array.from({ length: 16 }, (_, n) => DB(n)),
+  chords: [25, S.shout, S.fall, S.back, S.last, S.end], guestNotes: [[110, 'A#4'], [113, 'D#5'], [114, 'D5'], [116, 'A#4'], [118, 'C5'], [124, 'G4']] };
+
+// ---- the hand on the faders (belt and kit; the machines' own faders are `mix`) -----------------------------
+const level = (env, x) => { let v = env[0][1]; for (const [b, g] of env) if (x >= b - 1e-6) v = g; return v; };
+const ride = (line, at, env) => { let b = at; return line.map(([n, d, v]) => { const e = [n, d, v2(v * level(env, b))]; b += d; return e; }); };
+
+export default {
+  label: 'Jupiter', sub: 'Gustav Holst, 1918 · abridged', bpm: 144, barBeats: 6,
+  scale: ['C', 'D', 'D#', 'E', 'F', 'G', 'G#', 'A', 'A#', 'B'],
+  room: 'orrery', album: { n: 9, note: 'C5' }, world: { form: _form },
+  melody: ride(lead, 0, [[0, 1], [S.guest, 1.15], [S.hymnB, 1.1], [S.great, 1]]),
+  alto: { delay: alto.delay, notes: ride(alto.notes, alto.delay, [[0, .8], [S.guest, .8], [S.great, .8], [S.back, .75]]) },
+  bass: { delay: bass.delay, notes: ride(bass.notes, bass.delay, [[0, .62], [S.shout, .74], [S.fanfare, .58], [S.dance, .74], [S.fall, .7], [S.hymn, .66], [S.great, .8], [S.back, .66], [S.coda, .8]]) },
+  parts: P, drums: D,
+  // each machine's fader, by section: the wheels turn UNDER the tune; the hymn's voices are let through one after another
+  mix: {
+    marimba:    [[0, .22], [S.horns, .16], [S.climb, .24], [S.blaze, .17], [S.shout, .6], [S.danceAll, .38], [S.back, .2], [S.rush, .6], [S.coda, .34], [S.end, .7]],
+    kalimba:    [[0, .24], [S.horns, .17], [S.climb, .24], [S.blaze, .19], [S.dance, .8], [S.danceAll, .5], [S.back, .2]],
+    dulcimer:   [[0, .9], [S.horns, .7], [S.climb, .9], [S.blaze, .6], [S.shout, 1], [S.danceAll, .9], [S.back, .55], [S.rush, 1], [S.coda, .9]],
+    staircase:  [[0, .42], [S.horns, .42], [S.climb, .5], [S.blaze, .28], [S.danceAll, .85], [S.back, .3], [S.rush, .9]],
+    horns:      [[0, .95], [S.shout, .75], [S.dance, 1], [S.danceAll, .75], [S.fall, .9], [S.pickup, .85], [S.hymnB, .8], [S.great, .86], [S.back, .9]],
+    pogo:       [[0, .9], [S.back, 1]],
+    bass:       [[0, .9]],
+    strum:      [[0, 1]],
+    harpcolumn: [[0, .9], [S.great, .7]],
+    bowwheel:   [[0, .8], [S.great, 1], [S.back, .5], [S.coda, .42], [S.last, .6]],
+    theremin:   [[0, .6], [S.great, .7]],
+    organ:      [[0, .55], [S.fall, .7], [S.hymnB, .7], [S.great, .62], [S.back, .55], [S.coda, .4], [S.last, .7]],
+    handbells:  [[0, .9], [S.guest, 1], [S.great, .6], [S.back, .7], [S.coda, .6], [S.call, .42], [S.last, .8]],
+    chimes:     1,
+  },
+  // the last hand: the bustle is held back so that the hymn's second statement is the loudest thing before the end
+  master: { near: .25, trim: .5, fade: 1.2,
+    gain: [[0, .5], [S.horns, -2], [S.horns + 1, -3.5], [S.climb - 1, -3.5], [S.climb, -2.5], [S.blaze, -5.5], [S.shout - .5, -5.5], [S.shout, -3.5], [S.fanfare, -4.5], [S.dance, -3.5],
+      [S.danceAll, -5], [S.fall - 1, -4.5], [S.fall, -2.5], [S.guest, -3], [S.pickup, -4.5], [S.hymnA2, -4], [S.hymnB, -3.8], [S.hymnB + 24, -3.5], [S.great - 2, -2.5], [S.great, -1], [S.greatA2, -.5], [S.hang, -.5],
+      [S.back - .1, 0], [S.back, -3.5], [S.rush, -3], [S.coda, -3.5], [S.call, -2.5], [S.last, -2], [S.end, -1.8]],
+    width: [[0, 0], [S.great - 1, 0], [S.great, 2], [S.back - .1, 2], [S.back, 0]] },
+  film: [],                                                    // (placed by the film's own hand)
+  filmCarry: true,
+};
