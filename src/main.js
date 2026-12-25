@@ -2109,7 +2109,7 @@ function showRecCard(blob, what = 'ONE LOOP'){
 async function shootFilm({ shape = 'wide', short = 1080, fps = 60, from = 0, secs = null } = {}){
   if (shooting || xr.presenting || !jplan?.solved) return null;
   if (recState !== 'idle') abortRec();
-  const P = ROLL_T + LOOP_T, t0 = Math.max(-LEAD_IN + .1, Math.min(P - .1, from)), len = Math.min(P - t0, secs ?? P);   // (from < 0: a film may open in the count-in)
+  const P = ROLL_T + LOOP_T, t0 = Math.max(-LEAD_IN + .1, Math.min(P - .1, from)), len = Math.min(P - t0, secs ?? Infinity);   // (from < 0: a film may open in the count-in)
   const [w, h] = frameSize(shape, short), { frames, sub } = planFilm({ P: len, fps }), step = 1 / (fps * sub);
   const back = { t: songTime, playing, rate: playRate, silent: muted }, ctl = new AbortController(), cv = renderer.domElement;
   const work = document.createElement('div'); work.className = 'fm-work';
