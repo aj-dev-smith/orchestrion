@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* THE ALBUM's cutter: the worlds and the rides between them, joined through their doors into one unbroken film.
      node scripts/album-cut.mjs --films films --out album.mp4 [--from 1 --to 10] [--prologue 1] [--return 1]
-          [--size 1920x1080] [--fps 30] [--crf 16] [--lufs -15] [--head 2.2] [--tail 1.2] [--keep 1] [--dry 1]
+          [--size 1920x1080] [--fps 30] [--crf 16] [--lufs -15] [--head 2.2] [--tail 1.2] [--trim clair-de-lune:-2.5,…] [--keep 1] [--dry 1]
    It reads   <films>/<key>.mp4      a world's film, from songTime −2.2 s to its end (keys: TRACKS below)
               <films>/leg<i>.mp4     the ride from world i to i + 1 (leg0: the prologue, leg10: the return)
               <films>/leg<i>-a.mp4   its matte: white where world i shows through the door it leaves by   (?mask=a)
@@ -55,7 +55,8 @@ function main(){
     fs.writeFileSync(path.join(tmp, 'list.txt'), list.map(p => `file '${p}'`).join('\n')); const vid = path.join(tmp, 'v.mp4'); run('ffmpeg', ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'), '-c', 'copy', vid]);
     // the sound: each part measured, evened, faded, laid where it belongs
     const loud = (p, extra = []) => { const e = run('ffmpeg', ['-hide_banner', '-nostats', ...extra, '-i', p, '-map', '0:a', '-af', 'ebur128=peak=true', '-f', 'null', '-']).stderr, s = e.slice(e.lastIndexOf('Summary:')); return { i: +/I:\s*(-?[\d.]+|-inf)/.exec(s)[1], peak: +(/Peak:\s*(-?[\d.]+)/.exec(s) || [0, 0])[1] }; };
-    const target = +(A.lufs ?? -15), secs = cut.frames / fps, ins = [], g = [], mixed = []; for (const q of snd){ if (!info[q.name].sound){ console.log(`  ${q.name}: no sound`); continue; } const l = loud(f(q.name)), up = Number.isFinite(l.i) ? Math.max(-24, Math.min(24, target - l.i)) : 0, k = mixed.length; ins.push('-i', f(q.name)); console.log(`  ${q.name}: ${l.i} LUFS, ${up >= 0 ? '+' : ''}${up.toFixed(1)} dB${Math.abs(up) === 24 ? '  (as far as it goes: is this film silent?)' : ''}`);
+    const trim = Object.fromEntries((A.trim || '').split(',').filter(Boolean).map(x => x.split(':')).map(([k, v]) => [k, +v]));   // (a quiet song stays quieter than its neighbours)
+    const target = +(A.lufs ?? -15), secs = cut.frames / fps, ins = [], g = [], mixed = []; for (const q of snd){ if (!info[q.name].sound){ console.log(`  ${q.name}: no sound`); continue; } const l = loud(f(q.name)), up = Number.isFinite(l.i) ? Math.max(-24, Math.min(24, target - l.i + (trim[q.name] || 0))) : 0, k = mixed.length; ins.push('-i', f(q.name)); console.log(`  ${q.name}: ${l.i} LUFS, ${up >= 0 ? '+' : ''}${up.toFixed(1)} dB${Math.abs(up) === 24 ? '  (as far as it goes: is this film silent?)' : ''}`);
       let at = Math.max(0, q.at), skip = Math.max(0, -q.at); g.push(`[${k}:a]aresample=48000,aformat=channel_layouts=stereo:sample_fmts=fltp,atrim=start=${skip.toFixed(6)}:end=${q.dur.toFixed(6)},asetpts=PTS-STARTPTS,volume=${up.toFixed(2)}dB${q.in ? `,afade=t=in:d=${q.in.toFixed(3)}:curve=qsin` : ''}${q.out ? `,afade=t=out:st=${(q.dur - q.out).toFixed(6)}:d=${q.out.toFixed(3)}:curve=qsin` : ''},adelay=${Math.round(at * 48000)}S:all=1[a${k}]`); mixed.push(`[a${k}]`); }
     const wav = path.join(tmp, 'a.wav'), wav2 = path.join(tmp, 'b.wav'); if (!mixed.length) run('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-t', String(secs), '-i', 'anullsrc=r=48000:cl=stereo', wav2]);
     else { run('ffmpeg', ['-y', '-v', 'error', ...ins, '-filter_complex', g.join(';') + `;${mixed.join('')}amix=inputs=${mixed.length}:normalize=0:duration=longest,apad=whole_dur=${secs.toFixed(6)},atrim=end=${secs.toFixed(6)}[o]`, '-map', '[o]', '-c:a', 'pcm_f32le', wav]);
