@@ -5,23 +5,26 @@ import * as THREE from 'three';
    The sun is OUTSIDE: wax is a lampshade. `sunIn(p)` is how much of it stands behind the point p of the wall, `grade`
    is the hive's own colour script (garnet when it is angry, a bee's ultraviolet when it is quiet), `air` the haze.
    ============================================================ */
-export const makeAir = () => ({ uSun: { value: .85 }, uUv: { value: 0 }, uGar: { value: 0 }, uCrown: { value: .9 }, uT: { value: 0 }, uShock: { value: new THREE.Vector4(0, 0, 0, 0) } });
+export const makeAir = () => ({ uSun: { value: .85 }, uUv: { value: 0 }, uGar: { value: 0 }, uCrown: { value: .9 }, uT: { value: 0 }, uShock: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uKey: { value: new THREE.Vector3(1, 1, 1) }, uHot: { value: .8 }, uDusk: { value: .7 } });
 
 export const WAX = /* glsl */`
-  uniform float uSun, uUv, uGar, uCrown, uT; uniform vec4 uShock;
+  uniform float uSun, uUv, uGar, uCrown, uT, uHot, uDusk; uniform vec4 uShock; uniform vec3 uKey;
+  #define SUN_A .66
   float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float hn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + 1.), f.x), f.y); }
-  float sunIn(vec3 p){                                       // the sun behind the wall at p: one hot place, a wide glow, a little all round
-    vec2 q = vec2(p.x, p.z + 6.); float a = atan(q.x, -q.y), d = abs(a - .30); d = min(d, 6.2832 - d); float y = (p.y - 46.) / 100.;
-    float d2 = abs(a - 2.9); d2 = min(d2, 6.2832 - d2);
+  float sunIn(vec3 p){                                       // the sun behind the wall at p: it stands on the RIGHT. A hot patch, a wide warm third, and the far side in shade
+    vec2 q = vec2(p.x, p.z + 6.); float a = atan(q.x, -q.y), d = abs(a - SUN_A); d = min(d, 6.2832 - d); float y = (p.y - 44.) / 100.;
+    float d2 = abs(a - 2.75); d2 = min(d2, 6.2832 - d2);
     float far = smoothstep(30., 100., length(q));
-    return uSun * (.045 + (  .80 * exp(-d * d / .05 - y * y * 9.) + .30 * exp(-d * d / .42 - y * y * 3.) + .24 * exp(-d2 * d2 / .6 - y * y * 2.4)) * (.45 + .55 * far)); }
-  vec3 grade(vec3 c){ float l = dot(c, vec3(.42, .42, .16)), g = uGar * (1. - uUv);
-    c *= mix(vec3(1.), vec3(1.0, .50, .34), g);
+    return uSun * (.022 + (.86 * uHot * exp(-d * d / .06 - y * y * 11.) + .34 * exp(-d * d / .40 - y * y * 3.4) + .15 * exp(-d2 * d2 / .5 - y * y * 2.4)) * (.45 + .55 * far)); }
+  vec3 grade(vec3 c){ float g = uGar * (1. - uUv);
+    c *= mix(vec3(1.), vec3(1.0, .50, .34), g); c *= mix(uKey, vec3(1.), uUv); float l = dot(c, vec3(.42, .42, .16));
+    c = mix(c, l * vec3(.98, .56, .98) + vec3(.0060, .0022, .0095), .66 * min(1.2, uDusk) * (1. - uUv) * (1. - smoothstep(.015, .20, l)));   // (the shade is violet: the light has gone out of it)
     return mix(c, l * vec3(.34, .30, 1.42) + vec3(.004, .004, .022), uUv); }
   vec3 gradeGlow(vec3 c){ float l = dot(c, vec3(.4, .4, .2)); return mix(c, l * vec3(.38, 1.05, 1.5), uUv); }   // (lit honey fluoresces)
-  vec3 airC(vec3 p){ float s = sunIn(vec3(p.x, max(p.y, 8.), p.z)); return grade(vec3(.42, .175, .042) * (.05 + .55 * s)) + vec3(.05, .07, .16) * .22 * uCrown * smoothstep(40., 170., p.y); }
-  vec3 air(vec3 c, vec3 p, vec3 eye, float dens){ float d = length(p - eye) * dens; return mix(airC(p), c, exp(-d * d)); }
+  vec3 airC(vec3 p){ float s = sunIn(vec3(p.x, max(p.y, 8.), p.z)); return grade(vec3(.60, .29, .080) * (.012 + .80 * s)) + mix(vec3(.021, .010, .027), vec3(.010, .012, .045), uUv) * uDusk * .40 + vec3(.05, .07, .16) * .22 * uCrown * smoothstep(40., 170., p.y); }
+  vec3 air(vec3 c, vec3 p, vec3 eye, float dens){ float d = length(p - eye) * dens * 2.35; return mix(airC(p), c, exp(-d * d)); }   // (pale on the sun's side, violet on the other: the far wall lifts off what stands before it)
 `;
 
 /** one honeycomb cell, a pitch wide (flat to flat), its mouth at z = 0 facing +z, pointy side up. aKind of vertex:
@@ -76,7 +79,7 @@ export function combMat(air, { wall = false, state = null, cols = 96, rows = 1, 
         float hs = kind > 1.5 && kind < 2.5 ? (S.g > .001 ? S.g : .35 + .5 * seed) : 0.;
         vec4 w = modelMatrix * instanceMatrix * vec4(q, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * n); vS = vec4(S.r, hs, S.b, nb); vD = aD; vF = aFloor; vK = kind; vT = aTint; vQ = position.xy;
         gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: WAX + (wall ? '#define THICK\n#define PLAYED (vPl * .55)\n' : '#define THICK * .34\n#define PLAYED .05\n') + /* glsl */`
+    fragmentShader: WAX + (wall ? '#define THICK\n#define PLAYED (vPl * 1.0)\n' : '#define THICK * .34\n#define PLAYED .05\n') + /* glsl */`
       uniform float uDens, uHeadX, uBack; uniform vec3 uPrint, uPrintY;
       varying vec3 vP, vN, vT; varying vec4 vS; varying float vD, vF, vK, vSeed, vR, vB, vPl; varying vec2 vQ;
       void main(){
@@ -90,7 +93,7 @@ export function combMat(air, { wall = false, state = null, cols = 96, rows = 1, 
           float rim = 1. - smoothstep(0., .10, vD);
           vec3 thru = mix(vec3(1.0, .52, .12), vec3(.80, .20, .02), smoothstep(0., .9, vD));                                      // light through the wax: pale where thin, red where thick
           c = wax * (cool + warm) * mix(.55, 1.15, rim) + thru * sun * mix(.42 * (1. - .45 * vD), .30, rim) * vT;
-          lit = mix(vec3(1., .42, .07), vec3(1., .86, .52), rim * .6 + hot * .4) * (g * (1.35 - .5 * vD) + vS.a * .7 * (1. - .4 * vD) + .30 * vPl * vS.g * (.45 + uSun * .75));
+          lit = mix(vec3(1., .42, .07), vec3(1., .86, .52), rim * .6 + hot * .4) * (g * (1.35 - .5 * vD) + vS.a * .7 * (1. - .4 * vD) + .34 * vPl * vS.g * (.45 + uSun * .75));
           c *= 1. - .25 * smoothstep(.55, 1., vD);
         } else if (vK < .5){                                 // ---- an empty cell: the membrane, three leaning facets, the sun straight through
           float a = atan(vQ.y, vQ.x), f3 = floor(mod(a / 2.0944 + .25, 3.)); 
@@ -105,6 +108,9 @@ export function combMat(air, { wall = false, state = null, cols = 96, rows = 1, 
         } else { c = vT * (cool + warm * 1.6 + sun * .28) * (.62 + .62 * hn(vQ * 26. + vSeed * 50.)); }
         #ifndef WALL
           { vec2 q = vec2(vP.x - uHeadX, 0.); for (int i = 0; i < 3; i++){ float y = i == 0 ? uPrintY.x : i == 1 ? uPrintY.y : uPrintY.z, k = i == 0 ? uPrint.x : i == 1 ? uPrint.y : uPrint.z; vec2 e = abs(vec2(q.x, vP.y - y)); float in_ = step(max(e.x * .866 + e.y * .5, e.y), 5.4); c *= 1. - .62 * k * in_ * uBack; lit += in_ * k * uBack * vec3(.10, .03, .0); } }
+        #endif
+        #ifdef WALL
+          { float s = fract(vSeed * 37.31), b = step(.955, s) * (1. - smoothstep(.16, .5, uSun)) * (1. - .8 * uUv) * (1. - vPl); lit += b * vec3(1., .44, .09) * (vF > .5 ? .55 : .28) * (.12 + .88 * pow(.5 + .5 * sin(uT * 1.35 + s * 600.), 3.)); }   // (asleep: here and there one breathes)
         #endif
         lit += vec3(1., .80, .48) * vB * (vF > .5 ? 1.25 : .7);
         c = grade(c) + gradeGlow(lit); c = air(c, vP, cameraPosition, uDens);

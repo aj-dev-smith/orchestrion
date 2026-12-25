@@ -97,6 +97,12 @@ export function makeCombs(air, envMap){
       vec3 c = mix(vec3(.40, .55, 1.), vec3(1., .70, .34), smoothstep(.1, .8, uSun)); c = mix(c, vec3(.35, .5, 1.2), uUv); gl_FragColor = vec4(c, f * st * (.18 + .82 * clamp(vY, 0., 1.)) * .085 * uCrown * uOpen); }` });
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(cr * .75, 46, cy - FLOOR, 48, 1, true).translate(0, (cy + FLOOR) / 2, 0), shaftM); shaft.position.set(HIVE.X, 0, HIVE.Z); shaft.userData.boxes = []; shaft.frustumCulled = false; group.add(shaft);
 
+  // three broad beams through the louvres, leaning away from the sun, each to its own place on the floor
+  const beamM = shaftM.clone(); beamM.uniforms = { ...air, uOpen: shaftM.uniforms.uOpen }; beamM.fragmentShader = WAX + `uniform float uOpen; varying vec3 vP, vN; varying float vY; void main(){ vec3 V = normalize(cameraPosition - vP); float f = pow(min(abs(dot(normalize(vN), V)), 1.), 1.8), y = clamp(vY, 0., 1.);
+      vec3 c = mix(vec3(.55, .60, 1.), vec3(1., .74, .40), smoothstep(.15, .8, uSun)) * uKey; c = mix(c, vec3(.35, .5, 1.2), uUv); gl_FragColor = vec4(c, f * (.30 + .70 * y) * smoothstep(0., .12, y) * smoothstep(1., .94, y) * (.82 + .18 * sin(uT * .31 + vP.x * .07)) * .16 * (.25 + .75 * uSun) * uOpen); }`;
+  const beams = mergeGeometries([[-34, -44, 13], [22, -58, 10], [48, 16, 14]].map(([x, z, r]) => { const A = new THREE.Vector3(HIVE.X + x * .06, cy - 1, HIVE.Z), Bv = new THREE.Vector3(x, FLOOR, z), d = A.clone().sub(Bv); return new THREE.CylinderGeometry(cr * .42, r, d.length(), 32, 1, true).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate((A.x + Bv.x) / 2, (A.y + Bv.y) / 2, (A.z + Bv.z) / 2); }));
+  const beam = new THREE.Mesh(beams, beamM); beam.userData.boxes = []; beam.frustumCulled = false; beam.name = 'beams'; group.add(beam);
+
   const b2 = new Float32Array(12);
   return { group, mat, seats, flag, brass,
     update(t, G, open){ G.bass(t, b2, 6); for (let i = 0; i < 6; i++) honeyU.uB.value[i].set(Math.min(99, b2[i * 2]), b2[i * 2 + 1]);
