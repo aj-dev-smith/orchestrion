@@ -22,9 +22,12 @@ import { harpVoice } from '../../instruments/harpcolumn/voice.js';
 import { bassVoice } from '../../instruments/bass/voice.js';
 import { hornVoice } from '../../instruments/horns/voice.js';
 import { masterFilm } from '../../film/master.js';
-import { RM, clamp, sub, dot, len, norm, cross } from './path.js';
+import { RM, clamp, sub, dot, len, norm, cross, nameOf, midiOf, smooth } from './path.js';
 
-export const VOICES = { handbells, bells, chimes: chimeVoice, bars: barVoice, kalimba: tineVoice, tongue: tongueVoice, bowls: bowlVoice, glass: glassVoice, grand: grandVoice, marimba: marimbaVoice, musicbox: renderTine, vibes: vibesVoice, organ: organVoice, harp: harpVoice, bass: bassVoice, horns: hornVoice };
+// The engine's bells and chimes sound an octave over the note they are given. Here a name is what is HEARD: `bells` and `chimes` are given
+// the note an octave down; `bells8`, `chimes8` are the engine's own, an octave over the name on purpose (a colour on top of a tune).
+const down = f => n => f(nameOf(midiOf(n) - 12));
+export const VOICES = { handbells, bells: down(bells), chimes: down(chimeVoice), bells8: bells, chimes8: chimeVoice, bars: barVoice, kalimba: tineVoice, tongue: tongueVoice, bowls: bowlVoice, glass: glassVoice, grand: grandVoice, marimba: marimbaVoice, musicbox: renderTine, vibes: vibesVoice, organ: organVoice, harp: harpVoice, bass: bassVoice, horns: hornVoice };
 export const SR = 48000;
 const noise = s => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
 
@@ -79,6 +82,7 @@ export async function renderSound(S, { from = 0, secs = S.P } = {}){
   const conv = off.createConvolver(); conv.normalize = false; conv.buffer = ir; const wg = off.createGain(); wg.gain.value = S.wet ?? .16; buf(wet).connect(conv); conv.connect(wg); const out = off.createGain(); out.gain.value = S.gain ?? 1; wg.connect(out); buf(dry).connect(out);
   out.connect(off.destination); const got = await off.startRendering(), all = [got.getChannelData(0), got.getChannelData(1)], lift = 10 ** (((S.lufs ?? -16) - loudness(all, SR)) / 20); for (const c of all) for (let i = 0; i < n; i++) c[i] *= lift;
   masterFilm(all, SR, {}, x => x, .8); const again = 10 ** (clamp((S.lufs ?? -16) - loudness(all, SR), 0, 3) / 20); for (const c of all) for (let i = 0; i < n; i++) c[i] = Math.max(-.89, Math.min(.89, c[i] * Math.min(again, 1.11)));   // (every ride at one loudness: the cutter joins them)
- 
+  // S.out = { t, db }: from t to the end it goes down to db below itself (the album's last ride: into the level of its first)
+  if (S.out) for (const c of all) for (let i = Math.round(S.out.t * SR); i < n; i++) c[i] *= 10 ** (S.out.db * smooth(S.out.t, S.P, i / SR) / 20);
   const a = Math.round(from * SR), k = Math.round(secs * SR), res = new AudioBuffer({ numberOfChannels: 2, sampleRate: SR, length: k }); for (let c = 0; c < 2; c++) res.copyToChannel(all[c].subarray(a, a + k), c); return res;
 }

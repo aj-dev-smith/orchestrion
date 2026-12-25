@@ -7,18 +7,20 @@
    (The g minor tune's fifth note, E flat, is the first note of the A flat one.)
    ============================================================ */
 import * as THREE from 'three';
-import { RM, arc, rail, railFrames, through, spline, makePath, tune, camera, add, sub, mul, len, norm, lerp, smooth, clamp, facing, beside, into, outOfDoor, midiOf } from './path.js';
+import { RM, arc, rail, railFrames, through, spline, makePath, tune, camera, add, sub, mul, len, norm, lerp, smooth, clamp, facing, beside, into, outOfDoor, rim, stroke, dot, midiOf } from './path.js';
 import { doorIn, doorOut } from './plan.js';
 import { bedState } from './sound.js';
+import { CLIMATES } from './climates.js';
 import { Slots, T4, railGeo, struckBar, barLen, truss, cock, torus, lathe, cyl, ball, rod, pipe, box, glowMat, halo } from './kit.js';
 
-const P = 15.9, T_IN = 13.5, Z = 30, SEA_ = [251, 281, .74, .040];
+const P = 15.9, T_IN = 13.5, Z = 30, SEA_ = [251, 281, .74, .022];
 const GAS = 0xffa640, PINK = 0xff2f86, CYAN = 0x22d2ff, AMBER = 0xffae2a, VIOLET = 0x9b5cff, GREEN = 0x3dffa0;
+const NIGHT = { ...CLIMATES.midnight, rain: .62 };
 function solve(){
   const out = { ...doorOut(4), which: 'out' }, door = { ...doorIn(5), which: 'in' }, A = tune('G3', 2.0, { minor: true }), B = tune('G#3', 8.5);
   const zig = (x, y) => [[0, 0], [6.4, 3.6], [4.2, 4.9], [8.4, 7.4], [4.2, 9.9], [16.4, 16.1]].map(([a, b]) => [x + a, y - b, Z]);
   const PA = zig(-19.6, 280.6), PB = zig(2.0, 250.2); PB[5] = [18.6, 234.2, 27.6];
-  const leave = outOfDoor(out, .55, [6.0, -.6, .7], .4), a = leave.at(.95), cut = [], pieces = [leave];
+  const leave = outOfDoor(rim(out, 0, -.55), .55, [6.0, -.6, 1.6], .4), a = leave.at(.95), cut = [], pieces = [leave];
   const first = rail(.95, through([a.p, [-18.3, 282.2, 29.4], PA[0]], { t0: a.v }), { v0: len(a.v), T: A[0].t - .95 }); pieces.push(first);
   const flight = (p, q, t0, T) => { if (T < .3) return arc(t0, p, q, T); const m = mul(add(p, q), .5), L = len(sub(q, p)); return rail(t0, through([p, add(m, [0, -.10 * T, 0]), q]), { v0: L / T * .95, T }); };
   for (let i = 0; i < 5; i++) pieces.push(flight(PA[i], PA[i + 1], A[i].t, A[i + 1].t - A[i].t));
@@ -27,18 +29,18 @@ function solve(){
   for (let i = 0; i < 5; i++) pieces.push(flight(PB[i], PB[i + 1], B[i].t, B[i + 1].t - B[i].t));
   const enter = into(door, T_IN, { side: 1.91, up: 1.87, out: 3.16, T: .46 }), T2 = enter.t0 - B[5].t; pieces.push(rail(B[5].t, spline([PB[5], [18.59, 232.42, 25.62], [17.52, 230.91, 23.83], enter.A], { t0: [.29, -.94, -1], t1: enter.v0 }), { v0: 8.2, T: T2, v1: len(enter.v0), brake: [0, 1], tail: .35 }), enter);
   const path = makePath(pieces, P), V = [.76, .82, .72, .72, .84, .76];
-  const posts = [...A, ...B].map((q, i) => { const p = path.at(q.t).p, k = pieces.findIndex(z => Math.abs(z.t0 - q.t) < 1e-6), n = norm(sub(pieces[k].at(q.t).v, pieces[k - 1].at(q.t).v)); return { ...q, i, n, c: sub(p, mul(n, RM)), p: sub(p, mul(n, RM)), m: p, vel: V[i % 6], neon: i > 5 }; });
+  const posts = [...A, ...B].map((q, i) => { const p = path.at(q.t).p, k = pieces.findIndex(z => Math.abs(z.t0 - q.t) < 1e-6), n = norm(sub(pieces[k].at(q.t).v, pieces[k - 1].at(q.t).v)); return { ...q, ...stroke(-dot(pieces[k - 1].at(q.t).v, n), dot(pieces[k].at(q.t).v, n)), i, n, c: sub(p, mul(n, RM)), p: sub(p, mul(n, RM)), m: p, vel: V[i % 6], neon: i > 5 }; });
   const strikes = [...posts.map(q => ({ ...q, voice: q.neon ? 'grand' : 'marimba', vel: q.vel * (q.neon ? .95 : .9) })), ...posts.map(q => ({ ...q, voice: 'vibes', vel: q.vel * (q.neon ? .55 : .62) })),
     ...posts.map(q => ({ t: q.t + .03, voice: 'click', f: q.neon ? 5200 : 900, d: q.neon ? .02 : .05, hard: q.neon ? .9 : .25, vel: q.neon ? .10 : .12, p: q.m, kind: 'ice', echo: .5 })),
-    ...[[2, 'G2', .34], [2, 'D3', .18], [4, 'D#2', .34], [4, 'A#2', .18], [5.5, 'G2', .22], [6.5, 'C3', .26], [7.5, 'D#2', .30], [8.5, 'G#2', .36], [8.5, 'D#3', .18], [9.5, 'D#3', .18], [10.5, 'F2', .34], [10.5, 'C3', .18], [12, 'C#3', .26], [12, 'G#2', .2], [T_IN, 'G#2', .3], [T_IN, 'D#3', .18]].map(([t, note, vel]) => ({ t, voice: 'bass', note, vel, kind: 'tower', echo: .45 }))];
+    ...[[2, 'G2', .34], [2, 'D3', .18], [4, 'D#2', .34], [4, 'A#2', .18], [5.5, 'G2', .22], [6.5, 'C3', .26], [7.5, 'D#2', .30], [8.5, 'G#2', .36], [8.5, 'D#3', .18], [9.5, 'D#3', .18], [10.5, 'F2', .34], [10.5, 'C3', .18], [12, 'D#2', .26], [12, 'A#2', .18], [T_IN, 'G#2', .3], [T_IN, 'D#3', .18]].map(([t, note, vel]) => ({ t, voice: 'bass', note, vel, kind: 'tower', echo: .45 }))];
   const near = beside(path, [0, 0, 0], .5), slow = beside(path, [0, 0, 0], 1.1);
   const cam = camera([
-    { t: 0, eye: facing(out, 3.0), aim: facing(out, 0), fov: 40, stop: true }, { t: 1.1, eye: facing(out, 12, 2.2, 1.0), aim: facing(out, 0, .2, -.8), fov: 42 }, { t: 2.5, eye: t => add(slow(t), [5.5, 4.6, 18]), aim: beside(path, [1.2, -1.4, 0], .9), fov: 43 }, { t: 4.2, eye: t => add(slow(t), [6, 1.8, 18.5]), aim: beside(path, [1.0, -.6, 0], .9), fov: 44 },
-    { t: 5.6, eye: [6, 263.5, 55], aim: [-9, 267.2, 31], fov: 46 }, { t: 7.0, eye: [12, 251.5, 59], aim: beside(path, [1.5, -.8, 0], .6), fov: 47 }, { t: 8.4, eye: [13.5, 247.0, 54], aim: [5.4, 249.2, 29], fov: 46 }, { t: 10.2, eye: t => add(slow(t), [4.0, -1.0, 20]), aim: beside(path, [1.4, -.8, 0], 1.0), fov: 45 }, { t: 11.7, eye: [11.5, 236.5, 50], aim: beside(path, [-.9, -1.2, 0], .8), fov: 44 },
-    { t: 13.2, eye: facing(door, 12.5, 2.4, 1.0), aim: facing(door, 0, .5, .1), fov: 42 }, { t: 14.6, eye: facing(door, 5.7, .4, .25), aim: facing(door, 0), fov: 40 }, { t: P, eye: facing(door, 3.0), aim: facing(door, 0), fov: 40, stop: true }]);
+    { t: 0, eye: facing(out, 3.0), aim: facing(out, 0), fov: 40, stop: true }, { t: 1.05, eye: facing(out, 11.5, 5.0, 3.4), aim: facing(out, 0, .2, -.8), fov: 42, roll: -.20 }, { t: 2.5, eye: t => add(slow(t), [3.6, 4.2, 14]), aim: beside(path, [1.2, -1.2, 0], .9), fov: 43 }, { t: 4.2, eye: t => add(slow(t), [4.6, 2.4, 13.5]), aim: beside(path, [1.0, -.5, 0], .9), fov: 44 },
+    { t: 5.6, eye: t => add(slow(t), [5.0, 4.6, 13]), aim: beside(path, [-.4, -.7, 0], .6), fov: 46 }, { t: 7.0, eye: t => add(slow(t), [5.5, 5.4, 14.5]), aim: beside(path, [.4, -.6, 0], .5), fov: 47 }, { t: 8.4, eye: t => add(slow(t), [6.5, 2.4, 15]), aim: beside(path, [.6, -.6, 0], .7), fov: 46 }, { t: 10.2, eye: t => add(slow(t), [3.0, -.2, 15.5]), aim: beside(path, [1.2, -.3, 0], 1.0), fov: 45 }, { t: 11.7, eye: t => add(slow(t), [-3.5, 1.4, 17]), aim: beside(path, [-.7, -.9, 0], .8), fov: 44 },
+    { t: 13.2, eye: facing(door, 12.0, 5.0, 2.6), aim: facing(door, 0, .5, .1), fov: 42, roll: -.16 }, { t: 14.4, eye: facing(door, 6.4, 1.0, .7), aim: facing(door, 0), fov: 40, roll: -.40 }, { t: P, eye: facing(door, 3.0), aim: facing(door, 0), fov: 40, stop: true }]);
   const wet = t => smooth(6.2, 8, t);
-  return { P, path, strikes, cam, doorA: out, doorB: door, posts, rails: pieces.filter(q => q.kind === 'rail'), PA, PB, deck: [430, 548], lowSea: SEA_, petals: [t => 1 - smooth(1.7, 2.6, t), t => smooth(T_IN - 1.1, T_IN - .15, t)], climate: [[0, 'dusk'], [1.4, 'dusk'], [6.4, 'midnight'], [P, 'midnight']],
-    look: t => ({ trail: .12, shadow: 34, focus: add(near(t), [0, -1, -3]), glow: 1 + .8 * smooth(2.5, 4, t) * (1 - smooth(6.5, 8, t)), light: 1.4, bloom: .06 + .05 * smooth(3, 7, t) }), bed: bedState(path, { extra: t => ({ rain: .9 * wet(t) }) }), wet: .24, sleepers: .04 };
+  return { P, path, strikes, cam, doorA: out, doorB: door, posts, rails: pieces.filter(q => q.kind === 'rail'), PA, PB, deck: [430, 548], lowSea: SEA_, petals: [t => 1 - smooth(1.7, 2.6, t), t => smooth(T_IN - 1.1, T_IN - .15, t)], climate: [[0, 'dusk'], [1.4, 'dusk'], [6.4, NIGHT], [P, NIGHT]],
+    look: t => ({ trail: .12, heat: .12 * smooth(3.5, 5.5, t) * (1 - smooth(9, 11, t)), shadow: 34, focus: add(near(t), [0, -1, -3]), glow: 1 + .8 * smooth(2.5, 4, t) * (1 - smooth(6.5, 8, t)), light: 1.4 + 1.4 * smooth(4, 6, t) * (1 - smooth(8.6, 9.6, t)), bloom: .06 + .05 * smooth(3, 7, t) }), bed: bedState(path, { extra: t => ({ rain: .9 * wet(t) }) }), wet: .24, sleepers: .04 };
 }
 
 /* six signs, bent from glass tube: points in the sign's own plane, about 3 u across */
@@ -55,14 +57,14 @@ const SIGNS = [
 export default { n: 4, title: 'The lamplighter', solve, tower: { from: 190, to: 330, worlds: [4, 5] },
   build({ metals, S, tex, AIR }){
     const G0 = new THREE.Group(), st = new Slots(), ups = [], M = metals, lit = q => t => { const u = t - q.t; if (u < 0) return 0; if (q.neon) return u < .07 ? 1 : u < .13 ? .15 : u < .21 ? .9 : u < .25 ? .3 : 1 + .5 * Math.exp(-(u - .25) * 5); return (1 - Math.exp(-u * 26)) * (1 + 1.6 * Math.exp(-u * 5)) * (1 + .05 * Math.sin(t * 21 + q.i * 2) * Math.sin(t * 13.1 + q.i)); };
-    S.rails.forEach(R => st.merge(railGeo(railFrames(R), { slot: 'steel', tie: 'iron', pitch: .8 })));
+    S.rails.forEach(R => st.merge(railGeo(railFrames(R), { slot: 'steel', tie: 'iron', pitch: .8, open: R.L > 30 })));
     // the flights: a stringer behind each, with its balusters and a hand-rail
     const stairs = (Q, z) => { for (let i = 0; i < 5; i++){ const a = Q[i], b = Q[i + 1], L = len(sub(b, a)), T = norm(sub(b, a)), n = Math.max(2, Math.round(L / 1.15)), lo = p => [p[0], p[1] - .95, z(p)], hi = p => [p[0], p[1] + 1.55, z(p)];
       const s = Math.min(.8, L * .15), a1 = add(a, mul(T, s)), b1 = add(b, mul(T, -s)); st.add('iron', rod(lo(a1), lo(b1), .13)).add('iron', rod(hi(a1), hi(b1), .075)); for (let k = 0; k <= n; k++){ const p = add(a1, mul(sub(b1, a1), k / n)); st.add('iron', rod(lo(p), hi(p), k % n ? .035 : .07)); }
       for (let k = 0; k < L / .55; k++){ const p = add(a, mul(T, .3 + k * .55)); st.add('iron', box(.34, .05, .75), T4(p[0], p[1] - .80, p[2] - .55)); } } };
     stairs(S.PA, () => Z - .95); stairs(S.PB, p => p[2] - .95);
     // the landings, the posts, the lamps
-    const lamps = S.posts.map(q => { const s = Math.sign(-q.n[0]) || 1, on = lit(q), b = struckBar(M, q, { L: barLen(midiOf(q.note), q.neon ? 3.2 : 3.4), w: .8, d: .24, along: [0, 1, 0], slot: q.neon ? 'steel' : 'brass', trim: 'blued', amp: .30 }); G0.add(b.group); ups.push(b.update);
+    const lamps = S.posts.map(q => { const s = Math.sign(-q.n[0]) || 1, on = lit(q), b = struckBar(M, q, { L: barLen(midiOf(q.note), q.neon ? 3.2 : 3.4), w: .8, d: .24, along: [0, 1, 0], slot: q.neon ? 'steel' : 'brass', trim: 'blued', amp: q.amp }); G0.add(b.group); ups.push(b.update);
       const f = b.foot, y = q.m[1]; st.add('iron', cyl(.13, 6.4, 12), T4(f[0], y + 1.0, f[2])).add('iron', rod([f[0], y - .9, f[2]], [f[0], y - .9, q.m[2]], .06)).add('brass', torus(.17, .05, 20, 7), T4(f[0], y + 3.4, f[2], Math.PI / 2)).add('brass', torus(.17, .05, 20, 7), T4(f[0], y - 1.6, f[2], Math.PI / 2)); for (let k = -2; k <= 2; k++) st.add('iron', box(1.5, .05, .10), T4(f[0] - s * .75, y - 1.05, f[2] + k * .3 - .3)); st.add('iron', box(.08, .10, 1.5), T4(f[0], y - 1.1, f[2] - .3)).add('iron', box(.08, .10, 1.5), T4(f[0] - s * 1.5, y - 1.1, f[2] - .3));
       if (!q.neon){ const c = [f[0] + s * .0, y + 4.9, f[2]], m = glowMat(GAS, 1), h = halo(tex, GAS, 1, 7), h2 = halo(tex, GAS, .3, 22); const g = new THREE.Mesh(lathe([[.0, -.42], [.26, -.40], [.42, .40], [.0, .42]], 6), m); g.position.set(...c); h.position.set(...c); h2.position.set(...c); G0.add(g, h, h2); st.add('iron', lathe([[.0, 1.15], [.07, 1.0], [.10, .85], [.56, .56], [.58, .48], [.0, .48]], 6), T4(...c)).add('iron', lathe([[.13, -.95], [.13, -.62], [.34, -.50], [.34, -.42], [0, -.42]], 6), T4(...c)); for (let k = 0; k < 6; k++){ const an = k / 6 * Math.PI * 2; st.add('iron', rod([c[0] + Math.sin(an) * .31, c[1] - .44, c[2] + Math.cos(an) * .31], [c[0] + Math.sin(an) * .50, c[1] + .5, c[2] + Math.cos(an) * .50], .025, 5)); }
         return { q, c, col: [1, .52, .16], k: 1, update(t){ const v = on(t); m.color.set(GAS).multiplyScalar(.10 + 9 * v); h.material.color.set(GAS).multiplyScalar(1.1 * v); h2.material.color.set(GAS).multiplyScalar(.20 * v); return v; } }; }
@@ -77,5 +79,5 @@ export default { n: 4, title: 'The lamplighter', solve, tower: { from: 190, to: 
     G0.add(st.mesh(M));
     const lights = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xffffff, 0, 34, 2); G0.add(l); return l; });
     return { group: G0, update(t){ ups.forEach(f => f(t)); const v = lamps.map(l => l.update(t)); lights.forEach((l, j) => { let i = -1; for (let k = j; k < 12; k += 4) if (t >= lamps[k].q.t) i = k; if (i < 0){ l.intensity = 0; return; } const L = lamps[i], nx = lamps[i + 4]; l.position.set(L.c[0], L.c[1] - .4, L.c[2] + 1.2); l.color.setRGB(...L.col); l.intensity = 190 * v[i] * L.k * (nx ? 1 - smooth(nx.q.t - .5, nx.q.t - .02, t) : 1); });
-      lamps.forEach((l, i) => { if (i > 6 && t < l.q.t - 1) return; AIR.uLamp.value[i % 7].set(...l.c, 1.5 * v[i]); AIR.uLampCol.value[i % 7].setRGB(...l.col); }); AIR.uLamp.value[7].set(...S.path.at(t).p, 1.0); AIR.uLampCol.value[7].setRGB(1, .55, .16); AIR.uLampN.value = 8; } };
+      lamps.forEach((l, i) => { if (i > 6 && t < l.q.t - 1) return; AIR.uLamp.value[i % 7].set(...l.c, 1.5 * v[i]); AIR.uLampCol.value[i % 7].setRGB(...l.col); }); AIR.uLamp.value[7].set(...S.path.at(t).p, 1.0 + .7 * smooth(3.5, 5.5, t) * (1 - smooth(8.4, 9.4, t))); AIR.uLampCol.value[7].setRGB(1, .55, .16); AIR.uLampN.value = 8; } };
   } };

@@ -7,7 +7,7 @@
    tines answer in a minor. The last note in E, G sharp, is the leading note of the new key.
    ============================================================ */
 import * as THREE from 'three';
-import { RM, BEAT, fall, rail, railFrames, spline, makePath, tune, camera, add, sub, mul, mix, dot, len, norm, smooth, smoother, clamp, lerp, facing, beside, into, outOfDoor, midiOf } from './path.js';
+import { RM, BEAT, fall, rail, railFrames, spline, makePath, tune, camera, add, sub, mul, mix, dot, len, norm, smooth, smoother, clamp, lerp, facing, beside, into, outOfDoor, rim, midiOf } from './path.js';
 import { doorIn, doorOut, LOW_SEA } from './plan.js';
 import { Slots, T4, basis, railGeo, struckBar, barLen, truss, cock, torus, lathe, cyl, pipe } from './kit.js';
 import { makeBirds } from './birds.js';
@@ -24,7 +24,7 @@ function winding(v0, v1, drop, { L = 100, bend = 34, turn = [14, 34], end = 20, 
   let lo = -1.5, hi = .3; for (let i = 0; i < 40; i++){ const m = (lo + hi) / 2; run(m)[N][1] > -drop ? hi = m : lo = m; } return run(lo);
 }
 function solve(){
-  const out = { ...doorOut(2), which: 'out' }, door = { ...doorIn(3), which: 'in' }, leave = outOfDoor(out, .55, [6.2, -1.6, .6], .42), a = leave.at(.97);
+  const out = { ...doorOut(2), which: 'out' }, door = { ...doorIn(3), which: 'in' }, leave = outOfDoor(rim(out, 0, -.45), .55, [6.2, -1.6, .6], .42), a = leave.at(.97);
   const lip = [8, 506.6, 43.5], enter = into(door, T_IN, { side: 4.6, up: 2.4, out: 3.4, T: .46 });
   // the leap is thrown so that the winding, whose shape is its own, ends at the door's lip
   let vL = [3.7, 2.6, -.94], fly, b, W; for (let i = 0; i < 16; i++){ fly = fall(LIP, lip, vL, FLY); b = fly.at(LAND); W = winding(b.v, enter.v0, b.p[1] - enter.A[1]); const e = sub(add(b.p, W[W.length - 1]), enter.A); if (Math.hypot(e[0], e[2]) < 1e-5) break; vL = [vL[0] - e[0] / FLY * .8, vL[1], vL[2] - e[2] / FLY * .8]; }

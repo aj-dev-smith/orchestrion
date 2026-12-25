@@ -49,6 +49,9 @@ export function carried(t0, t1, fn, kind = 'carried'){
   return { kind, t0, t1, at(t){ const a = fn(Math.max(t0, t - e)), b = fn(Math.min(t1, t + e)), d = Math.min(t1, t + e) - Math.max(t0, t - e) || 1; return { p: fn(t), v: mul(sub(b, a), 1 / d) }; } };
 }
 export const hold = (t0, t1, p) => carried(t0, t1, () => p, 'hold');
+/** a thing on a spring that is struck at speed v (a vector) gives way with it and comes back: how far it has gone u s after. Whatever
+    catches the marble is drawn on this same function, so nothing ever stops dead. w: how stiff (rad/s), z: how damped */
+export const dent = (v, { w = 13, z = .42 } = {}) => { const q = w * Math.sqrt(1 - z * z); return u => u <= 0 ? [0, 0, 0] : mul(v, Math.exp(-z * w * u) * Math.sin(q * u) / q); };
 
 /* ---------- curves ---------- */
 /** a smooth curve through points (centripetal Catmull-Rom), optional end tangents (directions) → u in 0..1 */
@@ -89,8 +92,8 @@ export const GAUGE = .5;                                  // between the two rod
 /** rolling on two rods: it turns about a smaller radius than its own, so more of the fall goes into spin */
 export const R_ROLL = Math.sqrt(RM * RM - GAUGE * GAUGE / 4), K_ROLL = .4 * (RM / R_ROLL) ** 2;
 const H = 1 / 600;
-function roll(M, v0, brakes, tMax){                        // brakes: [[c, from, to, shape?], …] along its length
-  const s = [0], v = [v0], q = M.L / M.M, K = -G / (1 + K_ROLL), acc = (s, v) => { const x = s < 0 ? 0 : s > M.L ? M.L : s, j = Math.min(M.M - 1, x / q | 0), u = x / q - j; let a = K * (M.dy[j] * (1 - u) + M.dy[j + 1] * u); for (const b of brakes) if (x >= b[1] && x <= b[2]) a -= b[0] * (b[3] ? b[3](x / M.L) : 1) * v; return a; };
+function rollOn(M, v0, brakes, tMax, wet = null){           // brakes: [[c, from, to, shape?], …] along its length · wet: { k, vt, flow } (see rail)
+  const s = [0], v = [v0], q = M.L / M.M, K = -(wet ? wet.k * wet.vt : G) / (1 + K_ROLL), kw = wet ? wet.k / (1 + K_ROLL) : 0, fw = wet ? wet.flow : 0, acc = (s, v) => { const x = s < 0 ? 0 : s > M.L ? M.L : s, j = Math.min(M.M - 1, x / q | 0), u = x / q - j; let a = K * (M.dy[j] * (1 - u) + M.dy[j + 1] * u) - kw * (v - fw); for (const b of brakes) if (x >= b[1] && x <= b[2]) a -= b[0] * (b[3] ? b[3](x / M.L) : 1) * v; return a; };
   while (s[s.length - 1] < M.L && s.length * H < tMax){
     const a = s[s.length - 1], b = v[v.length - 1], k1 = acc(a, b), k2 = acc(a + b * H / 2, b + k1 * H / 2);
     const nv = b + k2 * H; if (nv <= .02) return { s, v, stuck: a, T: Infinity, v1: 0 };
@@ -101,21 +104,25 @@ function roll(M, v0, brakes, tMax){                        // brakes: [[c, from,
 const bisect = (lo, hi, n, over) => { for (let i = 0; i < n; i++){ const m = (lo + hi) / 2; over(m) ? hi = m : lo = m; } return (lo + hi) / 2; };
 /** a rail from t0 along curve(u), entered at speed v0. T: the time it must take (the eddy brake is solved for it);
     v1: the speed it must leave at too (then the last `tail` of its length has a brake of its own);
-    brake: [from, to] the part of its length that is shod in copper (0..1); shape(u): how strong the shoes are along it. */
-export function rail(t0, curve, { v0 = 0, T = null, v1 = null, brake = [0, 1], tail = .3, shape = null, ...tag } = {}){
+    brake: [from, to] the part of its length that is shod in copper (0..1); shape(u): how strong the shoes are along it.
+    water: { k, vt } the same rail under water (as in `sink`): only what is left of its weight, k·vt, and the water's drag. Rolling
+    alone is slow there; if T asks for more, a CURRENT along the rail brings it: `.flow` is how fast the water must run (draw it). */
+export function rail(t0, curve, { v0 = 0, T = null, v1 = null, brake = [0, 1], tail = .3, shape = null, water = null, ...tag } = {}){
+  let wet = water ? { k: 2, vt: 2.6, flow: 0, ...water } : null; const roll = (M, v0, b, tMax) => rollOn(M, v0, b, tMax, wet);
   const M = measure(curve), va = Math.max(v0, .05), tMax = (T || 20) + 4, cut = v1 === null ? brake[1] : Math.max(brake[0], 1 - tail), B = (a, b = a) => [[a, brake[0] * M.L, cut * M.L, shape], ...(v1 === null ? [] : [[b, cut * M.L, M.L + 1]])];
+  const exit = a => v1 === null ? a : bisect(0, 60, 30, b => roll(M, va, B(a, b), tMax).v1 < v1), slow = f => { wet = { ...wet, flow: f }; return roll(M, va, B(0, exit(0)), tMax).T > T; };
+  if (wet && T && slow(0)) slow(bisect(0, 60, 36, f => !slow(f)) + .02);
   const F = roll(M, va, [], tMax), at_ = `rail at ${t0.toFixed(2)} s (L ${M.L.toFixed(1)}, drop ${(M.p(0)[1] - M.p(M.L)[1]).toFixed(1)})`; let c = 0, c1 = 0, R = F;
   if (F.stuck !== undefined) throw new Error(`${at_}: the marble stops ${F.stuck.toFixed(1)} u along`);
   if (T && F.T > T + 1e-3) throw new Error(`${at_}: even free it takes ${F.T.toFixed(2)} s, the music gives ${T.toFixed(2)} (more drop, or less length)`);
   if (v1 !== null && F.v1 < v1) throw new Error(`${at_}: it can leave at ${F.v1.toFixed(1)} u/s at most, asked ${v1.toFixed(1)}`);
-  const exit = a => v1 === null ? a : bisect(0, 60, 30, b => roll(M, va, B(a, b), tMax).v1 < v1);
   if (T){ c = bisect(0, 60, 34, a => roll(M, va, B(a, exit(a)), tMax).T > T); c1 = exit(c); R = roll(M, va, B(c, c1), tMax); if (R.stuck !== undefined || Math.abs(R.T - T) > .004) throw new Error(`${at_}: no brake makes it in ${T.toFixed(2)} s (got ${R.T.toFixed(2)})`); if (v1 !== null && Math.abs(R.v1 - v1) > .08) throw new Error(`${at_}: it leaves at ${R.v1.toFixed(2)}, asked ${v1.toFixed(2)}: a longer tail or another slope`); }
   else if (v1 !== null){ c1 = exit(0); R = roll(M, va, B(0, c1), tMax); }
   const end = T || R.T, n = R.s.length, warp = R.T / end;                                // (warp: 1 to a part in a thousand)
   const sAt = t => { const x = clamp((t - t0) * warp / H, 0, n - 1 - 1e-9), i = Math.floor(x), u = x - i, a = R.s[i], b = R.s[i + 1], p = R.v[i] * H, q = R.v[i + 1] * H, u2 = u * u, u3 = u2 * u;
     return Math.min(M.L, (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * p + (3 * u2 - 2 * u3) * b + (u3 - u2) * q); };
   const vAt = t => { const x = clamp((t - t0) * warp / H, 0, n - 1 - 1e-9), i = Math.floor(x); return lerp(R.v[i], R.v[i + 1], x - i); };
-  return { kind: 'rail', t0, t1: t0 + end, L: M.L, M, c, c1, free: F.T, brake: [brake[0], v1 === null ? brake[1] : 1], ...tag, s: sAt, speed: vAt, v1: vAt(t0 + end), at(t){ const s = sAt(t); return { p: M.p(s), v: mul(M.T(s), vAt(t)) }; } };
+  return { kind: 'rail', t0, t1: t0 + end, L: M.L, M, c, c1, free: F.T, flow: wet ? wet.flow : 0, wet, brake: [brake[0], v1 === null ? brake[1] : 1], ...tag, s: sAt, speed: vAt, v1: vAt(t0 + end), at(t){ const s = sAt(t); return { p: M.p(s), v: mul(M.T(s), vAt(t)) }; } };
 }
 /** what a rail's bends ask of the marble: [{ t, s, v, R: the radius, g: v² / R in the engine's own G }], every `dt` s */
 export function loads(q, dt = .02, e = .35){ const out = []; for (let t = q.t0 + dt; t < q.t1 - dt / 2; t += dt){ const s = clamp(q.s(t), e, q.L - e), v = q.speed(t), k = len(sub(q.M.T(s + e), q.M.T(s - e))) / (2 * e); out.push({ t, s, v, R: 1 / Math.max(k, 1e-6), g: v * v * k / G }); } return out; }
@@ -179,16 +186,19 @@ export function makePath(pieces, P){
   // its spin. On rods it rolls at v / R_ROLL, on a wall at v / RM, in a pendulum's socket it turns with the pendulum; what it
   // brings to a new surface slips away within a fifth of a second. In the air it keeps what it has, and a bar it strikes
   // grips it (GRIP of the way to rolling on that face): so an oblique blow sets it tumbling. Out of a door it comes rolling.
-  const HZ = 240, n = Math.ceil(P * HZ) + 2, Q = [[0, 0, 0, 1]], W = [], GRIP = .6, SLIP = .07; let w = first.kind === 'arc' ? mul(cross([0, 1, 0], at(0).v), 1 / RM) : [0, 0, 0], was = first, slip = [0, 0, 0], since = 0;
+  // In water it keeps its spin too, and loses it slowly (WET). A piece may say its own: spin(t) → rad/s, or, for a flight, `kick`:
+  // what the last thing that held it added as it let go.
+  const HZ = 240, n = Math.ceil(P * HZ) + 2, Q = [[0, 0, 0, 1]], W = [], GRIP = .6, SLIP = .07, WET = .8, loose = k => k === 'arc' || k === 'sink'; let w = loose(first.kind) ? mul(cross([0, 1, 0], first.at(Math.min(first.t1, first.t0 + (first.back || 0))).v), 1 / RM) : [0, 0, 0], was = first, slip = [0, 0, 0], since = 0;
   const rolls = (piece, t, v) => {
+    if (piece.spin) return piece.spin(t);
     if (piece.kind === 'rail'){ const s = piece.s(t), e = .6, k = sub(piece.M.T(Math.min(piece.L, s + e)), piece.M.T(Math.max(0, s - e))), T = piece.M.T(s), up = add([0, G, 0], mul(k, dot(v, v) / 1.2)), U = norm(sub(up, mul(T, dot(up, T)))); return mul(cross(U, v), 1 / R_ROLL); }
     if (piece.kind === 'vortex'){ const c = piece.c, p = piece.at(t).p, r = piece.r(t), k = piece.K / r, U = norm([-(p[0] - c[0]) / r * k, 1, -(p[2] - c[2]) / r * k]); return mul(cross(U, v), 1 / RM); }
     if (piece.pivot){ const r = sub(piece.at(t).p, piece.pivot); return mul(cross(r, v), 1 / dot(r, r)); } return [0, 0, 0]; };
   for (let i = 0; i < n; i++){ const t = i / HZ, { v, kind, piece } = at(t), last_ = piece === last && t > last.t1;
     if (piece !== was){ const t0 = piece.t0, a = was.at(was.t1).v, b = piece.at(t0).v, dv = sub(b, a);
-      if (kind === 'arc'){ if (was.kind === 'arc' && len(dv) > .6){ const N = norm(dv), u = sub(sub(a, mul(N, dot(a, N))), mul(cross(w, N), RM)); w = add(w, mul(cross(N, u), GRIP * 5 / 7 / RM)); } }
+      if (loose(kind)){ if (piece.kick) w = add(w, piece.kick); if (kind === 'arc' && was.kind === 'arc' && len(dv) > .6){ const N = norm(dv), u = sub(sub(a, mul(N, dot(a, N))), mul(cross(w, N), RM)); w = add(w, mul(cross(N, u), GRIP * 5 / 7 / RM)); } }
       else { slip = sub(w, rolls(piece, t0, b)); since = t0; } was = piece; }
-    if (kind !== 'arc' && !last_) w = add(rolls(piece, t, v), mul(slip, Math.exp(-(t - since) / SLIP)));
+    if (kind === 'sink') w = mul(w, Math.exp(-1 / HZ / WET)); else if (kind !== 'arc' && !last_) w = add(rolls(piece, t, v), mul(slip, Math.exp(-(t - since) / SLIP)));
     W.push(w); const a = len(w) / HZ, x = norm(w), s = Math.sin(a / 2), q = qmul([x[0] * s, x[1] * s, x[2] * s, Math.cos(a / 2)], Q[i]), l = Math.hypot(...q); Q.push(q.map(z => z / l)); }
   const spin = t => { const x = clamp(t * HZ, 0, n - 1), i = Math.floor(x), u = x - i, w = W[Math.min(n - 1, i)], a = len(w) / HZ * u, d = norm(w), s = Math.sin(a / 2); return qmul([d[0] * s, d[1] * s, d[2] * s, Math.cos(a / 2)], Q[i]); };
   /** where it is on average within ± w s: what a camera follows */
@@ -198,12 +208,15 @@ export function makePath(pieces, P){
 
 /* ---------- things it strikes ----------
    strike = { t, note, voice, vel, p: the point of contact, n: which way it was pushed (unit), … } */
+/** how hard a bar must swing to send back `vOut` of a marble that came at `vIn` (both along its face's normal, of a lossy blow, E of it
+    returned): its speed w at the contact and the wind-up `amp` of kit.js swat() that has it. The energy is seen going in. */
+const E_BAR = .2; export const stroke = (vIn, vOut) => { const w = (vOut - E_BAR * vIn) / (1 + E_BAR); return { w, amp: clamp(w * .11 / 1.7, .05, .75) }; };
 /** a chain of true arcs over bars: hits = [{ t, p }] (the marble's CENTRE at each contact). Every bar is turned to the
     blow it gives: its face looks along the change of velocity. → { pieces, bars: [{ t, c, n, dv }] } between them. */
 export function hops(hits, { vIn = null, vOut = null } = {}){
   const pieces = []; for (let i = 0; i + 1 < hits.length; i++) pieces.push(arc(hits[i].t, hits[i].p, hits[i + 1].p, hits[i + 1].t - hits[i].t));
   const bars = hits.map((h, i) => { const a = i ? pieces[i - 1].at(h.t).v : vIn, b = i < pieces.length ? pieces[i].at(h.t).v : vOut; if (!a || !b) return null; const d = sub(b, a), n = norm(d); if (dot(b, n) <= 0){ const T = i < pieces.length ? pieces[i].t1 - h.t : 0; throw new Error(`hops: after the bar at ${h.t.toFixed(2)} s the marble still moves INTO it (${dot(b, n).toFixed(2)} u/s along its face's normal)${T ? `: a hop of ${T.toFixed(2)} s that leaves level drops ${(G * T * T / 2).toFixed(2)} u at most, this one drops ${(h.p[1] - hits[i + 1].p[1]).toFixed(2)}` : ''}`); }
-    return { ...h, n, dv: len(d), c: sub(h.p, mul(n, RM)) }; });
+    return { ...h, n, dv: len(d), c: sub(h.p, mul(n, RM)), ...stroke(-dot(a, n), dot(b, n)) }; });
   return { pieces, bars };
 }
 
@@ -234,9 +247,13 @@ export const HATCH = { R: 3.4 };
 const right = h => norm(cross([0, 1, 0], h.n));
 /** the leap in: a true arc from a rail's lip (side / up / out from the door's middle) through that middle at tIn, and on inside.
     Give its .v0 to the rail (through(…, { t1: v0 }), rail(…, { v1: len(v0) })) and the join is smooth. */
-export function into(h, tIn, { side = 0, up = 1.5, out = 4, T = .45, on = .34 } = {}){ const A = add(h.c, add(add(mul(h.n, out), mul(right(h), side)), [0, up, 0])), q = arc(tIn - T, A, h.c, T); return fall(tIn - T, A, q.v0, T + on); }
-/** the leap out: at rest behind the door until t0 − back, through its middle at t0 with velocity v = [along n, to its right, up] and on for T */
-export function outOfDoor(h, t0, v, T, back = .3){ const V = add(add(mul(h.n, v[0]), mul(right(h), v[1])), [0, v[2], 0]), A = sub(h.c, sub(mul(V, back), [0, -G * back * back / 2, 0])); return fall(t0 - back, [A[0], h.c[1] - V[1] * back - G * back * back / 2, A[2]], [V[0], V[1] + G * back, V[2]], back + T); }
+export function into(h, tIn, { side = 0, up = 1.5, out = 4, T = .45, on = .9 } = {}){ const A = add(h.c, add(add(mul(h.n, out), mul(right(h), side)), [0, up, 0])), q = arc(tIn - T, A, h.c, T); return fall(tIn - T, A, q.v0, T + on); }
+/** a door's middle moved within its opening: where the marble crosses it */
+export const rim = (h, x, y) => ({ ...h, c: add(add(h.c, mul(right(h), x)), [0, y, 0]) });
+/** is a point behind a door seen from the eye through its opening? (what the marble's own shader asks of every pixel of it) */
+export const inOpening = (eye, p, h, R = HATCH.R) => { const a = dot(sub(eye, h.c), h.n), b = dot(sub(p, h.c), h.n); if (b >= 0 || a <= 0) return b >= 0; return len(sub(mix(eye, p, a / (a - b)), h.c)) < R; };
+/** the leap out: at rest behind the door until t0 − back (it must be out of the eye's sight there: the test asks), through its middle at t0 with velocity v = [along n, to its right, up] and on for T */
+export function outOfDoor(h, t0, v, T, back = Math.min(t0, .62)){ const V = add(add(mul(h.n, v[0]), mul(right(h), v[1])), [0, v[2], 0]), A = sub(h.c, sub(mul(V, back), [0, -G * back * back / 2, 0])); return Object.assign(fall(t0 - back, [A[0], h.c[1] - V[1] * back - G * back * back / 2, A[2]], [V[0], V[1] + G * back, V[2]], back + T), { back }); }
 /** do all four corners of a camera's frame look through the opening, and is the marble not in the way? (the mattes' ends) */
 export function frameInHatch(cam, hatch, aspect = 16 / 9){
   const f = norm(sub(cam.aim, cam.eye)), r = norm(cross(f, [0, 1, 0])), u = cross(r, f), k = Math.tan(cam.fov * Math.PI / 360); let worst = 0;

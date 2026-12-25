@@ -8,7 +8,7 @@
    unbroken line. The throat slings it out over the dusk; a second of flight, the throat's gold ring still sounding; the tune's last note is where it lands.
    ============================================================ */
 import * as THREE from 'three';
-import { G, RM, BEAT, arc, rail, railFrames, through, spline, vortex, hops, makePath, tune, camera, add, sub, mul, len, norm, cross, smooth, lerp, facing, beside, into, outOfDoor, midiOf, polar } from './path.js';
+import { G, RM, BEAT, arc, rail, railFrames, through, spline, vortex, hops, makePath, tune, camera, add, sub, mul, len, norm, cross, smooth, lerp, facing, beside, into, outOfDoor, rim as rimOf, midiOf, polar } from './path.js';
 import { doorIn, doorOut, LOW_SEA } from './plan.js';
 import { Slots, T4, railGeo, struckBar, barLen, cock, torus, lathe, cyl, ball, rod, pipe, metal, again, halo } from './kit.js';
 
@@ -23,7 +23,7 @@ function spin(out){
 const wallN = (S, t) => { const r = S.r(t), f = S.phi(t), k = S.K / r, q = Math.hypot(k, 1); return [Math.cos(f) * k / q, -1 / q, -Math.sin(f) * k / q]; };
 function solve(){
   const out = { ...doorOut(3), which: 'out' }, door = { ...doorIn(4), which: 'in' }, bowl = spin([.985, .17]), t0 = bowl.t0, e0 = bowl.at(t0);
-  const leave = outOfDoor(out, .5, [7.4, -1.6, .6], .36), a = leave.at(.86), run = rail(.86, through([a.p, [-16.4, 345.4, 28.6], e0.p], { t0: a.v, t1: e0.v }), { v0: len(a.v), T: t0 - .86, v1: len(e0.v), brake: [0, 1], tail: .35 });
+  const leave = outOfDoor(rimOf(out, 0, -.95), .5, [7.4, -1.6, .6], .36), a = leave.at(.86), run = rail(.86, through([a.p, [-16.4, 345.4, 28.6], e0.p], { t0: a.v, t1: e0.v }), { v0: len(a.v), T: t0 - .86, v1: len(e0.v), brake: [0, 1], tail: .35 });
   const x = bowl.at(TEND), T_IN = 13.6, fall_ = arc(TEND, x.p, add(add(x.p, mul(x.v, LAND - TEND)), [0, -G * (LAND - TEND) ** 2 / 2, 0]), LAND - TEND), bar0 = fall_.at(LAND).p;
   const enter = into(door, T_IN, { side: 4.8, up: 2.2, out: 3.8, T: .44 }), r0 = [bar0[0] + 6.3, bar0[1] - .7, bar0[2] + 3.0], hop = arc(LAND, bar0, r0, HOP), hv = hop.at(LAND + HOP).v;
   const cord = rail(LAND + HOP, spline([r0, [10.72, 310.41, 37.93], [19.44, 303.40, 34.47], [19.16, 299.28, 30.99], enter.A], { t0: hv, t1: enter.v0 }), { v0: len(hv), T: enter.t0 - LAND - HOP, v1: len(enter.v0), brake: [0, 1], tail: .3 });
@@ -36,7 +36,7 @@ function solve(){
   const ticks = []; const F0 = bowl.phi(t0), F1 = bowl.phi(TEND); for (let k = Math.ceil(F0 / Math.PI * RIBS); k <= F1 / Math.PI * RIBS; k++){ const f = k * Math.PI / RIBS; let lo = t0, hi = TEND; for (let i = 0; i < 40; i++){ const m = (lo + hi) / 2; bowl.phi(m) < f ? lo = m : hi = m; } if (k % 2 && bowl.r(lo) > FINE) continue; const n = wallN(bowl, lo); const u = (lo - t0) / (TEND - t0), rib = { t: lo, voice: 'click', hard: .5, p: add(bowl.at(lo).p, mul(n, RM)), n: mul(n, -1), kind: 'rib', echo: .12 }; ticks.push({ ...rib, f: 1176, d: .008, vel: .20 + .06 * u }, { ...rib, f: 392, d: .016, vel: (.14 + .42 * u * u) * (1 + .8 * smooth(8.0, 8.5, lo)) * (bowl.r(lo) < FINE ? .75 : 1) }); }
   // the gold ring of the throat rings as the marble leaves it: the pitch the ribs were climbing to, confirmed
   const nT = wallN(bowl, TEND), rim = { t: TEND, p: add(x.p, mul(nT, RM)), n: mul(nT, -1), kind: 'rib', echo: .5 };
-  const strikes = [{ ...rim, voice: 'bowls', note: 'G3', vel: .46, dur: 1.0 }, { ...rim, voice: 'bells', note: 'G2', vel: .40, dur: 1.1 }, { ...last, voice: 'click', f: 96, d: .11, hard: .08, vel: .55 }, ...tongues, ...tongues.map(q => ({ ...q, voice: 'kalimba', vel: q.vel * .34 })), last, { ...last, voice: 'vibes', vel: .5 }, ...threads, ...ticks,
+  const strikes = [{ ...rim, voice: 'bowls', note: 'G3', vel: .46, dur: 1.0 }, { ...rim, voice: 'bells8', note: 'G2', vel: .40, dur: 1.1 }, { ...last, voice: 'click', f: 96, d: .11, hard: .08, vel: .55 }, ...tongues, ...tongues.map(q => ({ ...q, voice: 'kalimba', vel: q.vel * .34 })), last, { ...last, voice: 'vibes', vel: .5 }, ...threads, ...ticks,
     ...[[2.7, 'A2', .24], [4.7, 'F2', .24], [6.2, 'D2', .24], [6.2, 'F#3', .14], [6.7, 'G2', .22], [LAND, 'D#2', .38], [LAND, 'A#2', .24], [T_IN, 'G2', .30], [T_IN, 'D3', .22]].map(([t, note, vel]) => ({ t, voice: 'bass', note, vel, kind: 'tower', echo: .4 }))];
   const near = beside(path, [0, 0, 0], .5), mid = [C[0], C[1] - 5, C[2]];
   const cam = camera([
