@@ -30,7 +30,7 @@ describe('The Furnace: the song forges the moon', () => {
   });
   it('the ball never jumps: it turns between blows and at last shows its face', () => {
     let q = G.q(0).slice(); for (let t = 1 / 60; t < G.P + 6; t += 1 / 60){ const k = G.q(t).slice(), d = Math.abs(q.reduce((s, v, i) => s + v * k[i], 0)); expect(2 * Math.acos(Math.min(1, d)), `t ${t}`).toBeLessThan(.2); q = k; }
-    const end = G.q(at(W.face[1]) + .1); expect(Math.abs(end.reduce((s, v, i) => s + v * FACE[i], 0))).toBeGreaterThan(.99999);
+    const end = G.q(at(W.face[0][1]) + .1); expect(Math.abs(end.reduce((s, v, i) => s + v * FACE[i], 0))).toBeGreaterThan(.99999);
   });
   it('the loop closes without a jump: the ball, the hammers and the heat', () => {
     const e = 1e-4, a = G.q(G.P - e).slice(), b = G.q(G.P + e).slice(); expect(Math.abs(a.reduce((s, v, i) => s + v * b[i], 0))).toBeGreaterThan(.99999);

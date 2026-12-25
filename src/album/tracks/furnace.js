@@ -366,7 +366,7 @@ export default {
     falls: [[FALL1, 8], [FALL2, 8]], pour: [FLARE, 3], sparks: [27, 29, 31].map(m => [M(m, .5), 3.5]),
     heat: [[0, .8], [WAIL1, .85], [FALL1, .7], [HAM2 - .1, .66], [HAM2, .9], [WAIL2, .95], [SOLVET, .76], [SWELL - .1, .7], [SWELL + 1, .42], [BREAK - .1, .46], [BREAK, .85], [FLASH, 1], [HAMMERS, .96], [FLARE, 1.12], [DIES, 1], [EBB - .1, .95],
            [EBB + 1, .7], [M(53), .46], [EMBERS, .26], [QUANTUS, .10], [TUNE, .05], [LAST, 0], [END, 0]],
-    cold: [[M(51), 0], [M(54), .25], [M(59), .8], [QUANTUS, 1], [END, 1]], face: [M(50), M(62)],     // the cold light, and when the ball turns its face to us
+    cold: [[M(51), 0], [M(54), .25], [M(59), .8], [QUANTUS, 1], [END, 1]], face: [[M(50), M(62)]],     // the cold light, and when the ball turns its face to us
     tune: [0, 1.5, 2, 3, 4, 7].map(o => TUNE + o),                                               // six bells, six temper colours: straw, bronze, purple, peacock, pale blue, silver
     choir: [...sung(lead, 's'), ...sung(alto, 'a'), ...sung(bassline, 'b'), ...P.horns.map(([b, n, v, d]) => [b, num(n), d, v, 'h']), ...P.organ.map(([b, n, v, d]) => [b, num(n.split('|')[0]), d, v, 'o'])],
     // the two stairs: the tune's own line, and whoever goes down under it (the wail an octave lower, the horns in the Dies)

@@ -2,7 +2,7 @@
 
 Verdi, *Dies irae* (opening chorus, *Messa da Requiem*, 1874). G minor, Allegro agitato, half note = 80,
 written here as quarter = 160 in 4 (1 beat = .375 s). 276 beats, loop 107.3 s. songTime of beat b = 2.6 + .375 b.
-Song: `src/album/tracks/furnace.js` (`_form` exports every section's beat). `film: []` and the stage are open.
+Song: `src/album/tracks/furnace.js` (`_form` exports every section's beat). `film: []` is open; the stage and the room are built (last section).
 
 ## Form
 
@@ -77,3 +77,40 @@ beat; `walk` [beat, length], the 22 blows from 138 (a quarter each, the last fou
 
 Moments: 41 (the first off-beat answer), 96 (everything stops), 161 (the pour, the loudest bar), 196 (the lights
 go out at once), 260 (the bell). `album.note` is G4.
+
+# The world: the forging of the moon
+
+`src/rooms/furnace.js`. A round iron forge (a wall 160 u in radius) built round one ball of metal, 66 u across, at (0, 60, -112).
+The song's drums hammer it, and when it is cold it is the Moon: every crater on it was a blow. No lights: one lamp,
+the ball, is worked out in every shader (`furnace-light.js`), and `mood`'s two fills follow it for the machines.
+
+| what | played by |
+|---|---|
+| black shell cracks open | the four chords, beats 0 2 4 6, a quarter each |
+| five steam hammers over the ball (rams 0-3 at 128, 52, 170 and 10 degrees; the Maul at 90) | `blows` go round the rams, `answers` are the Maul, `walk` marches 2 0 1 3. 66 blows |
+| the ball turns between blows | solved backward: each crater of the finished face lies under its hammer when it lands |
+| wall of furnace mouths, a terrace a semitone | `choir`: every note of the belt, horns and organ, open as long as it is held |
+| two stairs of 14 basins, a semitone a step | `falls1` (the tune), `falls2` (the voice under it); a slide on the unison runs; both flood at the pour, 161 |
+| runners in the sand to every machine | a slug of metal reaches each machine's pad on its strike |
+| heat, draught, embers, fog | `heat` |
+| last turn, 200 to 248 | `face`: seas, then Tycho's rays, come round to us as it cools |
+| six temper colours cross the ball | the six bells, `tune`: straw, bronze, purple, peacock, pale blue, silver |
+| moonlight fills the runners to the tap hole | LAST, 268, as the marble goes down |
+
+Score (pure): `furnace-score.js`, tested in `test/room-furnace.test.js`. Another song is forged by its own drums. A second
+lap: the moon goes out, the ball turns back, black by the first blow.
+
+## For the film
+
+Poses that held up (eye, aim, fov): the hall `0,12,86 / 0,48,-60 / 46`; the ball `0,30,40 / 0,58,-112 / 28`; its
+side `-20,50,-10 / 0,60,-112 / 42`; crown from below `-40,60,-50 / -8,98,-112 / 50`; from behind, over the stage
+`0,70,-205 / 0,30,20 / 60`; band under the ball `-28,3,40 / 2,16,-40 / 60`; drums under the ball `22,.5,14 / 17,46,-112 / 66`;
+from the right `38,10,32 / -10,8,-30 / 58`; a stair `-52,30,-28 / -62,38,-66 / 60`; tap hole `3,-1.6,17 / 4.5,-5.5,1 / 46`.
+
+- The wall is at 160 u from (0, -62): keep z under 90 on the axis. A roof beam and crane girders cross above y 95 near z 0.
+- `stage` looks down at the machines and cuts the ball off: the film has to look up.
+- Ball in frame from beat 200: the turn is slow (18 s) and worth one long shot. Bells at 260-267 want the ball large.
+- The belt hides the lower third of the ball from low, central eyes; from x = -28 or 38 it clears.
+
+For track 8: `solveFurnace(cues).hits` holds every crater (`p` a unit vector on the ball, `r` radians, `sea`, `rays`);
+`FACE` is its final attitude, `SUN` its place. The last frame is a full moon lit from the upper left.
