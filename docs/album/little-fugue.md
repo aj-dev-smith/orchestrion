@@ -25,30 +25,31 @@ then .32 more, and the chord is at 269.32. The table has the even beats; `_form`
 
 | `_form` | beat | bar | what happens | dBFS |
 |---|---|---|---|---|
-| `subject` | 0 | 1 | 1st entry: soprano, G minor, alone | −25.2 |
-| `answer` | 20 | 6 | 2nd: alto, D minor | −20.5 |
-| `third` | 46 | 12½ | 3rd: tenor, G minor | −18.8 |
-| `pedal` | 66 | 17½ | 4th: pedal, D minor. The first time all the threads are on the loom | −17.3 |
-| `episode1` | 84 | 22 | falling fifths, no pedal | −20.5 |
+| `subject` | 0 | 1 | 1st entry: soprano, G minor, alone | −22.6 |
+| `answer` | 20 | 6 | 2nd: alto, D minor | −20.1 |
+| `third` | 46 | 12½ | 3rd: tenor, G minor | −17.8 |
+| `pedal` | 66 | 17½ | 4th: pedal, D minor. The first time all the threads are on the loom | −16.8 |
+| `episode1` | 84 | 22 | falling fifths, no pedal | −20.7 |
 | `tenorFalse` | 96 | 25 | the tenor starts the subject and gives it up after a bar | |
-| `subject5` | 100 | 26 | 5th: soprano, G minor, over a pedal D with a trill | −17.8 |
-| `episode2` | 118 | 30½ | | −20.5 |
-| `flat` | 128 | 33 | 6th: alto, B flat major | −21.2 |
+| `subject5` | 100 | 26 | 5th: soprano, G minor, over a pedal D with a trill | −18.2 |
+| `episode2` | 118 | 30½ | | −20.3 |
+| `flat` | 128 | 33 | 6th: alto, B flat major | −20.6 |
 | `steal` | 135 | 34¾ | the tenor takes that subject out of the alto's hands and finishes it | |
-| `episode3` | 148 | 38 | | −20.1 |
-| `sun` | 160 | 41 | 7th: pedal, B flat major, soprano trilling | −16.6 |
-| `tune` | 175 | 44¾ | the marble's tune, gold bells: F5 B♭5 A5 F5, G5 D5 (nine beats, to 184) | −15.7 |
-| `episode4` | 180 | 46 | | −19.9 |
-| `quiet` | 198 | 50½ | 8th: soprano, C minor | −22.0 |
-| `whisper` | 216 | 55 | the lowest point | −27.9 |
-| `climb` | 228 | 58 | the tenor climbs by semitones under the soprano | −20.1 |
-| `peak` | 240 | 61 | the high B flat; a snare roll from 246 | −17.4 |
-| `last` | 250 | 63½ | 9th: pedal, G minor, everyone | −15.7 |
-| `rit` | 264 | 67 | five beats for four | −16.0 |
+| `episode3` | 148 | 38 | | −19.8 |
+| `sun` | 160 | 41 | 7th: pedal, B flat major, soprano trilling | −16.3 |
+| `tune` | 175 | 44¾ | the marble's tune, gold bells: F5 B♭5 A5 F5, G5 D5 (nine beats, to 184) | −17.0 |
+| `episode4` | 180 | 46 | | −20.5 |
+| `quiet` | 198 | 50½ | 8th: soprano, C minor | −25.8 |
+| `whisper` | 216 | 55 | the lowest point | −28.5 |
+| `climb` | 228 | 58 | the tenor climbs by semitones under the soprano | −19.1 |
+| `peak` | 240 | 61 | the high B flat; a snare roll from 246 | −15.9 |
+| `last` | 250 | 63½ | 9th: pedal, G minor, everyone | −14.8 |
+| `rit` | 264 | 67 | five beats for four | −15.8 |
 | `chord` | 269 | 68 | G major, the loudest moment; harp G B D half a beat apart; the loom ticks down | −13.1 |
 | `end` | 280 | | | |
 
-Mean level (dBFS RMS) of each section of the film's own mix. The whole: integrated −16.0 LUFS, range 10.7 LU, true peak −3.1 dBFS.
+Mean level (dBFS RMS) of each section of the film's own mix. The whole: integrated −16.3 LUFS, range 11.2 LU, true peak −2.8 dBFS.
+The louder machine of the voice that has the subject is .7 to 5 dB over the loudest machine of any other voice, in every entry.
 
 ## For the room and the film
 
@@ -73,11 +74,14 @@ A mill the size of a cathedral, whose vault was never built. The fugue weaves it
   the thread tightens before it plays and shivers when it does. The gold thread runs from the belt to the voice with the subject.
   Under every machine lies a carpet in its voice's dye, and its pad's valance is dyed too: the machines' own paint is not ours to change.
 - **Four bobbins** hold exactly the thread their voices need, and are bare on the chord.
-- **The old entries answer**: when a new one starts, the earlier subjects wake together and a front runs through each, note for note with the
-  new one (`relight`: two waves, so an old one dies away under the next; a false start wakes nobody). On the chord, all of them (`blaze`).
+- **The old entries answer**: when a new one starts, the earlier subjects wake together and a bright spot runs through each, note for note with the
+  new one, its light trailing behind (`relight`: two waves, so an old one dies away under the next; a false start wakes nobody). On the chord, all of them (`blaze`).
 - **The building keeps time**: the loom takes a tooth on every printed beat, the wheels step, each kick sends a ripple up the cloth and
-  a glint along the batten's lip, a voice's piers glow with its notes. On the chord the rod locks on the last rib and shudders; the four
-  strokes of the harp run home along the ribs and the cloth.
+  a glint along the batten's lip, a voice's piers glow with its notes, and the glow walks down the nave. The last rib's two catches close on the rod a notch
+  a beat (`latch`), shut on the chord, and open when the cloth is let go. The rod shudders; the four strokes (gold, then blue, green, crimson) run home along
+  the ribs and the cloth. Nothing that turns strobes at 30 frames a second, and wheels, sky and bobbins are where the next lap finds them (tested).
+- **The voice with the subject stands in front** (`uLead`): its fresh cloth, its warp and its threads are brighter and thicker than the others'. `held` caps every
+  driven dye below white, so the hue survives.
 - **The marble's tune is woven too**: its nine beats are gold picks right across the cloth, and a gold selvedge.
 - **The sun is behind the cloth**, so the same score lies in coloured light on the floor, the machines' pads and the piers.
 - **The building takes the dye**: a voice's pier, skeins and runnel take its colour when it enters.
@@ -100,8 +104,8 @@ Where things are (x right, z to the audience, floor −5.5):
 
 ## The film
 
-50 shots, one a line in `FILM` (the track file), `filmCarry` on, written in even beats. Two rules, the same as the eye's: an entry is a
-cut to its colour (the 3rd, 6th, 8th and 9th open on that voice's shuttle, then go to its machine), and between entries the camera goes
+A shot a line in `FILM` (three lines hold two) (the track file), `filmCarry` on, written in even beats. Two rules, the same as the eye's: an entry is a
+cut to its colour (the 3rd, 8th and 9th open on that voice's shuttle, the 7th on its pipes, then go to its machine), and between entries the camera goes
 to see the roof grow. Every cut lies .05 beat before its beat. Almost no shot is a machine alone (the six marbles at 222 are): the loom, its thread or its carpet is there too.
 
 | beats | what is seen |
@@ -109,17 +113,17 @@ to see the roof grow. Every cut lies .05 beat before its beat. Almost no shot is
 | to 0 | the marble falls from its port against the morning and is thrown to its magnet; the crimson shuttle leaves the selvedge |
 | 0–20 | one thread: the shuttle, the harp column under the loom, the belt very near |
 | 20–46 | green: the first sight of the whole mill, the grand, two threads in the cloth, the two machines from above on their carpets |
-| 46–66 | amber: its shuttle, the horns, the marimba, then along the rails until the blue shuttle starts |
+| 46–66 | amber: its shuttle, the horns, the marimba, then the two bobbins: the amber one half given away, the blue one still full |
 | 66–84 | blue: organ, pogo bass from above; the stairs |
 | 84–100 | the rod goes over: the first roof. The marbles from under them. The horns' false start |
-| 100–128 | the soprano takes it, the old entries light again; the crimson shuttle; the mill from its aisle; from under the new roof |
+| 100–128 | the soprano takes it, the old entries light again; the crimson shuttle head on, down its own rail; the mill from its aisle; from under the new roof |
 | 128–160 | the sun through the glasses, the amber shuttle takes the subject, the belt from the side, the score on the floor, the fill |
-| 160–198 | the vault in full sun, pipes, trill, the marble's tune on its bells and in the cloth, the rod under the sky, hammers |
-| 198–228 | the crimson shuttle, down its thread to the bow wheel; the mill in slate, the harp; outside over the roof in cloud; six marbles very near |
+| 160–198 | the pipes, then the vault in full sun; pipes, the trill from behind the cloth, the marble's tune on its bells and in the cloth, the rod under the sky, hammers |
+| 198–228 | the crimson shuttle; a cut to the bow wheel; the mill in slate, the harp; outside over the roof in cloud; six marbles very near |
 | 228–250 | the amber shuttle's climb, then one rise up the cloth and back; the roll |
-| 250–264 | the blue shuttle, the pedal from the floor, four shuttles, the belt from over its magnets |
-| 264–271 | one take on the rod: it comes home on the chord and the whole roof lights |
-| 271 – end | the magnet lets go, the marble drops through the floor; the cloth is let go and the sky is where it was; the drain |
+| 250–264 | the blue shuttle along its rail, the pipes and up with their light, the four threads square on, the belt from over its magnets |
+| 264–271 | the catch closes on the rod; from 267.45 the camera stands still: home on the chord, and the light runs back down the roof |
+| 271 – end | one move down with the marble, to the drain before it gets there; it drops through the floor; the cloth is let go and the sky is where it was; the drain |
 
 - **In the count-in the picture stands still.** The film's clock holds at beat −5.03 until songTime 0 (`filmBeat` in main.js), so
   the opening camera is placed there and sees the whole fall. The entry at −9.4 is the same pose.
@@ -133,7 +137,9 @@ to see the roof grow. Every cut lies .05 beat before its beat. Almost no shot is
 - **The belt** plays each subject note for note up to its last bar and a quarter, then in quavers. Between entries it takes the
   quavers of the leading line. It leaves out a few notes more (`REST`) so that the juggle breaks no limit. The machines play
   those notes, so nothing is missing.
-- **Trills.** The short ones are written out as main note, upper note, main note. The long ones alternate in semiquavers.
+- **Trills.** The short ones are written out as main note, upper note, main note. The long ones start on the upper note, ease from quavers into semiquavers, swell, and
+  stop on the main note (`trill`).
+- **The last chord** keeps its root: the organ holds G2 G3 B3 to the end, the pogo plucks a low G again at +4 and +7, and the loom runs down in four slower and slower blows.
 - **Handed over.** Three low E flats the harp could not reach and five notes below its range go to the grand; one low D in
   bar 26 goes from the marimba to a horn; three quick Cs in bar 13 go from the grand to the tongue drum. One turn of
   the tenor's trill in bar 18 is left out.

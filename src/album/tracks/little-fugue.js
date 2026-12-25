@@ -313,8 +313,10 @@ const touch = (v, e, next) => { const s = entryAt(v, e.q), x = s ? since(s, e.q)
   const k = x >= 0 && x < 88 ? (e.d >= 6 ? .95 : e.d >= 4 ? .75 : e.d >= 2 ? (x >= 16 && x < 32 ? .6 : .78) : .86) : e.d >= 8 ? .95 : e.d >= 4 ? .92 : e.d >= 2 ? .8 : .88;
   return next && next.n === e.n ? Math.min(.6, k) : k; };
 /** where a free voice needs lifting into the light: [machine, from bar, to bar, how much] */
-const LIFT = [['harpcolumn', 6, 11, 1.6], ['kalimba', 6, 11, 1.6], ['staircase', 6, 11, 1.45], ['harpcolumn', 11, 12.5, 1.35], ['kalimba', 11, 12.5, 1.35], ['dulcimer', 11, 12.5, 1.2], ['dulcimer', 12.5, 17.5, 1.4], ['harpcolumn', 13, 17, 1.7], ['kalimba', 13, 17, 1.6], ['bowwheel', 13, 17.5, 1.45],
-  ['harpcolumn', 17.5, 22, 1.4], ['marimba', 17.5, 22, 1.25], ['bowwheel', 17.5, 22, 1.15], ['marimba', 26, 30.5, 1.3], ['harpcolumn', 33, 38, 1.1], ['marimba', 41, 45.75, 1.2], ['dulcimer', 50.5, 55, 1.4], ['glassharp', 50.5, 55, 1.4], ['harpcolumn', 63.5, 67, 1.2], ['dulcimer', 63.5, 67, 1.12], ['marimba', 63.5, 67, 1.12]];
+const LIFT = [['harpcolumn', 1, 6, 1.35], ['dulcimer', 6, 11, 1.5], ['tonguedrum', 6, 11, 1.3], ['glassharp', 6, 11, 1.25], ['kalimba', 6, 11, .9], ['staircase', 6, 11, .8], ['harpcolumn', 11, 12.5, 1.35], ['kalimba', 11, 12.5, 1.35], ['dulcimer', 11, 12.5, 1.2],
+  ['dulcimer', 12.5, 17.5, 1.2], ['harpcolumn', 13, 17, 1.4], ['kalimba', 13, 17, 1.2], ['bowwheel', 13, 17.5, 1.3], ['tonguedrum', 13, 14.5, .7], ['marimba', 12.5, 17.5, 1.3],
+  ['harpcolumn', 17.5, 22, 1.2], ['bowwheel', 19.5, 22, 1.15], ['harpcolumn', 26, 30.5, 1.4], ['kalimba', 26, 30.5, 1.3], ['bowwheel', 26, 28, 1.3], ['dulcimer', 33, 34.75, 1.5], ['kalimba', 33, 34.75, .85], ['kalimba', 34.75, 38, .72], ['harpcolumn', 34.75, 38, .9], ['marimba', 34.75, 38, 1.4], ['horns', 34.75, 38, 1.3],
+  ['harpcolumn', 41, 43, .85], ['kalimba', 41, 43, .8], ['harpcolumn', 50.5, 55, 1.3], ['bowwheel', 50.5, 52.5, 1.3], ['dulcimer', 50.5, 55, .95], ['glassharp', 50.5, 55, 1.1], ['dulcimer', 63.5, 67, 1.12], ['marimba', 63.5, 67, 1.05], ['harpcolumn', 65.5, 67, .8], ['kalimba', 65.5, 67, .72], ['staircase', 65.5, 67, .75]];
 const lift = (k, q) => LIFT.reduce((g, [m, a, b, x]) => m === k && q >= (a - 1) * 16 && q < (b - 1) * 16 ? g * x : g, 1);
 
 // ---- the machines ----------------------------------------------------------------------------------------
@@ -337,9 +339,11 @@ const put = (k, ...ev) => (P[k] ||= []).push(...ev.map(([b, n, v, d]) => [r4(b),
 const keys = s => new Set(s.split(' ').map(num));
 /** in his two-voices-in-one figures (A g A c♯ A g A) one note keeps coming back and the others move: these are the others */
 const moving = (e, i, L) => e.d === 1 && L[i - 2]?.n !== e.n && L[i + 2]?.n !== e.n;
-/** a trill in sixteenths, main note first, from bar a to bar b */
-const trill = (k, v, lo, hi, a, b, g0, g1) => { for (let q = (a - 1) * 16, i = 0; q < (b - 1) * 16 - 1e-9; q++, i++){ const u = (q / 16 + 1 - a) / (b - a), t = beatOf(q);
-  put(k, [t, i % 2 ? hi : lo, arc(q) * (g0 + (g1 - g0) * u) * (i % 2 ? .84 : 1), .2]); } };
+/** a long trill as a hand plays it, from bar a to bar b: the upper note first, on the beat; two quavers' worth of leaning, then it runs;
+    the main note leans on every beat; it swells to top (a part of its length) and falls away; and it stops on the main note before it goes on */
+const trill = (k, v, lo, hi, a, b, [g0, g1, g2], { top = .6, stop = 2 } = {}) => { const q0 = (a - 1) * 16, n = Math.round((b - a) * 16), T = [0, 2, 4, 5.5]; for (let x = 7; x <= n - stop; x++) T.push(x); if (T.length % 2) T.pop();
+  T.forEach((x, i) => { const u = x / n, main = i % 2 === 1, g = u < top ? g0 + (g1 - g0) * Math.sin(u / top * Math.PI / 2) : g1 + (g2 - g1) * ((u - top) / (1 - top)) ** 1.4, w = i < 2 ? 1.06 : main ? (x % 4 === 0 ? 1.08 : .96) : .8 + .05 * Math.sin(i * 2.4), t = beatOf(q0 + x);
+    put(k, [t, main ? lo : hi, arc(q0 + x) * g * w, r4(Math.max(.2, (beatOf(q0 + (T[i + 1] ?? n)) - t) * .85))]); }); };
 
 // SOPRANO · crimson
 const HARP = keys('D4 Eb4 F4 F#4 G4 A4 Bb4 B4 C5 C#5 D5 Eb5 E5 F5 F#5 G5 A5 Bb5');                  // eighteen strings; the rest of the voice
@@ -353,12 +357,12 @@ play('kalimba', 'S', 1, 69, { set: KAL, pick: (e, i, L) => offbeat(e) || e.soft 
 play('staircase', 'S', 1, 69, { set: STAIR, pick: e => offbeat(e) && !KAL.has(e.n), g: .8 }); play('staircase', 'S', 1, 69, { set: ONLY });
 for (const [a, b] of [[8, 10], [14.5, 15.5], [35, 37]]) play('staircase', 'S', a, b, { set: STAIR, pick: moving, g: .9 });
 play('staircase', 'S', 6, 8, { set: STAIR, g: .7 }); play('staircase', 'S', 22, 25, { set: STAIR, max: 2, g: .8 });
-play('staircase', 'S', 41, 43, { set: STAIR, g: .85 }); play('staircase', 'S', 45, 49, { set: STAIR, max: 1, pick: offbeat, g: .85 });
+play('staircase', 'S', 41, 43, { set: STAIR, g: .55 }); play('staircase', 'S', 45, 49, { set: STAIR, max: 1, pick: offbeat, g: .85 });
 play('staircase', 'S', 59, 68, { set: STAIR, max: 2, g: .95 });
 /** a held note kept alive on the stairs: the marbles take turns on one step */
 const roll = (n, a, b, g0, g1 = g0) => { for (let q = (a - 1) * 16; q < (b - 1) * 16 - 1e-9; q++){ const u = (q / 16 + 1 - a) / (b - a); put('staircase', [beatOf(q), n, arc(q) * (g0 + (g1 - g0) * u) * (q % 2 ? .82 : 1), .2]); } };
-trill('staircase', 'S', 'A5', 'A#5', 19.5, 21.5, .3, .6); // his two long trills (the second dies away on its F half a beat before the marble's tune takes that same F from it)
-trill('staircase', 'S', 'F5', 'G5', 43, 44.25, .42, .7); trill('staircase', 'S', 'F5', 'G5', 44.25, 44.5625, .6, .22);
+trill('staircase', 'S', 'A5', 'A#5', 19.5, 21.5, [.32, .62, .46], { top: .7 }); // his two long trills (the second dies away on its F half a beat before the marble's tune takes that same F from it)
+trill('staircase', 'S', 'F5', 'G5', 43, 44.5625, [.42, .72, .2], { top: .62 });
 roll('A#5', 61.5, 62.25, .7, .8); roll('A5', 62.25, 62.75, .8); roll('G5', 62.75, 63.25, .8, .7);     // the top of the piece
 play('bowwheel', 'S', 10, 50.5, { set: BOW, min: 4, g: 1.05 }); play('bowwheel', 'S', 50.5, 55.1, { set: BOW, min: 2, g: 1.05 }); play('bowwheel', 'S', 58, 68, { set: BOW, min: 2, g: 1.05 });
 P.bowwheel.find(e => e[0] === at(43) && e[1] === 'F5')[3] = 6.2;
@@ -373,7 +377,7 @@ play('tonguedrum', 'A', 1, 69, { set: RARE });
 for (const [a, b, g] of [[6, 11, .8], [33, 34.75, .8], [45.6, 51, .75], [59, 65.5, .85]]) play('tonguedrum', 'A', a, b, { set: TONGUE, min: 2, g });
 play('tonguedrum', 'A', 13.5, 14.2, { set: keys('C5') });                                             // (the quick Cs of his trill the grand's action cannot repeat)
 play('glassharp', 'A', 6, 69, { set: GLASS, min: 4, g: 1.15 });
-trill('dulcimer', 'A', 'D4', 'D#4', 65.5, 67, .5, .66);                                               // his trill on D, under the last entry
+trill('dulcimer', 'A', 'D4', 'D#4', 65.5, 67, [.42, .6, .56], { top: .8 });                                               // his trill on D, under the last entry
 
 // TENOR · amber
 const HORN = keys('D3 F3 F#3 G3 A3 Bb3 B3 C4 C#4 D4 F4 G4');                                          // twelve horns
@@ -384,10 +388,10 @@ play('horns', 'T', 23, 25, { set: HORN, min: 4 }); play('horns', 'T', 30.5, 34.7
 
 // PEDAL · blue
 play('organ', 'B', 17, 69);
-for (const [a, b, g] of [[17.5, 22.25, .7], [41, 50.5, .75], [63.5, 67, .45], [67, 69, .7]]) play('organ', 'B', a, b, { oct: -1, g, pick: e => e.n >= 48 });    // the 16' stop
+for (const [a, b, g] of [[17.5, 22.25, .9], [41, 50.5, .95], [63.5, 67, .75], [67, 69, .75]]) play('organ', 'B', a, b, { oct: -1, g, pick: e => e.n >= 48 });    // the 16' stop
 put('organ', [at(51), 'C3', loud('B', 800) * .55, .4], [at(51.125), 'G3', loud('B', 802) * .55, .4]);                                                  // (two notes too low for a small room, said an octave up as well)
 for (const deep of [true, false]) play('pogo', 'B', 17, 69, { oct: deep ? -1 : 0, pick: e => (e.n >= 40) === deep && !(e.d > 16 && e.q > 26 * 16 && e.q < 30 * 16) });
-trill('pogo', 'B', 'D2', 'D#2', 27.75, 28.5, .7, .45); for (let b = 28.5; b < 30.7; b += .25) put('pogo', [at(b), 'D2', arc((b - 1) * 16) * (b % .5 ? .5 : .62), .8]);       // his pedal trill, then the pedal point walks
+trill('pogo', 'B', 'D2', 'D#2', 27.75, 28.5, [.6, .72, .5]); for (let b = 28.5; b < 30.7; b += .25) put('pogo', [at(b), 'D2', arc((b - 1) * 16) * (b % .5 ? .5 : .62), .8]);       // his pedal trill, then the pedal point walks
 
 // GOLD · the guest: 5 1' 7 5 | 6 3 in B flat, over the end of the pedal's subject, a bell above everybody
 const TUNE = [['F5', 1.5], ['A#5', .5], ['A5', 1], ['F5', 1], ['G5', 3], ['D5', 2]];
@@ -395,9 +399,10 @@ const TUNE = [['F5', 1.5], ['A#5', .5], ['A5', 1], ['F5', 1], ['G5', 3], ['D5', 
 
 // THE CHORD: G major, his notes (G B D G) and their octaves; then the gold ones ring what is left
 const together = (k, notes, v, d) => put(k, ...notes.split(' ').map((n, i) => [CHORD, n, v * (1 - .03 * i), d]));
-together('horns', 'G3 B3 D4 G4', .95, 5); together('organ', 'D3 G3 B3 D4', .85, 10); together('bowwheel', 'G4 B4 D5 G5', .9, 7); together('glassharp', 'D4 G4', .8, 9);
+together('horns', 'G3 B3 D4 G4', .95, 4); together('organ', 'G2 G3 B3', .9, 10); together('organ', 'D4', .75, 6); together('bowwheel', 'G4 B4 D5 G5', .85, 5); together('glassharp', 'D4 G4', .7, 6.5);        // (they leave one by one; the root stays to the end)
+put('pogo', [CHORD + 4, 'G1', .55, 3], [CHORD + 7, 'G1', .32, 3]);
 together('dulcimer', 'G3 B3 D4 G4 D5', .9, 9); together('kalimba', 'G4 B4 D5 G5', .8, 2); together('tonguedrum', 'D4 G5', .8, 2); together('staircase', 'D5 G5', .9, 1); together('bells', 'G4 D5 G5', .9, 9); together('handbells', 'D6 G6', .8, 9);
-put('harpcolumn', ...['G4', 'B4', 'D5'].map((n, i) => [CHORD + .5 + i * .5, n, .8 - .06 * i, 6]));
+put('harpcolumn', ...['G4', 'B4', 'D5'].map((n, i) => [CHORD + .5 + i * .5, n, 1 - .05 * i, 6]));
 
 // ---- THE LOOM'S OWN NOISE: the batten that beats up the cloth, the shuttle's tick -------------------------
 const D = {};
@@ -420,7 +425,7 @@ for (let i = 0; i < 16; i++) hit('snare', 62.5 + i / 16, .1 + .5 * (i / 16) ** 1
 for (let i = 0; i < 8; i++) hit('floorHigh', 67.5 + i / 16, .4 + .07 * i);
 hit('crash', 17.5, .34); hit('crash', 41, .55); hit('crash', 61, .5); hit('crash', 63.5, .9); hit('crash', 68, 1); hit('kick', 68, 1); hit('floorHigh', 68, .9);
 // the loom runs down by itself while the marble leaves
-[4, 5.1, 6.5, 8.4].forEach((o, i) => (D.hat ||= []).push([r4(CHORD + o), v2(.3 - .05 * i)]));
+[4, 5.1, 6.5, 8.4].forEach((o, i) => { (D.hat ||= []).push([r4(CHORD + o + .16), v2(.8 - .1 * i)]); (D.kick ||= []).push([r4(CHORD + o), v2(.7 - .08 * i)]); });
 
 // (one strike a note a moment: where two lines meet, the louder one is played, held as long as the longer)
 const once = (l, key, vi) => { const best = new Map(); for (const e of l){ const id = key(e), o = best.get(id); if (!o) best.set(id, [...e]); else { if (vi === 2) o[3] = Math.max(o[3], e[3]); o[vi] = Math.max(o[vi], e[vi]); } } return [...best.values()].sort((a, b) => a[0] - b[0] || String(a[1]).localeCompare(String(b[1]))); };
@@ -442,8 +447,10 @@ const FULL = 60, carried = (v, q) => { const e = ENTRIES.find(e => e.voice === v
   return q % 2 === 0 || (!!e && q - ((e.n === 6 ? 33 : e.n === 5 ? 26 : e.from) - 1) * 16 < FULL); };
 /** … and it sits out a few passing notes: one each in bars 12, 22, 29 and 58, and three in the cadence, which it takes in long steps */
 const REST = new Set(['A' + (11 * 16 + 6), 'S' + (21 * 16 + 10), 'S' + (28 * 16 + 3), 'A' + (57 * 16 + 14), 'B' + (66 * 16 + 6), 'S' + (66 * 16 + 10), 'S' + (66 * 16 + 12)]);
+/** how hard the marble strikes, beside the voice it doubles: a shade under the harp's first word, over the grand's; hardly touching in the quiet */
+const BELT = [[1, 6, .72], [6, 11, 1.35], [17.5, 22, 1.1], [50.5, 55.0625, .58], [55.0625, 58, .8]], beltAt = q => BELT.find(([a, b]) => q >= (a - 1) * 16 && q < (b - 1) * 16)?.[2] ?? 1;
 const lead = SHUTTLE.flatMap(([a, b, v]) => V[v].filter(e => e.q >= (a - 1) * 16 - 1e-9 && e.q < (b - 1) * 16 - 1e-9 && carried(v, e.q) && !REST.has(v + e.q))
-  .map(e => ({ t: r4(beatOf(e.q)), n: e.n, v: arc(e.q) * pulse(e.q) * shape(v, e.q) * lean(v, e.n) * (subj(v, e.q) ? 1 : .8) })));
+  .map(e => ({ t: r4(beatOf(e.q)), n: e.n, v: arc(e.q) * pulse(e.q) * shape(v, e.q) * lean(v, e.n) * (subj(v, e.q) ? 1 : .8) * beltAt(e.q) })));
 const melody = lead.map((e, i) => [name(e.n), r4((lead[i + 1]?.t ?? END) - e.t), v2(e.v)]);
 
 // ---- the form, in beats --------------------------------------------------------------------------------------
@@ -459,57 +466,60 @@ export const _form = {
 const thread = v => V[v].map(e => [r4(beatOf(e.q)), e.n, r4((e.q === 67 * 16 ? END : beatOf(e.q + e.d)) - beatOf(e.q)), subj(v, e.q) ? 1 : 0]);
 
 /** while a camera is on the marbles (the film's beats) */
-const BELT_SHOTS = [[13.95, 19.945], [91.45, 95.945], [141.95, 147.945], [259.95, 263.945]];
+const BELT_SHOTS = [[13.95, 19.945], [91.45, 95.945], [141.95, 147.945], [259.95, 263.945], [270.87, 274.915]];
 // ---- the film (src/film): [beat, cut | glide, eye, aim, lens], in even beats (`even` puts them where the music is). One shot a line; each cut lies a hair before its beat ----------
 const FILM = [
-  [-9.4, 'c', -1, -4, 1, 7.6, 6, -6, 56], [-5.03, 'g', -1, -4, 1, 7.6, 6, -6, 56], [-2.15, 'g', 1, -3.4, -.4, 8.2, 8.4, -7, 54],   // the marble falls from its port against the morning, lands, is thrown to its magnet
+  [-9.4, 'c', 1.9, 2.4, -7.9, 9.4, 8.2, -6.4, 60], [-5.03, 'g', 1.9, 2.4, -7.9, 9.4, 8.2, -6.4, 60], [-2.15, 'g', 1.6, 3.4, -7.6, 9.5, 9.4, -7.2, 56],   // from low beside the belt: the port against the morning, the marble falls between two piers with nothing but sky behind it, lands, is thrown to its magnet
   [-2.1, 'c', 22, 29.5, -26, 31, 25.5, -37, 50], [.3, 'g', 3, 30, -25, 10, 26.6, -38, 44], [7.94, 'g', 5, 27.5, -28, 13, 26.5, -38, 42],   // 1st entry, crimson: the shuttle leaves the selvedge and comes to rest on its first note
-  [7.95, 'c', 10.2, .6, 2, 17, 7.5, -14, 58], [13.94, 'g', 11.4, 2.6, .8, 17, 6.6, -13, 52],   // the harp column, its thread, the loom
-  [13.95, 'c', .6, 7.2, -1.5, 1.2, 6.5, -9.5, 34], [19.94, 'g', 3, 6.2, -1.9, 1.4, 6.7, -9.5, 32],   // the marbles take the semiquavers, near
+  [7.95, 'c', 9.2, 3.2, 5.6, 16.4, 3.4, -6, 57], [13.94, 'g', 10.8, 4.6, 3.8, 16.4, 3.4, -6.4, 52],   // the harp column, whole, and its thread going up to the loom
+  [13.95, 'c', 2.2, 12.2, -1.8, 5.6, 8.6, -9.4, 50], [19.94, 'g', 3.4, 12.8, -2.2, 5.8, 8.8, -9.4, 46],   // the marbles take the semiquavers; the gold one waits on its magnet over them
   [19.95, 'c', 3, 2, 28, 0, 18, -38, 62], [27.94, 'g', 0, 9, 52, 0, 26, -38, 62],   // 2nd entry, green: the whole mill
-  [27.95, 'c', 7.6, -3, 20.5, 15.6, 5.6, -12, 60], [35.94, 'g', 9.6, -1, 18.5, 15.2, 4.4, -12, 57],   // the marble grand under its own thread
+  [27.95, 'c', 8.4, 3.4, 20.6, 15.2, -1.2, 7.4, 54], [35.94, 'g', 11.8, 4.8, 18.6, 15.3, -2, 7.2, 47],   // the marble grand, from its player's side: keys, hammers, strings, and its own thread
   [35.95, 'c', -20, 30, -6, 4, 38, -38, 55], [41.94, 'g', -6, 42, -4, 6, 42, -38, 55],   // two threads in the cloth
   [41.95, 'c', 5, 12.5, 14.5, 16.4, -3, 2, 49], [45.94, 'g', 8.6, 11, 12, 16.6, -3, 1.6, 46],   // the two voices talking, each on its own carpet
   [45.95, 'c', -15, 30.5, -26, -5, 25.6, -38, 46], [48.94, 'g', -11, 30, -26.5, -2, 25.6, -38, 44],   // 3rd entry, amber: its shuttle sets out
   [48.95, 'c', -8, -3.6, 20, -21, 3, 6, 62], [52.94, 'g', -10.4, -2.6, 19.4, -21, 4, 4, 58],   // the horns have the subject
   [52.95, 'c', -9.4, -2.6, 6.6, -20, 5, -8, 60], [59.94, 'g', -11.6, .4, 6.2, -19, 4.4, -8, 56],   // … and the marimba every note of it
-  [59.95, 'c', 12, 32, -26.5, 6, 25.5, -38, 52], [65.94, 'g', -8, 33, -28, -12.5, 24.5, -37.5, 52],   // three shuttles, and at the end of the rail the blue one starts
-  [65.95, 'c', -21, -4.7, -12.4, -28, 6, -23, 66], [72.94, 'g', -19, -4, -9.6, -29, 7, -24, 62],   // 4th entry, blue: the pedal, from its foot
+  [59.95, 'c', -28, -.6, 14, -48, 4, -3, 56], [65.94, 'g', -30, 1.4, 2, -48, 5.4, -24, 54],   // two bobbins: the amber one gives its thread away; the blue one, full, has not moved yet
+  [65.95, 'c', -21.4, -2.2, -8.6, -26.6, 4.2, -21, 58], [72.94, 'g', -20, .8, -6.8, -26.6, 3.2, -21, 55],   // 4th entry, blue: the pedal, the light runs up its pipes
   [72.95, 'c', -24, 14, -4, -30, -2, -9, 50], [78.94, 'g', -21.6, 10.5, -.6, -29.4, -.6, -11, 50],   // the same line, plucked
-  [78.95, 'c', 20.6, -2.6, .4, 32.6, 6.2, -12, 61], [83.94, 'g', 22, -1.6, 0, 32, 6, -12.4, 58],   // his trill runs up the stairs
+  [78.95, 'c', 34, 7, .2, 27.2, 1.2, -7, 54], [83.94, 'g', 32.2, 6.2, 1.8, 27.4, 1.4, -7, 50],   // his trill runs on the stairs: every step of them
   [83.95, 'c', 7, -3, 34, 1, 60, -12, 72], [91.44, 'g', 3, -2, 26, 0, 60, 0, 74],   // episode: from the floor, the rod goes over; the building begins to have a roof
   [91.45, 'c', 1.6, -4.7, -5.2, 1.5, 9, -9.6, 63], [95.94, 'g', -.8, -4.3, -4.7, 1.5, 9.4, -9.8, 60],   // the marbles from under them, against the new cloth
   [95.95, 'c', -12, 1, 20, -19, 1.4, 13.4, 36], [99.94, 'g', -13.5, 1.6, 20.5, -19, 1.4, 13.4, 34],   // the tenor starts the subject …
   [99.95, 'c', -3, 24, 26, 1, 44, -38, 64], [106.94, 'g', 4, 32, 20, 1, 47, -38, 63],   // … and the soprano takes it: 5th entry, every earlier one lights again
-  [106.95, 'c', 5, 28.4, -22, 14, 24.8, -37, 48], [112.44, 'g', 9, 28.8, -23.5, 12.6, 25.2, -37.5, 44],   // the crimson shuttle, near, and the marble's gold on it
+  [106.95, 'c', 14.2, 28.2, -34.9, 3, 24.4, -36.6, 50], [109, 'g', 18, 28.2, -34.9, 6.6, 24.4, -36.6, 50], [112.44, 'g', 16.2, 28, -34.9, 4.4, 24.4, -36.6, 48],   // down the crimson rail, between the cloth and the reed: the shuttle comes at us
   [112.45, 'c', -30, -2, 70, 8, 42, -20, 64], [117.94, 'g', -34, -2, 50, 9, 39, -14, 67],   // the mill from its aisle
   [117.95, 'c', 20, 70, 90, 0, 14, -24, 54], [127.94, 'g', -12, 58, 76, 0, 16, -24, 54],   // episode: the clouds close, from under the new roof
-  [127.95, 'c', 28, -3.2, 32, 8, 9, -24, 62], [134.94, 'g', 21, -1.6, 30.5, 4, 11, -26, 62],   // 6th entry, B flat: the sun comes out through the glasses
-  [134.95, 'c', -10, 29, -26, -2, 26.5, -38, 44], [141.94, 'g', -3, 27.5, -28, 1, 26, -38, 44],   // the amber shuttle takes the subject from the green one
-  [141.95, 'c', -9.4, 6.2, -6.8, 4, 6.5, -9, 41], [147.94, 'g', -7.6, 7.2, -5.6, 4, 6.4, -9.2, 39],   // the belt, along its own band
+  [127.95, 'c', 25, -.5, 30.6, 15.6, 1, 8, 58], [134.94, 'g', 21.4, -1.2, 28.8, 13.2, 3.6, 5, 57],   // 6th entry, B flat: the sun comes out through the glasses
+  [134.95, 'c', -14.5, 31, -27.4, -7.6, 23.6, -37, 46], [136.4, 'g', -12, 30.8, -27.4, -4, 24, -37.2, 46], [141.94, 'g', -9.4, 30, -27.4, -1.4, 24.3, -37.4, 44],   // the amber shuttle takes the subject from the green one
+  [141.95, 'c', -4.6, 8.8, -4.2, 1.2, 8.4, -9.1, 46], [147.94, 'g', -2, 8.2, -3, .8, 7.8, -9.1, 44],   // the gold marble at work among its brothers
   [147.95, 'c', -8, .4, 53, 5, -5.6, 26, 44], [154.94, 'g', 1, -.8, 49, -3, -5.4, 22, 42],   // episode: the score lies in light on the floor and slides
   [154.95, 'c', 21, 3, -11.5, 30, 1.4, -20.5, 50], [159.94, 'g', 24, 4.2, -11, 30, 1.2, -20.5, 50],   // the fill, and a breath
-  [159.95, 'c', 3.2, -3.4, 13, 0, 26, -38, 72], [166.94, 'g', 1.6, 3, 44, 0, 32, -38, 66],   // 7th entry, the sun: back out from the belt to the whole vault
-  [166.95, 'c', -21, 3, -9, -27, 5, -21, 50], [171.44, 'g', -23.5, 6.5, -9.5, -27, 5.4, -21, 50],   // the light in the pipes
-  [171.45, 'c', 24, 28.6, -28, 10, 24.8, -38, 46], [174.94, 'g', 26, 28, -28.4, 14, 25, -38, 44],   // his long trill: the crimson shuttle stands still and the cloth runs on
+  [159.95, 'c', -21.6, -3.6, -8, -17, 20, -38, 70], [163.2, 'g', -21, -1.6, -7.4, -15, 25, -38, 70],   // 7th entry, the sun: blue pipes, blue threads, and the light breaks over the loom
+  [163.25, 'c', 2.6, -1, 28, 0, 29, -38, 69], [166.94, 'g', 1.6, 3.6, 46, 0, 33, -38, 66],   // … back out to the whole vault
+  [166.95, 'c', -20.4, 1.6, -7.2, -26.6, 2.6, -21, 52], [171.44, 'g', -23.6, 4, -7.6, -27, 4, -21, 50],   // the light in the pipes
+  [171.45, 'c', 14.6, 34, -61, 19.4, 28.6, -38, 40], [174.94, 'g', 18.4, 35, -60, 20.2, 30.4, -38, 42],   // his long trill, from behind the cloth: one red bar growing in the light
   [174.95, 'c', -16, -4.3, -14, -13, 10, -28, 47], [178.94, 'g', -13.6, -4.5, -15.4, -13, 11, -28, 41],   // the marble's own tune: gold bells, from under them …
-  [178.95, 'c', 23, 32.5, -27, 30.6, 29.4, -38, 46], [183.94, 'g', 20, 37, -24, 29, 35, -38, 50],   // … and its gold thread, laid right across the cloth
+  [178.95, 'c', 14, 37.4, -12.6, 8.4, 32.4, -38, 60], [183.94, 'g', 10, 40.4, -9.4, 5, 35.6, -38, 63],   // … and its gold thread, laid right across the cloth, edge to edge
   [183.95, 'c', -22, 18, 56, 0, 90, 150, 60], [191.44, 'g', -8, 30, 76, 0, 92, 160, 60],   // episode: the rod goes down the nave under the sky
-  [191.45, 'c', 23.5, -1.5, 19.8, 13.5, 5, -14, 60], [197.94, 'g', 21, .4, 20.6, 13.5, 5.4, -14, 58],   // hammers, and the marble's gold bars going up the wall
-  [197.95, 'c', 24, 29, -27, 12, 25.4, -38, 46], [200.4, 'g', 21, 28.6, -25.5, 11, 24.8, -37, 47], [203.2, 'g', 8.6, 15, -13, 14, 14, -27, 52], [205.94, 'g', 8.4, 1.4, -10.4, 15.6, 6.6, -23, 53],   // 8th entry, C minor, in slate: the crimson shuttle, and down its thread to the bow wheel
+  [191.45, 'c', 20.4, 3, 16.4, 13.4, -2.4, 7.6, 51], [197.94, 'g', 17.8, 2.2, 17.4, 14.2, -2.2, 8, 46],   // hammers
+  [197.95, 'c', 27.6, 33.4, -30, 17, 25, -37.4, 45], [201.4, 'g', 26.4, 33, -30, 15.8, 25, -37.4, 43],   // 8th entry, C minor, in slate: the crimson shuttle, near
+  [201.45, 'c', 22.6, 2.2, -10.4, 15.8, 4.4, -23, 54], [205.94, 'g', 20.2, 3.8, -12.2, 15.4, 5.2, -23, 50],   // … and the bow wheel that holds its long notes
   [205.95, 'c', -14, 1, 40, 4, 26, -38, 64], [210.94, 'g', -11, 3, 47, 2, 28, -38, 64],   // the whole mill gone grey; only the thread has colour
-  [210.95, 'c', 23, 4.2, -2, 14, 3.4, -9, 54], [215.94, 'g', 21.6, 5, -.4, 14, 3.2, -9.4, 50],   // the harp, and its thread the only way up to the loom
+  [210.95, 'c', 23.6, 6, 3.4, 15, 1.2, -7, 54], [215.94, 'g', 22, 4.8, 4.6, 15.4, 1.6, -6.4, 49],   // the harp, and its thread the only way up to the loom
   [215.95, 'c', -30, 128, 84, 2, 90, 140, 58], [221.94, 'g', -24, 122, 98, 2, 90, 150, 58],   // the whisper: outside, over the roof, in cloud
   [221.95, 'c', 24.5, .6, 10, 29.5, -1.5, 4.7, 32], [227.94, 'g', 27, .4, 10.5, 29.5, -1.5, 4.7, 30],   // six marbles, very near
-  [227.95, 'c', -8, 30.6, -27, -18.4, 24.4, -38, 50], [233.94, 'g', -2, 30, -26.6, -9.4, 24.6, -38, 48],   // the amber shuttle climbs by semitones
+  [227.95, 'c', -8, 33, -29, -17.4, 24.4, -37.4, 48], [233.94, 'g', -1.4, 32, -29, -9, 24.4, -37.4, 46],   // the amber shuttle climbs by semitones
   [233.95, 'c', -4, 24, -14, 1, 28, -38, 56], [240, 'g', 0, 48, 16, 0, 46, -38, 62], [245.94, 'g', 0, 66, 64, 0, 48, -30, 66],   // up the cloth and back: the peak
-  [245.95, 'c', 38, 3, -10, 27, 5, -24, 56], [249.94, 'g', 36.6, 5, -11.4, 26, 4, -24, 52],   // the roll, under the loom
-  [249.95, 'c', -19, 31.4, -27, -8, 25.6, -37.8, 46], [252.94, 'g', -16, 31.4, -27, -5, 25.6, -37.8, 44],   // 9th entry: the blue shuttle sets out …
-  [252.95, 'c', -37, -1.6, -7, -21, 12, -38, 66], [255.94, 'g', -34, 6, -5, -14, 22, -38, 62],   // … up from the pipes to four lines at once
-  [255.95, 'c', -18, 32, -27, -13, 25.5, -37.5, 54], [259.94, 'g', 3, 32, -26.5, 10, 25.5, -37.5, 54],   // four threads, one loom
-  [259.95, 'c', 7, 11.6, -3, .6, 6, -9.4, 42], [263.94, 'g', 3, 12.6, -2.2, .8, 5.6, -9.4, 40],   // the marbles for the last time, from over their magnets
-  [263.95, 'c', 14, 56, 266, 0, 78, 150, 58], [268.6, 'g', 7, 44, 262, 0, 80, 150, 62], [270.86, 'g', 4, 38, 260, 0, 79, 150, 64],   // the ritardando: the rod comes home on the last rib, and the light runs back down a finished roof
-  [270.87, 'c', 8.2, -3.4, -2, 4.5, 8.6, -9, 60], [272.3, 'g', 8.2, -3.3, -2, 4.5, 7, -8.6, 58], [273.1, 'g', 8.1, -3.1, -2.1, 4.5, 1.6, -7.6, 53], [273.8, 'g', 8, -3, -2.3, 4.5, -4.6, -6.5, 47], [274.9, 'g', 7.4, -2.9, -3, 4.5, -5.2, -6.5, 44],   // the magnet lets go; the marble drops through the floor
+  [245.95, 'c', 23.2, 2, -12.4, 29, -.8, -20.5, 45], [249.94, 'g', 25.3, .8, -15.4, 28.4, -.9, -20.8, 40],   // the roll
+  [249.95, 'c', -17.4, 28.4, -34.5, -4, 23.2, -35.2, 50], [252.94, 'g', -13.6, 27.8, -34.2, .4, 23, -35, 46],   // 9th entry: the blue shuttle, from its own rail …
+  [252.95, 'c', -21.8, -1.2, -8.2, -24.4, 5, -22, 63], [254.4, 'g', -21.4, -.6, -7.8, -24, 6, -22, 63], [255.94, 'g', -20, 1.6, -6.6, -19.4, 13, -31, 65],   // … the pipes, and up with their light
+  [255.95, 'c', 4, 31, -21, 3, 24.2, -37, 60], [259.94, 'g', 2.6, 32.6, -18.6, 2.4, 25.2, -37, 59],   // four threads, one loom, square on
+  [259.95, 'c', 8, 13.8, -4, 2.8, 8.8, -9.4, 50], [263.94, 'g', 6.4, 14.2, -3.4, 2.8, 8.6, -9.4, 47],   // the marbles for the last time: the gold one is on its magnet, over them
+  [263.95, 'c', 21, 87, 237, 33, 90.4, 212, 41], [267.44, 'g', 22, 87, 235.4, 33.4, 91, 213, 38],   // the ritardando: the rod comes home, and the last rib's catch closes on it a notch a beat
+  [267.45, 'c', 6, 40, 261, 0, 79.4, 150, 64], [270.86, 'g', 5, 39, 260.4, 0, 79.2, 150, 64],   // … home; and the light runs back down a finished roof
+  [270.87, 'c', 1.4, 10.8, -1.2, 4.2, 10.3, -9, 48], [271.4, 'g', 1.4, 10.2, -1.2, 4.2, 9.4, -9, 48], [272.4, 'g', 1.5, 7.2, -1.3, 4.3, 5.6, -8.4, 50], [273.05, 'g', 1.7, 3.4, -1.4, 4.4, .4, -7.6, 51], [273.55, 'g', 1.9, .8, -1.5, 4.5, -3.7, -6.9, 50], [274.9, 'g', 2.3, -.8, -2.1, 4.5, -5.3, -6.5, 44],   // the magnet lets go; we go down with the marble, and it drops through the floor
   [274.92, 'c', 9, 1, 40, 0, 44, -38, 62], [277.2, 'g', 8, 1.6, 42, 0, 60, -20, 64], [279, 'g', 7, 2, 44, 0, 74, 10, 68],   // the cloth is let go, and the evening is where the roof was
   [279.02, 'c', 7.2, -2.9, -3.4, 4.5, -5.1, -6.5, 47], [282.4, 'g', 6.6, -2.7, -4.2, 4.5, -5.3, -6.5, 42],   // where it went
 ];
@@ -537,8 +547,8 @@ export default {
       cloud: [[0, .26], [at(12), .24], [at(17.5), .12], [at(30), .3], [at(32.8), .5], [at(33.6), .06], [at(38), .2], [at(40.9), .72], [at(41) + .5, 0], [at(46), .06], [at(49), .4], [at(51), .78], [at(55), .86], [at(58), .8], [at(60), .6], [at(61), .42], [at(63.4), .34], [at(64), .14], [at(67.9), .16], [CHORD + .3, 0], [END, .1]],
       dusk: [[at(68) + 3.6, 0], [at(68) + 8.5, .8], [END + 1, .96]],
       warm: [[0, -.5], [at(6), -.32], [at(12.5), 0], [at(22), .1], [at(33), 0], [at(38), 0], [at(40.9), -.4], [at(41) + .5, .22], [at(46), .1], [at(49.5), -.15], [at(50.5), -.75], [at(52), -.9], [at(58), -1], [at(60), -.7], [at(61), -.38], [at(63.4), -.3], [at(63.7), .3], [at(67), .55], [CHORD, .7], [CHORD + .6, 1], [END, .8]],
-      rays: [[0, .8], [at(17.5), 1.2], [at(40.9), .6], [at(41) + .5, 1.8], [at(43), 1.6], [at(46), 1.4], [at(50), .5], [at(58), .5], [at(61), 2.4], [at(63.5), 1.6], [CHORD, 1.6], [CHORD + .5, 3.2], [END, 1.5]],
-      stain: [[even(147.9), 1], [even(148), 2.2], [even(154.9), 2.2], [even(155), 1], [at(41), 1], [at(41) + .5, 1.6], [at(46), 1.2], [at(48), 1]],
+      rays: [[0, .8], [at(17.5), 1.2], [at(40.9), .6], [at(41) + .5, 1.8], [at(43), 1.6], [at(46), 1.4], [at(50), .5], [at(58), .5], [at(61), 2.2], [even(244), 1.8], [even(246), .35], [even(249.9), .4], [at(63.5) + .3, 1.8], [CHORD, 1.6], [CHORD + .5, 3], [CHORD + 1.8, 2.2], [CHORD + 2.2, .7], [END, .8]],
+      stain: [[even(147.9), 1], [even(148), 2.2], [even(154.9), 2.2], [even(155), 1], [at(41), 1], [at(41) + .5, 1.6], [at(46), 1.2], [at(48), 1], [even(259.94), 1], [even(259.95), .2], [even(263.94), .2], [even(263.95), 1], [even(270.86), 1], [even(270.87), .3], [even(274.9), .3], [even(274.92), 1]],
       calm: BELT_SHOTS.flatMap(([a, b]) => [[even(a) - .002, 0], [even(a), 1], [even(b), 1], [even(b) + .002, 0]]),
     },
     threads: [
@@ -561,17 +571,17 @@ export default {
   drums: D,
   // (audio only, 0..1: a level against the belt, which has none. Every family sits a little under the marble)
   // (while the marble's tune rings, 44¾ to 46¾, everybody else steps back for it: DUCK)
-  mix: { harpcolumn: DUCK([[0, 1]], .75), kalimba: DUCK([[0, .55], [at(41), .46], [at(45.75), .54], [at(63.5), .62]], .7), staircase: DUCK([[0, .62], [at(41), .52], [at(45.75), .62], [at(63.5), .74]], .65),
-         bowwheel: DUCK([[0, .85], [at(58), 1], [CHORD, .75]], .8),
-         dulcimer: DUCK([[0, 1]], .8), tonguedrum: DUCK([[0, .9]], .8), glassharp: [[0, 1], [CHORD, .7]],
-         marimba: DUCK([[0, .56], [at(17.5), .64], [at(30.5), .56], [at(41), .6], [at(63.5), .68]], .7), horns: [[0, .8], [at(58), .95], [CHORD, .72], [CHORD + 2, .5]],
-         organ: DUCK([[0, .7], [at(41), .8], [at(46), .7], [at(50), 1], [at(55.5), .7], [at(63.5), 1], [CHORD, .85]], .85), pogo: [[0, .55], [at(41), .62], [at(46), .55], [at(50), .8], [at(55.5), .55], [at(63.5), .74]],
-         bells: [[0, 1], [CHORD, .85]], handbells: [[0, 1], [CHORD, .6]] },
+  mix: { harpcolumn: DUCK([[0, 1], [at(65.5), .75], [CHORD, 1]], .8), kalimba: DUCK([[0, .55], [at(41), .42], [at(45.75), .54], [at(63.5), .5], [at(65.5), .4], [CHORD, .6]], .8), staircase: DUCK([[0, .62], [at(41), .52], [at(45.75), .62], [at(63.5), .6], [at(65.5), .5], [CHORD, .7]], .75),
+         bowwheel: DUCK([[0, .85], [at(58), 1], [at(63.5), .8], [CHORD, .75]], .9),
+         dulcimer: DUCK([[0, 1]], .9), tonguedrum: DUCK([[0, .9]], .9), glassharp: [[0, 1], [CHORD, .7]],
+         marimba: DUCK([[0, .6], [at(17.5), .46], [at(30.5), .56], [at(41), .46], [at(46), .56], [at(63.5), .56]], .8), horns: [[0, .9], [at(58), .95], [at(63.5), .75], [CHORD, .72], [CHORD + 2, .5]],
+         organ: DUCK([[0, .7], [at(17.5), 1], [at(22), .7], [at(41), 1], [at(46), .7], [at(50), .72], [at(55.5), .7], [at(63.5), 1], [CHORD, .85]], .9), pogo: [[0, .55], [at(17.5), .78], [at(22), .55], [at(41), .82], [at(46), .55], [at(50), .52], [at(55.5), .55], [at(63.5), .92], [CHORD, .8]],
+         bells: [[0, .75], [CHORD, .85]], handbells: [[0, .5], [CHORD, .6]] },
   // the shape of the whole, drawn after the bus (dB): it opens as one thread in a quiet room, each entry a step up, and closes as the full cloth
   master: { near: .25, trim: .62, fade: 1.2,
-    gain: [[0, -6.4], [at(5.9), -6.4], [at(6), -5.4], [at(10), -4.6], [at(12.4), -3], [at(12.5), -3.2], [at(17.4), -3.2], [at(17.5), -2], [at(22), -2], [at(24.9), -3.2], [at(26), -4], [at(30.4), -3.8],
-      [at(31), -3], [at(32.9), -4], [at(33), -5], [at(37), -4.6], [at(38), -2.8], [at(40.9), -2.4], [at(41), -2.6], [at(44.7), -2.6], [at(44.75), -1.4], [at(46.7), -1.4], [at(47), -2.6], [at(50.4), -4.2], [at(51), -4.6], [at(55), -4.4],
-      [at(56), -3.4], [at(58), -4.6], [at(60), -4], [at(61), -2.2], [at(63.4), -2.2], [at(63.5), -2.4], [at(66), -2.4], [CHORD - .1, -3.8], [CHORD, -1.5], [CHORD + 2, -2.6], [END - 3, -3.4], [END, -5]],
+    gain: [[0, -2.4], [at(3), -2.8], [at(5.9), -4.4], [at(6), -4.8], [at(10), -4.4], [at(12.4), -3], [at(12.5), -3.2], [at(17.4), -3.2], [at(17.5), -2], [at(22), -2], [at(24.9), -3.2], [at(26), -4], [at(28), -4.8], [at(30.4), -4.6],
+      [at(31), -3], [at(32.9), -4], [at(33), -5], [at(37), -4.6], [at(38), -2.8], [at(40.9), -2.4], [at(41), -2], [at(44.7), -2.2], [at(44.75), -2.9], [at(46.7), -2.9], [at(47), -2.6], [at(50.4), -4.2], [at(52), -5.4], [at(53), -7], [at(54.9), -7], [at(55), -5.6],
+      [at(56), -4.4], [at(58), -4.8], [at(60), -4], [at(61), -1.2], [at(62.25), -1.2], [at(63.4), -2.2], [at(63.5), -2.4], [at(66), -2.4], [CHORD - .1, -3.8], [CHORD, -1.2], [CHORD + 2, -3], [CHORD + 5, -6.5], [CHORD + 8, -10.5], [END, -16]],
     width: [[0, -2], [at(12), -1], [at(17.5), 0], [at(50), 0], [at(51), -1.5], [at(58), -1], [at(61), 1], [END, 1]] },
   filmCarry: true, film: FILM.map(([b, ...c]) => [even(b), ...c]),                            // (a move is already under way at its cut)
 };

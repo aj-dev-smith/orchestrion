@@ -45,9 +45,12 @@ export function makeFrame(light, { envMap } = {}){
 
   // the great wheels at the towers' feet, one tooth a beat; the warp beam turns with the cloth
   const gg = gear(6.4, 48, .8), hub = new THREE.CylinderGeometry(1, 1, 1.6, 24).rotateX(Math.PI / 2); const wheels = [-1, 1].map(s => { const g = new THREE.Group(), a = new THREE.Mesh(gg, brass), b = new THREE.Mesh(hub, iron); a.userData.boxes = b.userData.boxes = []; g.add(a, b); g.position.set(s * (X + 2.2), 9, Z + 4); group.add(g); return g; });
-  const roll = [[new THREE.CylinderGeometry(2.3, 2.3, 2 * X - 5, 40).rotateZ(Math.PI / 2), null]]; for (let i = 0; i < 12; i++){ const a = i / 12 * TAU; roll.push([rbox(2 * X - 5.4, .2, .35, .05), trs(0, Math.cos(a) * 2.32, Math.sin(a) * 2.32, a)]); }
+  /* what is still to come is wound here: yarn in bands, low voices left and high ones right, as the cloth reads */
+  const rollG = new THREE.CylinderGeometry(2.3, 2.3, 2 * X - 5, 40, 138).rotateZ(Math.PI / 2).toNonIndexed(), rc = []; { const p = rollG.attributes.position, BAND = [[.05, .12, .42], [.50, .21, .035], [.03, .27, .16], [.46, .035, .06]], LIN = [.30, .22, .14], hs = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+    for (let i = 0; i < p.count; i += 3){ const xm = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, k = Math.floor((xm + X) / .5), v = Math.min(3, Math.max(0, Math.floor((xm + 30 + 9 * (hs(k) - .5)) / 15))), on = hs(k + 77) < .62, s = .7 + .5 * hs(k + 300); for (let j = 0; j < 3; j++) rc.push(...(on ? BAND[v] : LIN).map(c => c * s)); } }
+  rollG.setAttribute('color', new THREE.Float32BufferAttribute(rc, 3)); const slats = []; for (let i = 0; i < 12; i++){ const a = i / 12 * TAU; for (const [u, w] of [[-23.4, 21.6], [0, 22.2], [23.4, 21.6]]) if (i % 3 === 0) slats.push([rbox(w, .22, .5, .08), trs(u, Math.cos(a) * 2.34, Math.sin(a) * 2.34, a)]); } for (const u of [-11.8, 11.8]) slats.push([new THREE.CylinderGeometry(2.75, 2.75, .7, 40).rotateZ(Math.PI / 2), trs(u, 0, 0)]);
   const flange = [-1, 1].map(s => [new THREE.CylinderGeometry(4, 4, .8, 48).rotateZ(Math.PI / 2), trs(s * (X - 2.8), 0, 0)]);
-  const beamG = new THREE.Group(), yarn = sunlit(std({ color: 0xd9ccb2, roughness: .95 }), light, { back: .3 }); for (const [ge, ma] of [[merge(roll), yarn], [merge(flange), oak]]){ const m = new THREE.Mesh(ge, ma); m.userData.boxes = []; beamG.add(m); } beamG.position.set(0, F + 3.2, Z - 2.6); group.add(beamG);
+  const beamG = new THREE.Group(), yarn = sunlit(std({ color: 0xffffff, roughness: .95, vertexColors: true, envMapIntensity: .2 }), light, { back: .3 }); for (const [ge, ma] of [[rollG, yarn], [merge(slats), oakH], [merge(flange), oak]]){ const m = new THREE.Mesh(ge, ma); m.userData.boxes = []; beamG.add(m); } beamG.position.set(0, F + 3.2, Z - 2.6); group.add(beamG);
 
   /* THE CREEL: a wall of thread behind the loom, as high as the fell. We see its shaded side, so the warp reads against it */
   const cr = [], cones = [], tint = [], C = new THREE.Color(), CZ = Z - 24; let sd = 9; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -86,7 +89,7 @@ export function makeFrame(light, { envMap } = {}){
     update(L, t, dye){
       const b = L.batten(t); batten.position.set(0, 20.6 + 1.1 * b, Z + 6.6 - 5.4 * b); batten.rotation.x = .20 * (1 - b); L.blows(t, blow); { const e = .05 + .85 * blow[1] * Math.exp(-blow[0] * 5) + .12 * b; edgeM.color.setRGB(e, e * .74, e * .34); }                    // (its lip catches the light as it falls: seen from the far end of the nave)
       const beats = L.tooth(t); for (let i = 0; i < 2; i++) wheels[i].rotation.z = (i ? 1 : -1) * beats / 48 * TAU;
-      beamG.rotation.x = -(L.warpNow(t) * V) / 2.5 % TAU;
+      beamG.rotation.x = -(L.warpNow(t) / L.P * Math.round(L.P * V / 2.5 / TAU * 12) / 12 * TAU) % TAU;                    // (twelve battens round it: a lap is a whole number of them)
       const sh = L.shed(t); for (let r = 0; r < 4; r++){ const v = r, q = heddles[r], has = v < L.voices.length; q.g.position.y = 11.5 + (r % 2 ? -1 : 1) * sh * 1.25 * (has ? .12 + .88 * L.entered(v, t) : 0);
         const e = has ? .10 + .5 * L.entered(v, t) + 1.0 * L.sound(v, t) : .05, c = has ? dye[v] : null; q.stripe.color.setRGB(c ? c.x * e : .1, c ? c.y * e : .1, c ? c.z * e : .1);
         const B = bobbins[r]; if (has){ L.bobbin(v, t, bb); B.t.scale.set(bb[0], 1, bb[0]); B.spin.rotation.y = bb[1] % TAU; B.thread.color.setRGB(c.x * .62 + .02, c.y * .62 + .02, c.z * .62 + .02); } else { B.t.scale.set(BOB.CORE, 1, BOB.CORE); B.thread.color.setRGB(.6, .55, .45); } }

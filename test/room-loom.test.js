@@ -61,6 +61,18 @@ describe('The Loom: the fugue weaves the roof', () => {
     W.form.beats.forEach((b, i) => { expect(L.beatsAt(at(b))).toBeCloseTo(i, 5); if (i) expect(L.tooth(at(b) - .001)).toBeCloseTo(i, 4); });
     const w = new Array(8).fill(0); for (const k of song.drums.kick){ L.blows(at(k[0]) + .02, w); expect(w[0]).toBeCloseTo(.02, 4); expect(w[1]).toBeGreaterThan(.35); }
   });
+  it('the bobbins turn, they never strobe: under a sixteenth of a turn a film frame, and whole turns by the seam', () => {
+    const o = [0, 0]; L.voices.forEach((q, v) => { let last = null, most = 0; for (let t = rollT; t < L.te; t += 1 / 30){ L.bobbin(v, t, o); if (last !== null) most = Math.max(most, Math.abs(o[1] - last)); last = o[1]; } expect(most, q.key).toBeLessThan(.39);
+      L.bobbin(v, 0, o); const a = o[1]; L.bobbin(v, L.P - 1e-6, o); const turns = (o[1] - a) / (2 * Math.PI); expect(Math.abs(turns - Math.round(turns)), `${q.key} at the seam`).toBeLessThan(.01); });
+  });
+  it('the sky, the sun and the wheels are where the next lap finds them', () => {
+    const a = [], b = []; L.light(L.P + 1e-4, a); L.light(L.P - 1e-4, b); a.forEach((x, i) => expect(b[i], `light ${i}`).toBeCloseTo(x, 2));
+    const d = L.tooth(L.P - 1e-4) - L.tooth(0); expect(Math.abs(d / 8 - Math.round(d / 8)), 'the wheel\'s teeth').toBeLessThan(.01);
+  });
+  it('the last catch closes a notch a beat, is home on the chord, and lets go with the cloth', () => {
+    const c = L.tc, seen = new Set(); expect(L.latch(0)).toBe(1); expect(L.latch(c)).toBeCloseTo(0, 2); expect(L.latch(L.tr - .05)).toBeCloseTo(0, 2); expect(L.latch(L.P - .01)).toBeCloseTo(1, 2);
+    let last = 1; for (let t = c - 4; t <= c; t += .01){ const x = L.latch(t); expect(x).toBeLessThanOrEqual(last + 1e-9); last = x; seen.add(x.toFixed(2)); } for (const n of ['0.85', '0.70', '0.55', '0.40']) expect(seen.has(n), n).toBe(true);
+  });
   it('any other song works too: no threads, no drums, no cues at all', () => {
     for (const c of [CUES, null, undefined, { P: 20, melody: [], drums: null }]){ const l = solveLoom(c), o = [0, 0, 0, 0]; for (const t of [-2.4, 0, 5, 19]) for (const x of [l.now(t), l.head(t), l.cut(t), l.warpNow(t), l.batten(t), ...l.light(t, o)]) expect(Number.isFinite(x)).toBe(true); for (let v = 0; v < l.voices.length; v++) expect(Number.isFinite(l.shuttle(v, 3))).toBe(true); }
   });

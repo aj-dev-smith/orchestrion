@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import { rng, trs } from './common.js';
 import { CLOTH } from './loom-score.js';
-import { COMMON, PATH, S_MAX, pathAt, sunlit, FLOOR_Y } from './loom-light.js';
+import { COMMON, PATH, S_MAX, BAY, pathAt, sunlit, FLOOR_Y } from './loom-light.js';
 import { SKY } from './loom-sky.js';
-import { BAY } from './loom-cloth.js';
 import { merge, rbox, beam } from './loom-frame.js';
 /* ============================================================
    THE MILL: a cathedral whose vault was never built. Piers of colossal spools down both sides, bent ash ribs
@@ -41,7 +40,7 @@ export function makeNave(light, { envMap } = {}){
   const piers = []; for (let k = 0; k <= NAVE.BAYS; k++) for (const s of [-1, 1]) piers.push([s * NAVE.X, pierZ(k), s, k]); for (const s of [-1, 1]) piers.push([s * NAVE.X, pierZ(-1), s, -1]);
   // each voice has its own pier (its dye climbs it as the voice comes in), and a spool here and there down the nave
   for (const [x, z, s, k] of piers) for (let i = 0; i < 7; i++){ at.push(trs(x, F + 2.4 + i * SH, z, 0, R() * TAU, 0)); c.set(LINEN[Math.floor(R() * 5)]).multiplyScalar(.86 + .2 * R()); tint.push(c.clone());
-    const own = k === 0 ? (s < 0 ? 0 : 3) : k === 1 ? (s < 0 ? 1 : 2) : -1; voice.push(own >= 0 ? (i === 1 || i === 4 ? own : -1) : (R() < .11 ? (s < 0 ? (R() < .5 ? 0 : 1) : (R() < .5 ? 2 : 3)) : -1)); }
+    const own = k === 0 ? (s < 0 ? 0 : 3) : k === 1 ? (s < 0 ? 1 : 2) : -1; voice.push(own >= 0 ? (i === 1 || i === 4 ? own : -1) : (R() < .2 ? (s < 0 ? (R() < .5 ? 0 : 1) : (R() < .5 ? 2 : 3)) : -1)); }
   const inst = (g, m, mats, cols, v, name) => { const o = new THREE.InstancedMesh(g, m, mats.length); mats.forEach((q, i) => { o.setMatrixAt(i, q); if (cols) o.setColorAt(i, cols[i]); }); if (v) g.setAttribute('aV', new THREE.InstancedBufferAttribute(Float32Array.from(v), 1)); o.computeBoundingSphere(); o.name = name; group.add(o); return o; };
   const pBox = piers.map(([x, z]) => [x - 5.4, x + 5.4, F, NAVE.SPRING, z - 5.4, z + 5.4]);
   const spools = inst(woundG, yarn, at, tint, voice, 'spools'); spools.userData.boxes = pBox; inst(woodG, oak, at, null, null, 'flanges').userData.boxes = [];
@@ -63,7 +62,7 @@ export function makeNave(light, { envMap } = {}){
   const strand = o => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 15 }, (_, i) => { const u = i / 14, a = u * TAU * 1.6 + o, r = .42 * Math.sin(Math.PI * Math.min(1, u * 1.15 + .04)) ** .6; return new THREE.Vector3(Math.cos(a) * r, -8.6 * u, Math.sin(a) * r); })), 12, .42, 4);
   const skG = merge([[strand(0), null], [strand(TAU / 3), null], [strand(2 * TAU / 3), null]]), sm = [], sc = [], sv = [], poles = [];
   for (let k = -1; k < NAVE.BAYS; k++) for (const s of [-1, 1]) for (const [y, x] of [[37, 0], [52, 3.4]]){ const zc = pierZ(k) + BAY / 2, X = s * (NAVE.X + x); poles.push([new THREE.CylinderGeometry(.22, .22, BAY - 8, 10).rotateX(Math.PI / 2), trs(X, y, zc)]);
-    const own = k === -1 ? (s < 0 ? 0 : 3) : k === 0 ? (s < 0 ? 0 : 3) : k === 1 ? (s < 0 ? 1 : 2) : -1; for (let i = 0; i < 8; i++){ const l = .8 + .45 * R(); sm.push(trs(X, y, zc - 7.6 + i * 2.17, 0, R() * TAU, 0, 1.15, l, 1.15)); c.set(LINEN[Math.floor(R() * 5)]).multiplyScalar(.9 + .16 * R()); sc.push(c.clone()); sv.push(own >= 0 && y < 40 ? own : R() < .12 ? Math.floor(R() * 4) : -1); } }
+    const own = k === -1 ? (s < 0 ? 0 : 3) : k === 0 ? (s < 0 ? 0 : 3) : k === 1 ? (s < 0 ? 1 : 2) : -1; for (let i = 0; i < 8; i++){ const l = .8 + .45 * R(); sm.push(trs(X, y, zc - 7.6 + i * 2.17, 0, R() * TAU, 0, 1.15, l, 1.15)); c.set(LINEN[Math.floor(R() * 5)]).multiplyScalar(.9 + .16 * R()); sc.push(c.clone()); sv.push(own >= 0 && y < 40 ? own : R() < .16 ? Math.floor(R() * 4) : -1); } }
   inst(skG, yarn, sm, sc, sv, 'skeins').userData.boxes = []; add(merge(poles), oak, 'drying poles', []);
 
   /* how big it is: a stair and a gallery round one pier, stools, baskets, a door-high rack of ordinary shuttles */
