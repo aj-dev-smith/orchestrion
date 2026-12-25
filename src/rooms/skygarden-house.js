@@ -44,8 +44,8 @@ export const SKYLIGHT = /* glsl */`
   vec3 veil(vec3 c, float k){ return c * mix(vec3(1.), vec3(.20, .32, .52), uDusk * k); }
   /* the light that comes through milky glass, looking along v (from the eye) */
   vec3 milk(vec3 v){ float m = max(dot(v, uSun), 0.);
-    float sd = .5 + .5 * dot(normalize(v.xz + 1e-4), normalize(uSun.xz));                       // (the sun's side of the house and the other)
-    vec3 c = mix(mix(vec3(.050, .105, .108), vec3(.105, .165, .150), sd), mix(vec3(.105, .175, .180), vec3(.205, .255, .215), sd), smoothstep(-.25, .75, v.y)) + vec3(.56, .32, .13) * pow(m, 5.) * 1.05 + vec3(1., .72, .38) * pow(m, 34.) * .8;
+    float sd = smoothstep(.12, .98, .5 + .5 * dot(normalize(v.xz + 1e-4), normalize(uSun.xz)));                       // (the sun's side of the house, and the other: a third darker, and sea-coloured)
+    vec3 c = mix(mix(vec3(.030, .078, .098), vec3(.150, .175, .118), sd), mix(vec3(.066, .134, .168), vec3(.270, .280, .190), sd), smoothstep(-.25, .75, v.y)) + vec3(.56, .32, .13) * pow(m, 5.) * 1.05 + vec3(1., .72, .38) * pow(m, 34.) * .8;
     return veil(mix(c, vec3(.17, .215, .235) + vec3(.10, .09, .08) * m, uMist * .8), 1.); }
   /* the air in the house: what stands far off goes soft, toward the light behind it */
   vec3 air(vec3 c, vec3 w){ vec3 d = w - cameraPosition; float r = length(d); return mix(c, milk(d / r) * vec3(1.02, 1., .92), (1. - .72 * uDay) * .62 * smoothstep(34., 125., r)); }
@@ -97,7 +97,7 @@ export function makeHouse(){
     const glass = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
       vertexShader: VERT + `void main(){ vec3 P, N; place(position, vec3(0., 0., 1.), P, N); vQ = position.xy; vN = N; vW = P; vK = aK; gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`,
       fragmentShader: GLSL_TRACERY + SKYLIGHT + /* glsl */`
-        varying vec2 vQ; varying vec3 vN, vW; varying float vA, vK, vHw; uniform float uFog, uAlpha, uInner, uGain; uniform vec3 uC; uniform vec3 uLit[12], uPC[12];
+        varying vec2 vQ; varying vec3 vN, vW; varying float vA, vK, vHw; uniform float uFog, uAlpha, uInner, uGain, uTwist; uniform vec3 uC; uniform vec3 uLit[12], uPC[12];
         void main(){
           vec3 v = normalize(vW - cameraPosition), n = normalize(vN); float a = vQ.x, s = vQ.y, w = abs(a), facing = abs(dot(v, n));
           float q = ribQ(a, s), qi = floor(q), across = w * vHw / 5.2, ci = floor(across + .35 * sin(q * 1.7));
@@ -106,7 +106,7 @@ export function makeHouse(){
           vec3 tint = mix(vec3(1.10, 1.0, .82), vec3(.58, .92, .74), smoothstep(.25, .6, h)); tint = mix(tint, vec3(1.15, .74, .56), step(.80, h) * .8); tint = mix(tint, vec3(.80, .62, 1.15), step(.92, h) * .9);
           tint *= .86 + .22 * h2; tint = mix(tint, vec3(.66, .88, .72), .55 * smoothstep(.24, 0., s));
           // behind the machines the wall keeps quiet: one colour, soft lead. The pattern belongs to the roof
-          float near = (1. - uDay) * smoothstep(34., 9., vW.y) * step(distance(cameraPosition.xz, uC.xz), 86.); tint = mix(tint, vec3(.86, .93, .78), .82 * near);
+          float near = (1. - uDay) * smoothstep(34., 9., vW.y) * step(distance(cameraPosition.xz, uC.xz), 86.); tint = mix(tint, vec3(.86, .93, .78), .55 * near);
           vec3 L = milk(v); float sun = max(dot(-n, uSun) * sign(dot(-n, -v)) , 0.);
           float cloud = .84 + .30 * vnoise(vW.xz * .012 + vW.y * .009 + uT * .035);                                  // (weather, outside, a rumour)
           vec3 c = L * tint * mix(cloud, 1., .5 * near);
@@ -115,7 +115,7 @@ export function makeHouse(){
           // open in the sun: the sky in the glass and the sun on its cup
           float ref = pow(1. - facing, 3.); vec3 r = reflect(v, n); float sp = pow(max(dot(r, uSun), 0.), 90.) + pow(max(dot(-r, uSun), 0.), 90.) * .4;
           vec3 day = tint * tint * (mix(vec3(.05, .15, .15), vec3(.34, .36, .16), abs(dot(n, uSun))) + vec3(.75, .50, .20) * pow(max(dot(v, uSun), 0.), 3.)) + vec3(.22, .36, .54) * ref * .7;
-          c = mix(c, day, uDay * .8) + vec3(1., .86, .62) * sp * uDay * .9;
+          day = max(vec3(0.), mix(vec3(dot(day, vec3(.3, .5, .2))), day, 1.35)); c = mix(c, day, uDay * .85) + vec3(1., .86, .62) * sp * uDay * .9;
           // lead: fine bars, thinning with distance
           float px = fwidth(across), fade = 1. - smoothstep(.04, .22, px); float bars = max(line(q * 2., .020) * .7, line(across + .35 * sin(q * 1.7), .018)) * fade * (1. - .7 * near);
           float edge = smoothstep(.0, .05, 1. - w);
@@ -124,7 +124,12 @@ export function makeHouse(){
           float drip = vnoise(vec2(a * vHw * 1.7, s * 6. + uT * .02)) * vnoise(vec2(a * vHw * 7., s * 90. - uT * .25)); c += .10 * uFog * smoothstep(.45, .8, drip) * (1. - s);
           // a note lights its petal, in the petal's own colour: a bright front runs from the hinge to the tip in a beat, the glass it has passed glows and dies
           if (uInner > .5){ int ki = int(vK + .5); vec3 l = uLit[ki]; float f = l.x * 2.1; float glow = l.z * smoothstep(f + .04, f - .30, s) * (.30 + .70 * exp(-w * 1.6)) * .62 + l.y * exp(-l.x * 1.1) * exp(-pow((s - f + .10 * w * w) * 8., 2.)) * 1.5;
-            vec3 gc = mix(tint, vec3(1.), .6) * uPC[ki]; float gk = clamp(glow * (.95 - .30 * uDay), 0., .88); c = mix(c, gc * (.62 + .34 * glow) * (1. - .22 * uDusk), gk) + gc * glow * uGain * .16; }
+            vec3 gc = mix(tint, vec3(1.), .6) * uPC[ki]; float gk = clamp(glow * (.95 + .10 * uDay), 0., .90); c = mix(c, mix(gc, uPC[ki] * (.55 + .45 * tint), .6 * uDay) * (.62 + .34 * glow) * (1. - .22 * uDusk), gk) + gc * glow * uGain * (.16 + .30 * uDay); }
+          // …and from outside, shut, a lantern: the sun is behind the house, and throws each lit petal's colour across it onto the glass opposite (petals k and k + 6)
+          if (outs > 0. && uDay < 1.){ c *= vec3(.80, .86, .92); float ix = atan(vW.z - uC.z, vW.x - uC.x) / 6.2831853 * 12. - ${WHORL.inner.base.toFixed(1)} - abs(uTwist) * ${(12 / TAU).toFixed(4)} * s * s * (1. - vA) + 6.5, kf = mod(floor(ix), 12.), w2 = abs(fract(ix) * 2. - 1.); int ki = int(kf + .5);
+            for (int j = -1; j <= 1; j++){ int kj = int(mod(float(ki + j) + 12., 12.) + .5); vec3 l = uLit[kj]; float e = j == 0 ? 1. - .45 * w2 * w2 : max(0., (j < 0 ? .5 - fract(ix) : fract(ix) - .5)) * 1.1, f = l.x * 2.1;   // (it spills a little into its neighbours)
+              float glow = e * (l.z * smoothstep(f + .06, f - .30, s) * 1.45 + l.y * exp(-l.x * 1.1) * exp(-pow((s - f + .10 * w2 * w2) * 6., 2.)) * 1.5) * outs * (1. - uDay);
+              c = mix(c, uPC[kj] * uPC[kj] * (.70 + .30 * tint) * (1.05 + .5 * glow), clamp(glow, 0., .92)); } }
           c = mix(c, milk(v) * vec3(1.03, 1., .90), near * .34 * smoothstep(45., 150., distance(vW, cameraPosition)));
           float al = mix(mix(.30, .97, uFog), 1., .55 * ref + .4 * bars + .16 * step(.80, h) * uDay) * uAlpha;
           gl_FragColor = vec4(c, clamp(al + sp * uDay * .5, 0., 1.));
@@ -145,7 +150,7 @@ export function makeHouse(){
           c = mix(c, milk(v) * vec3(.62, .74, .72), .04 + (.30 + .34 * smoothstep(34., 9., vW.y)) * smoothstep(40., 170., distance(vW, cameraPosition)) * (1. - .75 * uDay));
           if (uInner > .5){ int ki = int(vK + .5); vec3 l = uLit[ki]; float s = vQ.y, f = l.x * 2.1;
             float g = l.y * exp(-l.x * 1.5) * (exp(-pow((s - f) * 11., 2.)) * 2.4 + smoothstep(f + .02, f - .30, s) * .55) + l.z * .34 * smoothstep(f + .05, f - .5, s);
-            c += mix(vec3(1., .80, .50), uPC[ki], .72) * g * (vB.x < .5 ? 1.7 : 1.05) * uGain * (1. + .8 * uDusk); }
+            c += mix(vec3(1., .80, .50), uPC[ki], .72) * g * (vB.x < .5 ? 1.7 : 1.05) * uGain * (1. + .8 * uDusk + .8 * uDay); }
           gl_FragColor = vec4(c, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
