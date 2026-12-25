@@ -50,9 +50,9 @@ export function makeSky(U){
         // the engraved sphere: hour circles and parallels in hair-thin gold
         float az = atan(d.x, -d.z), ce = max(.03, length(d.xz)), fw = fwidth(d.y) + 1e-5; float hr = abs(fract(az / .261799 + .5) - .5) * .261799 * ce, pr = abs(fract(asin(clamp(d.y, -1., 1.)) / .261799 + .5) - .5) * .261799;
         float gl = (1. - smoothstep(.0004, .0004 + fw * 1.4, hr)) * step(.12, ce) + (1. - smoothstep(.0004, .0004 + fw * 1.4, pr)); c += vec3(.80, .56, .24) * min(gl, 1.) * .045 * uStars;
-        vec3 sd = normalize(uSunP - cameraPosition); float a = max(dot(d, sd), 0.); c += uSunJ * (pw(a, 5.) * .055 + pw(a, 26.) * .10 + pw(a, 220.) * .28) * uHalo;
+        vec3 sd = normalize(uSunP - cameraPosition); float a = max(dot(d, sd), 0.); c += uSunJ * vec3(1., .74, .52) * (pw(a, 5.) * .012 + pw(a, 26.) * .05 + pw(a, 220.) * .28) * uHalo;
         vec3 jd = normalize(uJup - cameraPosition); float ja = acos(clamp(dot(d, jd), -1., 1.)), jr = asin(min(.99, ${ORR.R.toFixed(1)} / length(uJup - cameraPosition))); vec3 tn = normalize(sd - jd * dot(sd, jd) + 1e-4); float side = .5 + .5 * dot(normalize(d - jd * dot(d, jd) + 1e-5), tn);
-        c += vec3(1., .52, .24) * uCorona * exp(-max(0., ja - jr) * 13.) * pw(side, 2.2) * .34;                          // (the lamp behind the globe lights the dust round it)
+        c += vec3(1., .40, .14) * uCorona * (exp(-max(0., ja - jr) * 34.) * .30 + exp(-max(0., ja - jr) * 7.) * .030) * pw(side, 3.);                          // (the lamp behind the globe lights the dust round it)
         gl_FragColor = vec4(c, 1.);${TAIL}
       }` }))); dome.renderOrder = -20; dome.name = 'vault';
 
@@ -117,7 +117,7 @@ export function makeSky(U){
   const CA = [[-70, 12], [38, 40], [28, 46], [-48, 14], [-60, 10], [-62, 14], [62, 44], [-40, 12]], CB = [[-8, 40], [-10, 22], [-30, 12], [42, 38], [44, 50], [30, 46], [-28, 16], [34, 44]];
   return { group, uStars, KEYS,
     score(S){ // the tune, written across the sky behind the belt: along with time, up with pitch
-      const T = S.stars, n = T.length, lo = Math.min(...T.map(s => s.m)), hi = Math.max(...T.map(s => s.m), lo + 1), a = n ? T[0].t : 0, b = n ? T.at(-1).t + T.at(-1).d : 1, pt = T.map((s, i) => new THREE.Vector3(...dirOf(-58 + 92 * (n > 1 ? i / (n - 1) : 0), 17 + 21 * (s.m - lo) / (hi - lo))));
+      const T = S.stars, n = T.length, lo = Math.min(...T.map(s => s.m)), hi = Math.max(...T.map(s => s.m), lo + 1), a = n ? T[0].t : 0, b = n ? T.at(-1).t + T.at(-1).d : 1, pt = T.map((s, i) => new THREE.Vector3(...dirOf(-72 + 126 * (n > 1 ? (T[i].t - a) / (T.at(-1).t - a) : 0), 19 + 15 * (s.m - lo) / (hi - lo))));
       for (let i = 0; i < MAX_TUNE; i++){ if (i < n){ sD.setXYZW(S0 + i, pt[i].x, pt[i].y, pt[i].z, 12 + 5 * Math.min(1, T[i].d / .5)); sG.setY(S0 + i, (T[i].t - a) / (b - a) - .0001); } else { sD.setW(S0 + i, 0); sG.setY(S0 + i, 9); }
         if (i < n - 1){ wA.setXYZW(W0 + i, pt[i].x, pt[i].y, pt[i].z, (T[i].t - a) / (b - a)); wB.setXYZW(W0 + i, pt[i + 1].x, pt[i + 1].y, pt[i + 1].z, (T[i + 1].t - a) / (b - a)); } else { wA.setXYZW(W0 + i, 0, 1, 0, 9); wB.setXYZW(W0 + i, 0, 1, .01, 9.1); } }
       sD.needsUpdate = sG.needsUpdate = wA.needsUpdate = wB.needsUpdate = true;
@@ -125,7 +125,7 @@ export function makeSky(U){
     /** pulses: key → { first, at, P } of each machine that plays */
     place(map){ pulses = map; },
     update(S, t, L, on){
-      const x = S.tau(t), o = S.out(t); uStars.value = L.stars; uArr.value = S.arrive(t); uDraw.value[0] = S.tune(t); uLit.value[0] = .10 + .7 * (S.tune(t) > 0 && S.tune(t) < 1 ? 1 : 0) + .8 * Math.max(0, Math.min(1, (x - S.at(S.F.end)) * 2)) * o;
+      const x = S.tau(t), o = S.out(t); uStars.value = L.stars; uArr.value = S.arrive(t); uDraw.value[0] = S.tune(t); uLit.value[0] = -.12 + .5 * (S.tune(t) > 0 && S.tune(t) < 1 ? 1 : 0) + .8 * Math.max(0, Math.min(1, (x - S.at(S.F.end)) * 2)) * o;
       const all = x >= S.at(S.F.end) ? Math.min(1, (x - S.at(S.F.end)) * 4) : 0;
       KEYS.forEach((k, i) => { const p = pulses?.[k]; uDraw.value[i + 1] = p ? Math.max(0, Math.min(1, (x - p.first) / 4.5)) * o : 0; uLit.value[i + 1] = p && x >= p.first ? Math.max(.75 * p.pulse.at(t), all) : 0; });
       for (let i = 0; i < MAX_COMET; i++){ const c = S.comets[i], q = cu.uC.value[i]; if (!c || i >= nC){ q.set(0, 0, 0, 0); continue; } const u = (x - c.t0) / (c.t1 - c.t0), h = u <= 1 ? u : 1 + (u - 1) * .55; q.set(h, u < 0 || u > 2.2 ? 0 : Math.min(1, u * 12) * (u < 1 ? 1 : Math.exp(-(u - 1) * 3.2)), 7, 0); }

@@ -27,7 +27,7 @@ export const GLOBE_LIGHT = /* glsl */`
 export function makeJupiter(U, floor){
   const group = new THREE.Group(); group.name = 'jupiter';
   const globe = new THREE.Group(); globe.rotation.set(5 * D2R, 0, -5 * D2R); group.add(globe);
-  const u = { uAng: { value: new Float32Array(N_DRUM) }, uSing: { value: new Float32Array(N_DRUM) }, uMoon: { value: Array.from({ length: N_MOON }, () => new THREE.Vector4(0, 0, 0, 1)) }, uIgn: f1(-1.4), uIgnA: v3(.6, .75, 0), uSeam: f1(.1), uDay: f1(0), uRib: f1(0), uWake: f1(1),
+  const u = { uAng: { value: new Float32Array(N_DRUM) }, uSing: { value: new Float32Array(N_DRUM) }, uMoon: { value: Array.from({ length: N_MOON }, () => new THREE.Vector4(0, 0, 0, 1)) }, uIgn: f1(-1.4), uIgnA: v3(.8, .6, 0), uSeam: f1(.1), uDay: f1(0), uRib: f1(0), uWake: f1(1),
     uA: { value: ENAMEL.map(c => c[0]) }, uB: { value: ENAMEL.map(c => c[1]) }, uC: { value: ENAMEL.map(c => c[2]) }, uSpotG: f1(0) };
   const SPIN = /* glsl */`uniform float uAng[${N_DRUM}]; vec3 spin(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s); }`;
 
@@ -41,17 +41,20 @@ export function makeJupiter(U, floor){
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix);
     const m = new THREE.ShaderMaterial({ uniforms: { ...U, ...u }, fog: false,
       vertexShader: `${SPIN} attribute vec3 aD; varying vec3 vP, vN, vL, vD; void main(){ float a = uAng[int(aD.x + .5)]; vL = position; vD = aD; vec4 w = modelMatrix * vec4(spin(position, a), 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * spin(normal, a)); gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `${NOISE} ${SKY} ${GLOBE_LIGHT} varying vec3 vP, vN, vL, vD; uniform vec3 uA[${N_DRUM}], uB[${N_DRUM}], uC[${N_DRUM}]; uniform float uSing[${N_DRUM}], uSeam, uDay, uRib, uWake;
+      fragmentShader: `${NOISE} ${SKY} ${GLOBE_LIGHT} varying vec3 vP, vN, vL, vD;
+        /* noise that stops where a pixel does: f = how much of a noise cell one pixel covers */
+        float fb(vec3 p, float f){ float s = 0., a = .5, w = 0.; for (int i = 0; i < 4; i++){ float k = a * smoothstep(.75, .30, f); s += k * vn3(p) + (a - k) * .5; p = p.zxy * 2.03 + 17.1; a *= .5; f *= 2.03; } return s / .9375; }
+        uniform vec3 uA[${N_DRUM}], uB[${N_DRUM}], uC[${N_DRUM}]; uniform float uSing[${N_DRUM}], uSeam, uDay, uRib, uWake;
         void main(){ int id = int(vD.x + .5); vec3 cA = uA[id], cB = uB[id], cC = uC[id]; float sg = uSing[id], v = vD.y, fi = vD.x; vec3 dl = normalize(vL); float cl = length(dl.xz);
           float px = length(fwidth(vP)) * .72;                                               // (one pixel, in units of the globe)
           // the marbling: slow noise bent by noise, drawn out along the turning
           vec3 q = dl * vec3(5.2, 19., 5.2) + fi * 7.3; float t = uT * .010;
-          float w1 = fbm3(q * .9 + vec3(0., t, 0.)), w2 = fbm3(q * 1.7 + vec3(9., 2.6 * w1 - t, 4.));
+          float pf = px / ${R.toFixed(1)} * 14.; float w1 = fb(q * .8 + vec3(0., t, 0.), pf * .8), w2 = fb(q * 1.25 + vec3(9., 2.6 * w1 - t, 4.), pf * 1.4);
           vec3 q2 = q + vec3(1.9 * (w2 - .5), 2.6 * (w1 - .5) * 2., 1.9 * (w1 - .5)); float amp = .75 + .55 * mod(fi, 2.);
-          float w3 = fbm3(q2 * 1.35), h = v * .62 + amp * 2.1 * (w3 - .5) + .55 * (w2 - .5);
-          float fine = fbm3(q2 * vec3(3.4, 6.5, 3.4)) - .5;
+          float w3 = fb(q2 * .95, pf * 1.6), h = v * .62 + amp * 2.1 * (w3 - .5) + .55 * (w2 - .5);
+          float fine = fb(q2 * vec3(2.6, 5., 2.6), pf * 6.5) - .5;
           vec3 c = mix(cA, cB, smoothstep(.02, .16, h)); c = mix(c, cC, smoothstep(-.20, -.34, h)); c = mix(c, mix(cB, cC, .5) * .8, smoothstep(.44, .56, h));
-          c *= 1. + .55 * fine; c = mix(c, c * vec3(1.05, .93, .84), smoothstep(.5, .62, w1) * .7);
+          c *= 1. + .55 * fine; { float lu = dot(c, vec3(.3, .55, .15)); c = max(vec3(0.), mix(vec3(lu), c, 1.28)) * (.40 + .52 * lu); } c = mix(c, c * vec3(1.05, .93, .84), smoothstep(.5, .62, w1) * .7);
           // gold wire along the borders of the colours: as thick as wire is, never thinner than a pixel
           float gh = max(fwidth(h), 1e-4), ax = max(1.05, px * .75), hit = 0.; for (int k = 0; k < 3; k++){ float lv = k == 0 ? .09 : k == 1 ? -.27 : .50; float du = abs(h - lv) / gh * px; hit = max(hit, (1. - smoothstep(ax * .55, ax * 1.35, du)) * min(1., 1.5 / max(px, .4))); }
           hit *= smoothstep(.0002, .0012, gh / max(px, .001) * .1);
@@ -60,8 +63,8 @@ export function makeJupiter(U, floor){
           float edge = (1. - abs(v)) * vD.z * .5, rv = length(vec2(pa - 3.4, (fract((v * .5 + .5) * floor(vD.z / 8.)) - .5) * 8.)), riv = 1. - smoothstep(.6, 1.0 + px, rv);
           float rib = 1. - smoothstep(2.4, 3.0 + px, abs(lon) * Rl), trim = 1. - smoothstep(4.2, 5. + px, edge);
           c *= 1. - .42 * seam; float gold = clamp(max(max(hit * .85, riv * .8), max(rib, trim * .9)), 0., 1.);
-          vec3 N = normalize(vN); float bmp = h * 1.6 + fine * .7 + hit * .35; vec3 dx = dFdx(vP), dy = dFdy(vP), r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1); vec3 sG = sign(det) * (dFdx(bmp) * r1 + dFdy(bmp) * r2); N = normalize(abs(det) * N - min(1., 1.2 / max(px, .3)) * 1.1 * sG);
-          vec3 V = normalize(cameraPosition - vP), L = normalize(uSunP - vP), G = normalize(vN); float nv = max(dot(G, V), 0.), g0 = dot(G, L), nl = dot(N, L);
+          vec3 N = normalize(vN); float bmp = h * 1.6 + fine * .7 + hit * .35; vec3 dx = dFdx(vP), dy = dFdy(vP), r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1); vec3 sG = sign(det) * (dFdx(bmp) * r1 + dFdy(bmp) * r2); N = normalize(abs(det) * N - min(1., .55 / max(px, .1)) * .9 * sG);
+          vec3 V = normalize(cameraPosition - vP), L = normalize(uSunP - uJup), G = normalize(vN); float nv = max(dot(G, V), 0.), g0 = dot(G, L), nl = dot(N, L);
           float day = smoothstep(-.05, .28, g0) * clamp(.25 + .95 * nl, 0., 1.2) * sunAt(vP, L) * lit01(vP), warm = 1. - smoothstep(.0, .42, g0);
           vec3 sun = uSunJ * mix(vec3(1.), vec3(1.25, .62, .30), warm * .8) * day;
           vec3 goldA = vec3(1., .66, .27), rf = reflect(-V, N);
@@ -80,7 +83,7 @@ export function makeJupiter(U, floor){
   const SPUN = (glow, o = {}) => new THREE.ShaderMaterial({ uniforms: { ...U, ...u, uAlb: { value: new THREE.Color(o.color ?? 0xd09a48) } }, fog: false,
     vertexShader: `${SPIN} attribute float aI; varying vec3 vP, vN; varying float vI; void main(){ float a = uAng[int(aI + .5)]; vI = aI; vec4 w = modelMatrix * vec4(spin(position, a), 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * spin(normal, a)); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `${NOISE} ${SKY} ${GLOBE_LIGHT} uniform vec3 uAlb; uniform float uSing[${N_DRUM}], uSeam, uWake; varying vec3 vP, vN; varying float vI;
-      void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP), L = normalize(uSunP - vP), R = reflect(-V, N), G = normalize(vP - uJup); float g0 = dot(G, L), day = smoothstep(-.05, .25, g0) * sunAt(vP, L) * lit01(vP); vec3 sun = uSunJ * mix(vec3(1.), vec3(1.25, .62, .30), .8 * (1. - smoothstep(0., .42, g0))) * day;
+      void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP), L = normalize(uSunP - uJup), R = reflect(-V, N), G = normalize(vP - uJup); float g0 = dot(G, L), day = smoothstep(-.05, .25, g0) * sunAt(vP, L) * lit01(vP); vec3 sun = uSunJ * mix(vec3(1.), vec3(1.25, .62, .30), .8 * (1. - smoothstep(0., .42, g0))) * day;
         vec3 c = uAlb * (sun * (.18 + .55 * max(dot(N, L), 0.) + 1.6 * pw(max(dot(R, L), 0.), 12.)) + (skyCol(R) * .30 + vec3(.012, .010, .014)) * (.25 + .75 * uWake)); int a = int(vI + .5), b = max(0, a - 1); float s = max(uSing[a], uSing[b]);
         c += vec3(1., .42, .10) * (uSeam * .30 + s * .85) * (.4 + .6 * abs(N.y)); ${glow || ''}
         gl_FragColor = vec4(c, 1.);${TAIL}
@@ -103,7 +106,7 @@ export function makeJupiter(U, floor){
         vec3 nn = normalize(e * position.x / max(sz.x, .01) + k * position.y / max(sz.y, .01) + n * position.z / max(sz.z, .01));
         vQ = position; vS = vec4(aS.xyz, aS.w); vGl = max(env(aT.x, aT.y), env(aT.z, aT.w)); vec4 w = modelMatrix * vec4(p, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * nn); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `${NOISE} ${SKY} ${GLOBE_LIGHT} varying vec3 vP, vN, vQ; varying vec4 vS; varying float vGl; uniform float uDay, uOut;
-      void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP), L = normalize(uSunP - vP), rf = reflect(-V, N), G = normalize(vP - uJup); float g0 = dot(G, L), day = smoothstep(-.05, .28, g0) * sunAt(vP, L) * lit01(vP); vec3 sun = uSunJ * mix(vec3(1.), vec3(1.25, .62, .3), .8 * (1. - smoothstep(0., .42, g0))) * day;
+      void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP), L = normalize(uSunP - uJup), rf = reflect(-V, N), G = normalize(vP - uJup); float g0 = dot(G, L), day = smoothstep(-.05, .28, g0) * sunAt(vP, L) * lit01(vP); vec3 sun = uSunJ * mix(vec3(1.), vec3(1.25, .62, .3), .8 * (1. - smoothstep(0., .42, g0))) * day;
         float q = length(vQ.xy), rim = smoothstep(vS.z > .5 ? .90 : .84, vS.z > .5 ? .92 : .87, q), nv = max(dot(N, V), 0.);
         float an = atan(vQ.y, vQ.x), sw = .5 + .5 * sin(an * 2. - 9. * q + (vS.z > .5 ? -uT * .22 : 0.) + 3. * vn3(vec3(vQ.xy * 5., vS.w)));
         vec3 st = mix(vec3(.62, .085, .035), vec3(1., .30, .08), sw * .7), deep = mix(st, st * .45, q * q);
@@ -116,8 +119,8 @@ export function makeJupiter(U, floor){
   // ---- the air: a thin shell, brightest where the light grazes it ----
   const air = new THREE.Mesh(new THREE.SphereGeometry(R * 1.030, 160, 96), new THREE.ShaderMaterial({ uniforms: { ...U, ...u, uAir: f1(1) }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
     vertexShader: `varying vec3 vP, vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `${SKY} ${GLOBE_LIGHT} varying vec3 vP, vN; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP), L = normalize(uSunP - vP); float nv = clamp(dot(N, V), 0., 1.), s = dot(N, L), x = 1. - nv;
-      float back = smoothstep(.2, .95, dot(L, -V)), body = pw(x, 5.) * smoothstep(.0, .16, nv) * smoothstep(-.12, .5, s), line = exp(-pw((nv - .17) / .055, 2.)) * smoothstep(-.10, .22, s) * (.35 + 2.4 * back);
+    fragmentShader: `${SKY} ${GLOBE_LIGHT} varying vec3 vP, vN; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP), L = normalize(uSunP - uJup); float nv = clamp(dot(N, V), 0., 1.), s = dot(N, L), x = 1. - nv;
+      float back = smoothstep(.2, .95, dot(L, -V)), body = pw(x, 5.) * smoothstep(.0, .16, nv) * smoothstep(-.12, .5, s), lx = (nv - .185) / .040, line = exp(-lx * lx) * smoothstep(-.62, .10, s) * (.30 + 3.2 * back * (.45 + .55 * smoothstep(-.3, .35, s)));
       vec3 c = mix(vec3(1., .50, .20), vec3(.62, .72, 1.), smoothstep(.1, .7, s)) * body * .55 + vec3(1., .60, .28) * line; gl_FragColor = vec4(c * uSunJ * lit01(vP), 1.); }` })); air.name = 'air'; air.renderOrder = 3; group.add(air);
 
   // ---- the brass that holds it: a meridian to read by, the axle, the ring with its claws ----
@@ -139,8 +142,8 @@ export function makeJupiter(U, floor){
   for (const [r] of MO) wires.push(gearRing(r - .9, r + .9, r + .91, 90, -.9, .9));
   const wire = new THREE.Mesh(weld(wires), litMat(U, { color: 0xd8a858, rough: .3, grain: 0 })); wire.rotation.x = 3 * D2R; globe.add(wire);
   const sph = new THREE.SphereGeometry(1, 48, 32), cr = new THREE.TorusGeometry(1.18, .05, 8, 48).rotateX(Math.PI / 2);
-  MO.forEach(([r, s, c, l]) => { const uG = f1(0), m = new THREE.Mesh(sph, litMat(U, { color: c, metal: 0, rough: .8, grain: 0, uniforms: { uG, uGC: { value: new THREE.Color(l) } }, head: 'uniform float uG; uniform vec3 uGC;', alb: `vec3 mq = vU.xyx * vec3(18., 9., 1.); A *= .55 + .9 * fbm3(mq + ${r.toFixed(1)}); { vec3 LJ = normalize(uSunP - vP); A *= 1.; }`,
-      glow: 'A * uSunJ * .7 * max(dot(N, normalize(uSunP - vP)), 0.) + uGC * uG * (.35 + 1.1 * pw(max(dot(N, normalize(cameraPosition - vP)), 0.), 1.5))' })); m.scale.setScalar(s); const hold = new THREE.Mesh(cr, brass); hold.scale.setScalar(s); globe.add(m, hold); moons.push({ m, hold, uG, r, s }); });
+  MO.forEach(([r, s, c, l]) => { const uG = f1(0), m = new THREE.Mesh(sph, litMat(U, { color: c, metal: 0, rough: .8, grain: 0, uniforms: { uG, uGC: { value: new THREE.Color(l) } }, head: 'uniform float uG; uniform vec3 uGC;', alb: `vec3 mq = vU.xyx * vec3(18., 9., 1.); A *= .55 + .9 * fbm3(mq + ${r.toFixed(1)}); { vec3 LJ = normalize(uSunP - uJup); A *= 1.; }`,
+      glow: 'A * uSunJ * .7 * max(dot(N, normalize(uSunP - uJup)), 0.) + uGC * uG * (.35 + 1.1 * pw(max(dot(N, normalize(cameraPosition - vP)), 0.), 1.5))' })); m.scale.setScalar(s); const hold = new THREE.Mesh(cr, brass); hold.scale.setScalar(s); globe.add(m, hold); moons.push({ m, hold, uG, r, s }); });
   far(group);
 
   const _w = new THREE.Vector3(), _x = new THREE.Vector3();
