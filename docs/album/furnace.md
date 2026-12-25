@@ -2,7 +2,7 @@
 
 Verdi, *Dies irae* (opening chorus, *Messa da Requiem*, 1874). G minor, Allegro agitato, half note = 80,
 written here as quarter = 160 in 4 (1 beat = .375 s). 276 beats, loop 107.3 s. songTime of beat b = 2.6 + .375 b.
-Song: `src/album/tracks/furnace.js` (`_form` exports every section's beat). `film: []` is open; the stage and the room are built (last section).
+Song: `src/album/tracks/furnace.js` (`_form` exports every section's beat). The stage, the room and the film are built (last two sections).
 
 ## Form
 
@@ -108,9 +108,33 @@ side `-20,50,-10 / 0,60,-112 / 42`; crown from below `-40,60,-50 / -8,98,-112 / 
 from the right `38,10,32 / -10,8,-30 / 58`; a stair `-52,30,-28 / -62,38,-66 / 60`; tap hole `3,-1.6,17 / 4.5,-5.5,1 / 46`.
 
 - The wall is at 160 u from (0, -62): keep z under 90 on the axis. A roof beam and crane girders cross above y 95 near z 0.
-- `stage` looks down at the machines and cuts the ball off: the film has to look up.
+- The automatic `stage` shot looks down at the machines and cuts the ball off.
 - Ball in frame from beat 200: the turn is slow (18 s) and worth one long shot. Bells at 260-267 want the ball large.
 - The belt hides the lower third of the ball from low, central eyes; from x = -28 or 38 it clears.
 
+- Hooks hang at x -70, -31, 34, 66 on z -46 and 34 (y about 34 to 50): keep them off the line to the ball.
+
 For track 8: `solveFurnace(cues).hits` holds every crater (`p` a unit vector on the ball, `r` radians, `sea`, `rays`);
 `FACE` is its final attitude, `SUN` its place. The last frame is a full moon lit from the upper left.
+
+# The film
+
+`FILM` in the track file, `filmCarry: true`: 45 shots, every one a move, beats -14 to 279.3.
+
+| beats | shots |
+|---|---|
+| -14 .. 0 | the marble falls from its port, pad, magnet; the black shell close, embers in the cracks |
+| 0 .. 16 | one long pull back while four blows open the ball a quarter each; the belt in front of it |
+| 16 .. 39.5 | theremin; down the left stair with the wail; staircase; the slide, from the stair's top |
+| 39.5 .. 48 | HAM2, a cut a chord half a beat early: crown and Maul, kit, guitar, the ball |
+| 48 .. 104 | horns, from behind the ball, theremin, marimba, right stair, wheel, horns under the ball, then one still wide for the SWELL |
+| 104 .. 135.5 | guitar, rise beside the ball, organ, rise behind the stair, the ball |
+| 135.5 .. 161 | the march, a cut a bar: kit, crown, guitar, ram, horns; the stentato pulls back 76 u |
+| 161 .. 190 | the pour from high up; metal running to every pad; theremin, bass, belt |
+| 190 .. 252 | the lights go out inside one take (196); the turn (210 to 232, 240 to 252), the marimba between |
+| 252 .. 268 | the drum under the cold ball; the bells; the moon turning silver |
+| 268 .. 279.3 | one take: last note, magnet, the drop, close over the tap hole |
+
+- **main.js holds the picture of songTime 0 (beat -6.93) through the count-in** (`filmBeat` clamps t < 0), so the marble's fall is seen from one fixed
+  pose; it was chosen to hold port, pad and magnet. Were the clamp lifted, the shot already moves from beat -14.
+- **A film from -2.2 needs `--secs 109.5`**: without it `shootFilm` stops 2.2 s early, before the drain.

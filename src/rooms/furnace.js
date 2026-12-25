@@ -59,7 +59,7 @@ export default {
           const z = best[1]; used.push([z, s]); paths.push({ id: i, pts: [[f[0], f[1]], [s * SOW, f[1] + 6], [s * SOW, z], [a.x + s * (hw - .6), z]] }); });
         for (const s of [-1, 1]) paths.push({ id: MAX_PAD + (s > 0 ? 1 : 0), w: 3.4, pts: [[floor.foot(s)[0], floor.foot(s)[1] - 3], [s * SOW, floor.foot(s)[1] + 7], [s * SOW, 33]] });
         // and one that comes to the tap hole from both sides, dry until the end
-        for (const s of [-1, 1]) paths.push({ id: MAX_PAD - 1, pts: [[s * SOW, drain[1] + 3.4], [drain[0] + s * 9, drain[1] + 3.4], [drain[0] + s * 1.9, drain[1] + .4]] });
+        for (const s of [-1, 1]) paths.push({ id: MAX_PAD - 1, pts: [[s * SOW, drain[1] + 3.4], [drain[0] + s * 9, drain[1] + 3.4], [drain[0] + s * .8, drain[1] + .3]] });
         floor.lay(paths);
       },
       update(dt, songTime, camera, energy, cues){
