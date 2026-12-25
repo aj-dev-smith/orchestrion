@@ -61,6 +61,21 @@ from the cues; the other `hive-*.js` files only draw it.
   at y 180. The wall is best from (0, 14, 66) looking at (-6, 26, -40), fov 58.
 - The machines stand by hand (`stage`). Nothing is within 7 units of the marble's pad, or 11 of its drain.
 
+## The film (`FILM` in the track)
+
+She is in nearly every shot, and the swatter is always seen before it falls.
+
+- **In** (to beat -7.28): one still frame with port, pad and magnet, the bee asleep and the swatter behind. Then from the crown straight
+  down to the one who snores; she wakes and leaves an empty frame.
+- **Swats**: 114-120 one take, still from the hit until *bzz?*, then it leans in on her sitting on the swatter. 180-186 the giant's face,
+  the red thing rising behind it, a cut on the hit to the side: it bursts. 209-212 close, with her underneath.
+- **Peak**: 160-184, the swarm gathers over the band. **Flick**: 201-208, one take from the kalimba up to the comb, after her.
+- **Out**: 212-216.6 the marble's last note below, she goes up into the light of the crown; then down with the marble to the drain.
+- **The clock**: `main.js filmBeat` stands at beat -7.28 while songTime < 0, so the pose on -7.28 is the whole opening.
+- **Render with `--from -2.2 --secs 84.57`** (P is 82.37): without `--secs` the film stops at beat 217, before the drain.
+- **The seam**: the belt's plan swaps balls at songTime 0, so the gold marble jumps from x -9.5 to x 7.7 there. The cut on -7.27 hides all but
+  one frame of it.
+
 ## Sources
 
 Two independent public transcriptions in ABC notation, read as text and compared: a violin / flute part and a
