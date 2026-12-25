@@ -34,7 +34,9 @@ export function heroPlan(V, jt, P, floor){
 }
 /** the marble at songTime t → { x, y, z, vx, vy, vz } | null (the plan's own ball) | { gone: true } */
 export function heroAt(h, t){
-  const lap = t < h.t0 + h.P ? 0 : Math.floor((t - h.t0) / h.P), u = t - lap * h.P;            // (this lap's own clock: from t0 on)
+  let lap = t < h.t0 + h.P ? 0 : Math.floor((t - h.t0) / h.P);                                  // (each lap has its own clock, from t0 on)
+  if (lap > 0 && t - (lap - 1) * h.P < h.te) lap--;                                            // …but the way out is finished first
+  const u = t - lap * h.P;
   if (u < h.t0) return { gone: true };
   if (u < h.tb) return arc(h.port, h.v0, u - h.t0);
   if (u < h.td) return arc(h.pad, h.v1, u - h.tb);

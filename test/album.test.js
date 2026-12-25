@@ -5,9 +5,9 @@ import { SONGS } from '../src/songs/index.js';
 import { layoutJuggler, solveJuggler, assembleJuggler, ballAt } from '../src/juggle.js';
 
 /* THE ALBUM: the gold marble's way in and out is one unbroken, honest path around the belt's own plan. */
-const step = (h, V, t) => { const q = heroAt(h, t); return q && !q.gone ? q : q ? null : ballAt(V, h.ball, t); };
+const step = (h, V, t) => { const q = heroAt(h, t); return q && !q.gone ? q : q ? null : ballAt(V, h.ball, Math.max(0, t)); };
 function path(S, label){
-  const L = layoutJuggler(S); assembleJuggler(L, solveJuggler(L)); const V = L.voices[0], h = heroPlan(V, t => t, L.P, -12);
+  const L = layoutJuggler(S); assembleJuggler(L, solveJuggler(L)); const V = L.voices[0], h = heroPlan(V, t => Math.max(0, t), L.P, -12);
   it(`${label}: the marble never jumps, lands at rest on its magnet, and is gone before the loop is`, () => {
     let a = null; const dt = 1 / 240;
     for (let t = h.t0 + 1e-6; t < h.te; t += dt){ const q = step(h, V, t); if (a) expect(Math.hypot(q.x - a.x, q.y - a.y, q.z - a.z), `t ${t.toFixed(3)}`).toBeLessThan(.35); a = q; }
