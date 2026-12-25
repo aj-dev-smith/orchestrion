@@ -18,6 +18,7 @@ export function makeU(){
 }
 export const HEAD = /* glsl */`
   uniform float uMirror, uAgree, uAwake, uLamp, uLeaf, uTime, uStep, uFlood, uCut; uniform vec2 uWash[4], uStride; uniform vec4 uTr[3];
+  float sq(float x){ return x * x; }                                                           // (never pow(x, 2.): a negative base is undefined in GLSL)
   float h1(float x){ return fract(sin(x * 127.1) * 43758.5453); }
   float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }
@@ -36,12 +37,14 @@ export const HEAD = /* glsl */`
     for (int i = 0; i < 3; i++){ vec3 e = uTr[i].xyz - p; float q = dot(e, e); L += vec3(1., .80, .52) * uTr[i].w * (max(dot(n, e) / sqrt(q + .01), 0.) * .9 + .1) * 150. / (q + 60.); }
     if (uMirror > .5) L *= mix(vec3(.30, .52, .56), vec3(1.), uAgree);                        // (the city below is a cooler, darker town until the two agree)
     float wr = 0.; for (int i = 0; i < 4; i++){ float q = (p.y - uWash[i].x) / 3.4; wr += uWash[i].y * exp(-q * q); }
-    float wall = smoothstep(30., 44., abs(p.x)) * smoothstep(-210., -120., p.z), low = exp(-pow((p.y - 1.) / 12., 2.));
+    float wall = smoothstep(30., 44., abs(p.x)) * smoothstep(-210., -120., p.z), lq = (p.y - 1.) / 12., low = exp(-lq * lq);
     vec3 above = WARM * wr * 1.05, below = GAS * uStride.x * low * step(p.x, 0.) * 1.7 + ROSE * uStride.y * low * step(0., p.x) * 2.6;
     vec3 both = above + WARM * (uStride.x + uStride.y) * low * .55; L += wall * mix(uMirror > .5 ? below : above, both, uAgree);
     return L;
   }
   vec3 hazeC(vec3 p){ return vec3(.016, .038, .047) + vec3(.26, .13, .050) * exp(-max(p.y + 5.5, 0.) / 20.) * .34 + vec3(.05, .035, .02) * exp(-abs(p.x) / 40.) * smoothstep(-120., -700., p.z); }
+  // a wall seen dead edge-on can hand its pixel a value from nowhere, and the bloom would make a black square of it
+  vec3 sane(vec3 c){ return any(isnan(c)) || any(isinf(c)) ? vec3(.02, .04, .05) : clamp(c, 0., 24.); }
   vec3 haze(vec3 c, vec3 p){ float d = max(distance(cameraPosition, p) - 26., 0.); return mix(c, hazeC(p), 1. - exp(-pow(d * .0052, 1.15))); }
 `;
 /* the CITY material: everything that is built (nightstreet-kit.js writes it). aK = kind, slot, a, b:
@@ -49,7 +52,7 @@ export const HEAD = /* glsl */`
    8 a train window · 9 a far house (uv: windows across, storeys up) · 10 cloth on a line · 11 paving · 12 a chasing bulb · 13 dark glass */
 export function cityMaterial(U){
   const m = new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide, vertexShader: /* glsl */`
-      attribute vec3 color; attribute vec4 aK; varying vec3 vW, vN, vC; varying vec4 vK; varying vec2 vU; uniform float uTime;
+      attribute vec3 color; attribute vec4 aK; centroid varying vec3 vW, vN; varying vec3 vC; varying vec4 vK; varying vec2 vU; uniform float uTime;
       void main(){ vec4 p = vec4(position, 1.); vec3 n = normal; float seed = 0.;
         if (aK.x > 9.5 && aK.x < 10.5){ float s = aK.z; p.z += s * (.5 * sin(uTime * 1.1 + p.x * .35 + aK.w) + .22 * sin(uTime * 2.3 + p.x * .9 + aK.w * 2.)); }
         #ifdef USE_INSTANCING
@@ -61,7 +64,7 @@ export function cityMaterial(U){
         #endif
         p = modelMatrix * p; vW = p.xyz; vN = normalize(mat3(modelMatrix) * n); vK = aK; if (aK.x > 7.5 && aK.x < 8.5) vK.w = seed; vU = uv; gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: HEAD + /* glsl */`
-      varying vec3 vW, vN, vC; varying vec4 vK; varying vec2 vU; uniform sampler2D uAtlas, uSil; uniform float uR[24], uL[12], uShop[24]; uniform vec3 uShopC[24];
+      centroid varying vec3 vW, vN; varying vec3 vC; varying vec4 vK; varying vec2 vU; uniform sampler2D uAtlas, uSil; uniform float uR[24], uL[12], uShop[24]; uniform vec3 uShopC[24];
       void main(){
         int k = int(vK.x + .5); vec3 N = normalize(vN), V = normalize(cameraPosition - vW), alb = vC, E = vec3(0.); float spec = .10, gl = 18.;
         vec2 q = abs(N.x) > .6 ? vec2(vW.z, vW.y) : abs(N.y) > .6 ? vW.xz : vec2(vW.x, vW.y); vec2 fw = fwidth(q);
@@ -76,7 +79,7 @@ export function cityMaterial(U){
         else if (k == 13){ spec = 1.; gl = 90.; }
         else if (k == 10) alb *= .55 + .45 * sin(vW.x * 5. + .6 * sin(vW.y * 1.3)) * .6 + .35 * n2(vW.xy * vec2(7., .5));
         vec3 L = cityLight(vW, N);
-        float fr = pow(1. - max(dot(N, V), 0.), 4.);
+        float fr = pow(clamp(1. - dot(N, V), 0., 1.), 4.);
         vec3 H = normalize(V + normalize(vec3(0., .5, 0.) + vec3(-sign(N.x) * .1, 0., 0.) + N)); 
         vec3 c = alb * L * 1.05 + spec * (fr * .55 + pow(max(dot(N, H), 0.), gl) * .10) * hazeC(vec3(vW.x, 4., vW.z)) * 2.2 + spec * wet * lampLight(vW, N) * .10;
         if (k == 5){ vec4 t = texture2D(uAtlas, vU); int s = int(vK.y + .5); float on = s < 24 ? uShop[s] : .3; c = t.rgb * (L * .8 + (.16 + 1.25 * on) * (s < 24 ? mix(vec3(1., .72, .42), uShopC[s], .25) : WARM)); }
@@ -89,7 +92,7 @@ export function cityMaterial(U){
           vec3 A = WARM * a, B = mix(GAS, ROSE, step(0., vW.x)) * b; vec3 pick = uMirror > .5 ? mix(B, max(A, WARM * b), uAgree) : mix(A, max(A, WARM * b), uAgree);
           c = alb * grime * L + pick * smoothstep(uCut - 2., uCut + 2., vW.y) * mix(.26, on, px) * 1.1; }
         c = haze(c, vW); if (k == 7) c = max(c, vC * vK.z * uLamp * .5);
-        gl_FragColor = vec4(c, 1.);
+        gl_FragColor = vec4(sane(c), 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
@@ -98,11 +101,11 @@ export function cityMaterial(U){
 /* a WINDOW (instanced, uv 0..1, facing +z of its instance): a pane with a room behind it. aW = right slot, left slot, seed, silhouette (−1 none) */
 export function windowMaterial(U){
   const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: /* glsl */`
-      attribute vec4 aW; varying vec4 vWn; varying vec2 vU; varying vec3 vW, vT; varying vec3 vNn;
+      attribute vec4 aW; varying vec4 vWn; varying vec2 vU; centroid varying vec3 vW, vT; varying vec3 vNn;
       void main(){ vec4 p = instanceMatrix * vec4(position, 1.); vec3 T = normalize(instanceMatrix[0].xyz), B = normalize(instanceMatrix[1].xyz), N = normalize(instanceMatrix[2].xyz);
         p = modelMatrix * p; vW = p.xyz; vec3 e = p.xyz - cameraPosition; vT = vec3(dot(e, T) / length(instanceMatrix[0].xyz), dot(e, B) / length(instanceMatrix[1].xyz), -dot(e, N) / 2.6); vNn = N; vU = uv; vWn = aW; gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: HEAD + /* glsl */`
-      varying vec4 vWn; varying vec2 vU; varying vec3 vW, vT, vNn; uniform sampler2D uSil; uniform float uR[24], uL[12], uShop[24]; uniform vec3 uShopC[24];
+      varying vec4 vWn; varying vec2 vU; centroid varying vec3 vW, vT; varying vec3 vNn; uniform sampler2D uSil; uniform float uR[24], uL[12], uShop[24]; uniform vec3 uShopC[24];
       void main(){
         float sd = vWn.z, a = 0., b = 0.; int r = int(vWn.x + .5), l = int(vWn.y + .5); bool shop = vWn.x > 99.;
         // two windows out of three never burn in both cities: a window is lit above or below, never both, until they agree
@@ -124,9 +127,9 @@ export function windowMaterial(U){
         vec3 tintA = shop ? vec3(1., .62, .28) : mix(vec3(1., .47, .14), vec3(1., .70, .34), h1(sd * 5.)), tintB = l >= 8 || (vWn.y < -.5 && vW.x > 0.) ? ROSE * 1.15 : GAS;
         float both = max(a, b); vec3 la = tintA * a, lb = tintB * b, ag = tintA * both;
         vec3 e = uMirror > .5 ? mix(lb, ag, uAgree) : mix(la, ag, uAgree);
-        vec3 V = normalize(cameraPosition - vW); float fr = .06 + .94 * pow(1. - max(dot(V, vNn), 0.), 4.);
+        vec3 V = normalize(cameraPosition - vW); float fr = .06 + .94 * pow(clamp(1. - dot(V, vNn), 0., 1.), 4.);
         vec3 c = lit * (e * smoothstep(uCut - 2., uCut + 2., vW.y) + vec3(.020, .032, .040)) + vec3(.006, .014, .018) * (.6 + .9 * n2(vW.zy * .35 + vU)) + hazeC(vW) * fr * .9 + lampLight(vW, vNn) * .02 * h1(sd * 3.);
-        c = haze(c, vW); gl_FragColor = vec4(c, 1.);
+        c = haze(c, vW); gl_FragColor = vec4(sane(c), 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });

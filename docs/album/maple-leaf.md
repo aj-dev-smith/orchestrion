@@ -56,3 +56,18 @@ left hand (bass: the left wall, gas green; chord: the right wall, rose). They di
   The crossing is a keyboard of 88 keys, both hands on it. After the last chord the street floods to one mirror.
 - Where: water y -5.5; walls x +-46 (kerb 39.5); crossing street z -40..-67; viaduct deck y 22.5; leaf (0, 46, -58.5); clock (35, 63, -150); keyboard z 45.6..56.6.
 - The marble, with this `stage`: port (.79, 13.45, -3.63), pad (.79, 3.01, -5.03), drain (1.5, -5.5, -4.03).
+
+## The film (`FILM` in the track file; `filmCarry: true`)
+47 shots, one cut per phrase or half phrase, a move in all but the opening hold. In beats:
+- **−9** the marble falls port → pad → magnet, then a pull back to the whole street and the first train · **4** grand · **8** the two cities at the waterline (the picture's thesis) · **16** belt · **20** a climb: marimba, grand, windows · **22** staircase · **24** the band from high right · **28** kit · **32** horns · **36** bass · **40** the train head-on · **44–60** marimba, banjo, belt, horns to belt and leaf
+- **62** the facade's four octaves · **64** toms · **68** the crossing played as a keyboard · **72** tubular bells · **76** the clock tower's six windows · **80** kalimba · **84** up the wall to the roofs · **88, 92** horns, bass · **96** train under the leaf (the reveal)
+- **103** Cornet Theatre · **107–116** marimba, ride and kit, the dancers in a window · **120** the grand's strings · **122–157** belt, roofs, marimba, horns, kit, crossing, belt low
+- **158, 158.5, 159, 159.5** the four stop hits: each a step back at the waterline until the mirror shows; it runs on through **160** (the two cities agree) to a wide by 165 · **165–172** staircase, the couple (claps), kit and belt, a dive from the roofs · **175** the flood, and in to the drain, ending close above it.
+
+Things to know:
+- **Render it with `--secs 117.25`.** The marble is released at beat 176.63 and gone at 179.01. `album-shoot film` and `sound` without `--secs` take P seconds from −2.2 s and stop at beat 176.4, before the way out.
+- The camera's clock stands still before songTime 0 (`filmBeat` in main.js): the pose at beat −4.16 is what is seen all the while the marble falls, so that pose holds port, pad and magnet in one frame.
+- `master.fade` is the PICTURE's fade to black at P: .35 s, so that the drain is seen (1.4 s hid it).
+- `nightstreet-footing.js` has a `flush` hook for the belt: its kerb stops short of the drain, which it used to cut in two.
+- **Shader rules this film found, frame by frame.** (1) A wall seen dead edge-on gave one NaN pixel, and the bloom made a black square of it: the world position is a `centroid` varying and every colour goes through `sane()`. (2) Never `pow(x, 2.)` with an x that can be negative (undefined in GLSL; it blanked every shop front as soon as the compiler took it at its word): use `sq()`.
+- Sound of the whole take at 117.25 s: −16.1 LUFS, −1.9 dBTP, LRA 7.0; loudest at beat 160. Measured, not listened to.
