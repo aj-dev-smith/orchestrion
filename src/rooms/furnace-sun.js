@@ -3,7 +3,7 @@
    face at any moment is a function of songTime. Cold, the same craters and seas are lit from the side. */
 import * as THREE from 'three';
 import { NOISE, HEAT, LIT, OUT } from './furnace-light.js';
-import { SUN, MAX_HITS } from './furnace-score.js';
+import { SUN, MAX_HITS, MAUL, hammerDir, qrot } from './furnace-score.js';
 export const BLOWS = 6;
 const DENTS = /* glsl */`
   uniform vec4 uCr[${MAX_HITS}]; uniform vec4 uCq[${MAX_HITS}]; uniform int uN; uniform float uNow;
@@ -47,10 +47,11 @@ const FRAG = /* glsl */`
       float brk = 0., wave = 0., burst = 0., star = 0., fresh = 0., melt = 0.;
       for (int i = 0; i < 4; i++){ float a = acos(clamp(dot(p, uOpen[i].xyz), -1., 1.)) + .28 * (flow - .5) + .10 * (fine - .5); float s = uOpen[i].w, W = step(1e-4, s) * (.66 + .40 * (1. - exp(-s * 11.)) + s * 1.0); float o = smoothstep(0., .14, W - a) * (1. - smoothstep(1.0, 1.35, a)); brk = max(brk, o); melt = max(melt, o * exp(-s * 1.1)); fresh = max(fresh, step(1e-4, s) * exp(-s * 3.)); }
       brk = mix(1., brk, uShell);
-      for (int k = 0; k < ${BLOWS}; k++){ float s = uBlow[k].w; if (s > 5.) continue; float a = acos(clamp(dot(p, uBlow[k].xyz), -1., 1.)), f = uBF[k]; wave += f * exp(-pow((a - .16 - s * 2.9) / (.05 + .06 * s), 2.)) * exp(-s * 1.7); burst += f * (exp(-pow(a / .30, 4.)) * exp(-s * 4.4) + .40 * exp(-a * a / .16) * exp(-s * 2.6));
+      for (int k = 0; k < ${BLOWS}; k++){ float s = uBlow[k].w; if (s > 5.) continue; float a = acos(clamp(dot(p, uBlow[k].xyz), -1., 1.)), f = uBF[k]; if (f < 0.){ float q = a + .10 * (flow - .5); wave -= f * 1.5 * exp(-pow((q - .10 - s * 1.75) / (.07 + .05 * s), 2.)) * exp(-s * .9); continue; }   // (the drum alone, far off: one slow ring, and no blow)
+         wave += f * exp(-pow((a - .16 - s * 2.9) / (.05 + .06 * s), 2.)) * exp(-s * 1.7); burst += f * (exp(-pow(a / .30, 4.)) * exp(-s * 4.4) + .40 * exp(-a * a / .16) * exp(-s * 2.6));
         if (s < .9 && a < 1.1){ vec3 e = p - uBlow[k].xyz * dot(p, uBlow[k].xyz), u = normalize(cross(uBlow[k].xyz, vec3(.2, 1., .1))), v = cross(uBlow[k].xyz, u); float az = atan(dot(e, u), dot(e, v)) * 2.07 + 1.1 * (vn(p * 6.) - .5) + .4 * (vn(p * 21.) - .5), sp = abs(fract(az + float(k) * .37) - .5); star += f * (1. - smoothstep(.0, .012 / (a + .06) + .004, .5 - sp)) * smoothstep(0., .05, s * 6. + .28 + .8 * fresh - a) * exp(-s * 5.) * (1. - smoothstep(.5, 1.1, a)); } }   // (cracks that run from the die)
-      float w = mix(.010, .10, smoothstep(.15, 1.05, K)) * (.06 + 4.6 * pow(flow, 3.2)) * (.45 + 1.1 * A.y) + .04 * burst + .05 * wave + .020 * uPulse, c1 = 1. - smoothstep(w * .35, w, A.x), c2 = (1. - smoothstep(w * .3, w * .8, B.x)) * smoothstep(.35, .9, K + .5 * burst) * .75;
-      float skin = K * (.27 + .44 * smoothstep(.27, .70, flow) + .22 * (A.y - .5) + .26 * (fine - .5)) + .34 * melt * (.6 + .5 * flow) - .10 * rimH + .05 * floorH - .10 * sea * (1. - smoothstep(0., 1., burst)), core = min(.88, .34 + .56 * K) + .12 * (fine - .5) + .16 * uPulse;
+      float w = mix(.010, .10, smoothstep(.15, 1.05, K)) * (.06 + 4.6 * pow(flow, 3.2)) * (.45 + 1.1 * A.y) + .04 * burst + .05 * wave + .055 * uPulse, c1 = 1. - smoothstep(w * .35, w, A.x), c2 = (1. - smoothstep(w * .3, w * .8, B.x)) * smoothstep(.35, .9, K + .5 * burst) * .75;
+      float skin = K * (.27 + .44 * smoothstep(.27, .70, flow) + .22 * (A.y - .5) + .26 * (fine - .5)) + .34 * melt * (.6 + .5 * flow) - .10 * rimH + .05 * floorH - .10 * sea * (1. - smoothstep(0., 1., burst)), core = min(.88, .34 + .56 * K) + .12 * (fine - .5) + .22 * uPulse;
       float shut = mix(.05 + .12 * smoothstep(.98, 1., flow), 1., brk), crk = clamp(max(c1, c2), 0., 1.), T = mix(skin, core, crk); T *= 1. - .30 * dull; T = mix(T, .13 + .10 * fine + .16 * crk, chill * .88) + .30 * brand; T *= shut;
       T = max(T, (1. - brk) * .52 * (1. - smoothstep(.006, .022, A.x)) * smoothstep(.38, .62, flow + .2 * A.y)) + .62 * burst * mix(1., brk, smoothstep(.26, .65, 1. - fresh)) + (.10 + .42 * crk) * wave * mix(.35, 1., brk) + .85 * star * max(brk, fresh);
       T *= 1. - uFace * smoothstep(.0, .5, .55 - mu) * .4;
@@ -70,7 +71,8 @@ const FRAG = /* glsl */`
       for (int k = 0; k < 6; k++){ float s = uSeal[k]; if (s < 0.) continue; float f = 1.25 - 2.5 * smoothstep(0., .8, s / .85) , on = smoothstep(-.05, .05, x + .10 * (gr - .5) - f); tint = mix(tint, k == 5 ? TEMPER[k] : TEMPER[k] * .8, on); lvl = mix(lvl, k == 5 ? 1.0 : .50 + .06 * float(k), on); edge += exp(-pow((x + .10 * (gr - .5) - f) / .035, 2.)) * exp(-s * 1.3); }
       if (uCarry > .002){ tint = TEMPER[5]; lvl = 1.; }
       float glint = pow(clamp(dot(reflect(-V, N), L), 0., 1.), 14.) * (1. - smoothstep(.62, .95, lvl)) * .9;
-      moon = lum * (tint * al * (lam * 1.12 + .035) * lvl * mix(.86, 1., pow(mu, .4)) + tint * glint * lvl + tint * edge * .55); }
+      float lim = pow(1. - mu, 2.2) * smoothstep(-.15, .75, dot(n, normalize(vec3(.72, .52, -.30)))) * (1. - uCarry);
+      moon = lum * (tint * al * (lam * 1.12 + .035) * lvl * mix(.86, 1., pow(mu, .4)) + tint * glint * lvl + tint * edge * .55) + lum * vec3(.20, .30, .50) * lim * (.35 + .9 * al) * (1. - .5 * lvl); }   // (a cold rim from the top of the shaft: silver is coming)
     vec3 col = hot + moon * (1. - .85 * clamp(dot(hot, vec3(1.)), 0., 1.));
     vec3 dv = vW - cameraPosition; float h = 1. - exp(-max(0., length(dv) - 25.) * .0012); col = col * (1. - h * .35) + (uSunC * .012 + vec3(.004, .005, .008) * uAmb) * h;
     gl_FragColor = vec4(col, 1.); ${OUT} }`;
@@ -83,14 +85,15 @@ export function makeSun(U){
   const uniforms = { ...U, ...own }, ball = new THREE.Mesh(new THREE.SphereGeometry(1, 220, 150), new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG }));
   ball.position.set(SUN.x, SUN.y, SUN.z); ball.frustumCulled = false; ball.name = 'furnace:ball';
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { ...U, uCarry: own.uCarry }, vertexShader: HV, fragmentShader: HF, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); halo.frustumCulled = false; halo.renderOrder = 1;
-  const q = [0, 0, 0, 1], Q = new THREE.Quaternion(), M = new THREE.Matrix4(); let G = null;
+  const q = [0, 0, 0, 1], qb = [0, 0, 0, 1], CROWN_DIR = hammerDir(MAUL), Q = new THREE.Quaternion(), M = new THREE.Matrix4(); let G = null;
   return { ball, halo, u: own,
-    score(g){ G = g; const n = Math.min(MAX_HITS, g.all.length); own.uN.value = n; for (let i = 0; i < n; i++){ const h = g.all[i], c = own.uCr.value, z = own.uCq.value; c.set([...h.p, Math.cos(Math.min(3, Math.max(.30, h.r * (h.sea ? 1.9 : 2.4))))], i * 4); z.set([h.t, h.r, h.sea ? 1 : 0, h.rays], i * 4); }
+    score(g){ G = g; const n = Math.min(MAX_HITS, g.all.length); own.uAll = n; for (let i = 0; i < n; i++){ const h = g.all[i], c = own.uCr.value, z = own.uCq.value; c.set([...h.p, Math.cos(Math.min(3, Math.max(.30, h.r * (h.sea ? 1.9 : 2.4))))], i * 4); z.set([h.t, h.r, h.sea ? 1 : 0, h.rays], i * 4); }
       const o = own.uOpen.value; for (let i = 0; i < 4; i++) o.set(g.hits[i] ? [...g.hits[i].p, 0] : [0, 1, 0, 9], i * 4); },
     update(t){ const u = G.wrap(t); G.q(t, q); Q.set(q[0], q[1], q[2], q[3]); ball.quaternion.copy(Q); own.uRot.value.setFromMatrix4(M.makeRotationFromQuaternion(Q));
-      own.uPulse.value = Math.min(1, G.pulse(u) / .4); own.uCarry.value = G.carry(t); own.uNow.value = own.uCarry.value > 0 ? 1e5 : u; own.uShell.value = G.hits.length ? 1 - Math.max(0, Math.min(1, (u - G.hits[Math.min(3, G.hits.length - 1)].t - .15) / 1.6)) : 0;
+      own.uPulse.value = G.pulse(u); { let n = 0; while (n < own.uAll && G.all[n].t <= u) n++; own.uN.value = G.carry(t) > 0 ? own.uAll : n; } own.uCarry.value = G.carry(t); own.uNow.value = own.uCarry.value > 0 ? 1e5 : u; own.uShell.value = G.hits.length ? 1 - Math.max(0, Math.min(1, (u - G.hits[Math.min(3, G.hits.length - 1)].t - .15) / 1.6)) : 0;
       const o = own.uOpen.value; for (let i = 0; i < 4; i++) o[i * 4 + 3] = G.hits[i] ? Math.max(0, u - G.hits[i].t) : 9;
       const b = own.uBlow.value; let i = G.prevHit(u); const h0 = G.hits[i], age = h0 ? u - h0.t : 99; for (let k = 0; k < BLOWS; k++, i--){ const h = G.hits[i]; if (h){ b[k * 4] = h.p[0]; b[k * 4 + 1] = h.p[1]; b[k * 4 + 2] = h.p[2]; b[k * 4 + 3] = u - h.t; own.uBF.value[k] = h.f; } else { b[k * 4] = b[k * 4 + 2] = 0; b[k * 4 + 1] = 1; b[k * 4 + 3] = 99; own.uBF.value[k] = 0; } }
+      for (let j = G.beats.length - 1, k = BLOWS - 1; j >= 0 && k > BLOWS - 5; j--){ const s = u - G.beats[j].t; if (s < 0) continue; if (s > 4) break; G.q(G.beats[j].t, qb); const d = qrot([-qb[0], -qb[1], -qb[2], qb[3]], CROWN_DIR); b[k * 4] = d[0]; b[k * 4 + 1] = d[1]; b[k * 4 + 2] = d[2]; b[k * 4 + 3] = s; own.uBF.value[k] = -G.beats[j].f; k--; }
       if (h0) own.uSq.value.set(h0.dir[0], h0.dir[1], h0.dir[2], .035 * h0.f * Math.exp(-age * 5.5) * Math.cos(age * 24) * Math.min(1, age / .012)); else own.uSq.value.set(0, 1, 0, 0);
       for (let k = 0; k < 6; k++) own.uSeal.value[k] = u >= G.tune[k] ? u - G.tune[k] : -1; } };
 }

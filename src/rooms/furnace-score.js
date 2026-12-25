@@ -18,10 +18,14 @@
        notes  [{ t, end, row, v, voice }]   the choir, for the wall     wails [[{ t, end, step }], [...]]
      }
        pulse(t)             the great drum once the hammers are done: a heartbeat in what is left of the glow
+       beats [{ t, f }]     its strokes, as the eye takes them (f = how strong a ring runs over the ball)
+       rise  [{ t, step }]  the chromatic flights: the basins that spit as the line climbs through them
+       flash(t, late)       the wall thrown open; `late` = how long the light takes to get there (s)
+       drop, land           the marble: when it goes through the floor (s), when it lands on its pad (s, before 0)
        tilt(t) pourAt(w, s) the pour: how far the crucibles are over; when the metal reaches basin s
    Data (song.world, all in beats): blows [beat, force], crown [beat, force, 'all'?] (the other strokes of the rams),
    answers, walk, pulse [beat, v], falls, pour, heat, cold, choir [[beat, midi, beats,
-   vel, voice]…], falls1 / falls2 [[beat, midi, beats]…], tune [beat × 6]. A song that says nothing is
+   vel, voice]…], rise [[beat, midi]…], exit, land, falls1 / falls2 [[beat, midi, beats]…], tune [beat × 6]. A song that says nothing is
    beaten by its own drums.
    ============================================================ */
 const D2R = Math.PI / 180;
@@ -30,7 +34,7 @@ export const SUN = { x: 0, y: 60, z: -112, R: 33 };
 export const TILT = 17 * D2R, CROWN = [128, 52, 170, 10, 90].map(a => a * D2R);   // 0..3 the rams (upper left, upper right, left, right) · 4 the Maul
 export const MAUL = 4, HAMMERS = 5;
 export const ROWS = 48, ROW0 = 36, STEPS = 14, STEP_TOP = 80;       // the wall: a terrace a semitone from C2 · the stairs: G#5 down to G4
-export const MAX_HITS = 112;
+export const MAX_HITS = 112, RISERS = 13;                             // blows the ball remembers · basins that may be spitting at once
 /** the ball is still for a moment after a blow and just before the next; in between it turns, and never faster than MAX_SPIN (rad/s) */
 export const HOLD = .1, STILL = .09, MAX_SPIN = 3.5;
 const turnT = g => Math.max(.02, Math.min(g - Math.min(HOLD, g * .25) - Math.min(STILL, g * .22), 1.7));
@@ -164,6 +168,7 @@ export function solveFurnace(cues){
   for (const [b, d] of list(W.falls)) for (const w of wails) for (let k = 0; k < STEPS; k++) w.push({ t: at(b + d * k / STEPS), end: at(b + d * (k + 1) / STEPS), step: k, run: 1 });
   for (const w of wails) w.sort((a, b) => a.t - b.t);
   if (!wails[0].length) for (const c of choir) wails[0].push({ t: c.t, end: c.end, step: fold(c.row + ROW0) });
+  const rise = list(W.rise).map(([b, m]) => ({ t: at(b), step: Math.min(STEPS - 1, fold(m)) })).sort((a, b) => a.t - b.t);
   const pourB = Array.isArray(W.pour) && W.pour.every(Number.isFinite) ? W.pour : null;
 
   /* the heat: what the song says, plus what each blow puts in */
@@ -172,19 +177,22 @@ export function solveFurnace(cues){
   const tune = (Array.isArray(W.tune) ? W.tune.filter(Number.isFinite) : []).slice(0, 6).map(at); while (tune.length < 6) tune.push(P - 3 + tune.length * .3);
 
   const pT0 = pourB ? at(pourB[0]) : 0, pT1 = pourB ? at(pourB[0] + pourB[1]) : 0, flashes = list(W.flash).map(([b, d, f]) => [at(b), at(b + d), f]), beats = list(W.pulse).map(([b, v]) => [at(b), v]).sort((a, b) => a[0] - b[0]);
-  const G = { P, at, beat, rollT, hits, all, wails, notes: choir, tune, lastT, q, turned, gap, kick, prevHit, wrap,
+  const loudest = beats.reduce((m, b) => Math.max(m, b[1]), .01), eye = v => Math.sqrt(v / loudest), hasCold = list(W.cold).length > 0;     // (a drum far off is still a drum: its picture fades with the root of its loudness)
+  // the stairs' own running-out: every time a line comes to one of the last basins, metal leaves the foot for the sow
+  const spill = wails.map(w => { const o = []; for (const n of w) if (n.step >= STEPS - 5) o.push({ a: n.t + (STEPS - 1 - n.step) * .06, z: n.end + (STEPS - 1 - n.step) * .06, f: .45 + .55 * (n.step - STEPS + 6) / 5 }); return o; });
+  const G = { P, at, beat, rollT, hits, all, wails, rise, spill, beats: beats.map(([t, v]) => ({ t, f: eye(v) })), drop: Number.isFinite(W.exit) ? at(W.exit) : P - 1.7, land: Number.isFinite(W.land) ? at(W.land) : -99, notes: choir, tune, lastT, q, turned, gap, kick, prevHit, wrap,
     first: hits[0]?.t ?? at(0),
     heat: t => heatE(Math.max(0, wrap(t))) * (t < P ? 1 : smooth(((t % P) - .15) / 1.9)),
-    cold: t => list(W.cold).length ? cold(Math.max(0, wrap(t))) : smooth((wrap(t) - P * .82) / (P * .1)),
+    cold: t => hasCold ? cold(Math.max(0, wrap(t))) : smooth((wrap(t) - P * .82) / (P * .1)),
     /** last lap's moon, going out while the next lap's black shell comes up under it (0 on a first lap) */
     carry: t => t < P ? 0 : 1 - smooth(((t % P) - .1) / 1.5),
-    pulse: t => { const u = wrap(t); let v = 0; for (let i = beats.length - 1, k = 0; i >= 0 && k < 4; i--){ const s = u - beats[i][0]; if (s < 0) continue; k++; v = Math.max(v, beats[i][1] * Math.min(1, s / .03) * Math.exp(-s / .38)); } return v; },
+    pulse: t => { const u = wrap(t); let v = 0; for (let i = beats.length - 1, k = 0; i >= 0 && k < 4; i--){ const s = u - beats[i][0]; if (s < 0) continue; k++; v = Math.max(v, eye(beats[i][1]) * Math.min(1, s / .03) * Math.exp(-s / .4)); } return v; },
     /** THE POUR. The crucibles go over in the bar before it: the first metal passes the lip ON the beat, and runs down
         the stairs a basin at a time, to reach the foot as the bar ends */
     tilt: t => { if (!pourB) return 0; const u = wrap(t); return smooth((u - pT0 + 1.5 * beat) / (1.9 * beat)) * (1 - smooth((u - pT1 - .3) / 2.4)); },
     pourAt: s => pourB ? pT0 + (pT1 - pT0) * (.12 + .80 * s / (STEPS - 1)) : 1e9,
     /** the flash: every furnace on the wall thrown open on a great chord (song.world.flash), 0..1 */
-    flash: t => { const u = wrap(t); let v = 0; for (const [a, z, f] of flashes){ if (u < a - .03 || u > z + 1.2) continue; v = Math.max(v, f * clamp((u - a + .03) / .05) * (.62 + .38 * Math.exp(-Math.max(0, u - a) / .35)) * (u > z ? Math.exp(-(u - z) / .28) : 1)); } return v; },
+    flash: (t, late = 0) => { const u = wrap(t) - late; let v = 0; for (const [a, z, f] of flashes){ if (u < a - .03 || u > z + 1.2) continue; v = Math.max(v, f * clamp((u - a + .03) / .05) * (.62 + .38 * Math.exp(-Math.max(0, u - a) / .35)) * (u > z ? Math.exp(-(u - z) / .28) : 1)); } return v; },
     /** before the first blow the furnaces are banked: a few embers behind their shutters */
     bank: t => clamp(1 - (t - (hits[0]?.t ?? at(0))) / .5) * (t < P ? 1 : 0),
     /** each crucible's stream: [head, tail] 0..1 down its fall */
@@ -200,10 +208,12 @@ export function solveFurnace(cues){
     hottest, from one side of the ball to the other: you can point at it as it climbs */
 export const BAYS = 24;
 const SECTOR = [[0, 1, 2, 3, 20, 21, 22, 23, 12, 13, 14], [18, 19, 5, 9, 10], [4, 19, 11, 12], [6, 17, 7, 16], [1, 5, 8, 11, 13, 16, 19, 23]], LOUD = [1, .56, .56, .50, .32];
+/** how far each bay of each terrace is from the ball, 0 (right behind it) to 1 (behind us, at the top) */
+const REACH = (() => { const o = new Float32Array(ROWS * BAYS), D = (r, b) => { const a = (b + .5) / BAYS * Math.PI * 2; return Math.hypot(Math.sin(a) * 160 - SUN.x, -2 + 3.2 * r - SUN.y, -62 - Math.cos(a) * 160 - SUN.z); }; let lo = 1e9, hi = 0; for (let r = 0; r < ROWS; r++) for (let b = 0; b < BAYS; b++){ const d = o[r * BAYS + b] = D(r, b); lo = Math.min(lo, d); hi = Math.max(hi, d); } for (let i = 0; i < o.length; i++) o[i] = (o[i] - lo) / (hi - lo); return o; })();
 export function choirTable(G, t, out){
-  out.fill(0); const u = G.wrap(t), N = G.notes, bank = G.bank(t), fl = G.flash(t);
+  out.fill(0); const u = G.wrap(t), N = G.notes, bank = G.bank(t), fl = G.flash(t) + G.flash(t, .45) + G.flash(t, .22);
   if (bank > 0) for (let i = 0; i < ROWS * BAYS; i++) out[i * 4] = 46 * bank;
-  if (fl > 0) for (let r = 0; r < ROWS; r++){ const pc = (r + ROW0) % 12, k = pc === 4 || pc === 8 || pc === 11 ? 1 : .62; for (let b = 0; b < BAYS; b++){ out[(r * BAYS + b) * 4] = 255 * fl * k; out[(r * BAYS + b) * 4 + 1] = 255 * fl * fl * k; } }   // (E G# B: the chord's own terraces hottest)
+  if (fl > 0) for (let r = 0; r < ROWS; r++){ const pc = (r + ROW0) % 12, k = pc === 4 || pc === 8 || pc === 11 ? 1 : .66; for (let b = 0; b < BAYS; b++){ const d = REACH[r * BAYS + b], v = G.flash(t, .42 * d) * (1 - .62 * d), j = (r * BAYS + b) * 4; if (v <= 0) continue; out[j] = 255 * Math.min(1, v * 1.5); out[j + 1] = 200 * v * v * k; out[j + 2] = 255 * v * k; } }   // (it leaves the ball and goes round the wall, weaker as it goes; E G# B, the chord's own terraces, hottest)
   for (let i = 0; i < N.length; i++){ const n = N[i]; if (n.t > u + .06) break; const since = u - n.end; if (since > 3) continue;
     const on = clamp((u - n.t + .06) / .06), off = since > -.04 ? Math.exp(-(since + .04) / .12) : 1, k = LOUD[n.voice], o = (n.voice ? k * (.45 + .55 * n.v) : 1) * on * off, g = (n.voice ? k * n.v : .75 + .25 * n.v) * on * (since > 0 ? Math.exp(-since / .8) : 1);
     for (const b of SECTOR[n.voice]){ const j = (n.row * BAYS + b) * 4; out[j] = Math.max(out[j], o * 255); out[j + 1] = Math.max(out[j + 1], g * 255); } }
@@ -214,9 +224,11 @@ export function choirTable(G, t, out){
 export function stairAt(G, w, t, out){
   out.fill(0); const u = G.wrap(t), L = G.wails[w] || [], pour = G.pour(t);
   for (let i = 0; i < L.length; i++){ const n = L[i]; if (n.t > u + .5) break; if (u - n.end > 4) continue;
-    if (u >= n.t){ const s = n.step * 4, on = clamp((u - n.t) / .05), l = on * (u < n.end ? 1 : Math.exp(-(u - n.end) / .55)), g = on * (u < n.end ? 1 : Math.exp(-(u - n.end) / 1.7)); out[s] = Math.max(out[s], l); out[s + 3] = Math.max(out[s + 3], g); }
+    if (u >= n.t){ const s = n.step * 4, on = clamp((u - n.t) / .05), l = on * (u < n.end ? 1 : Math.exp(-(u - n.end) / .7)), g = on * (u < n.end ? 1 : Math.exp(-(u - n.end) / 2.1)); out[s] = Math.max(out[s], l); out[s + 3] = Math.max(out[s + 3], g); }
     const p = L[i - 1]; if (!p || p.step >= n.step || n.t - p.end > .3) continue;
-    const m = n.step - p.step, T = Math.min(.42, Math.max(.1, (n.t - p.t) * .7)) , x = (u - (n.t - T)) / T * m, y = (u - n.t - .12) / T * m; if (x <= 0 || y >= m) continue;
+    const m = n.step - p.step, T = Math.min(.42, Math.max(.1, (n.t - p.t) * .7)) , x = (u - (n.t - T)) / T * m, y = (u - n.t - .12) / T * m; if (x <= 0) continue;
+    for (let k = 1; k < m; k++) if (x > k){ const s = (p.step + k) * 4 + 3; out[s] = Math.max(out[s], .9 * clamp((x - k) * 2) * Math.exp(-Math.max(0, u - n.t) / 1.8)); }        // (what ran through a basin stays in it a while)
+    if (y >= m) continue;
     for (let k = 0; k < m; k++){ const s = (p.step + k) * 4, h = clamp(x - k), tl = clamp(y - k); if (h > tl){ out[s + 1] = Math.max(out[s + 1], h); out[s + 2] = tl; if (k) out[s + 3] = Math.max(out[s + 3], h * .8); } }
   }
   if (pour > 0) for (let s = 0; s < STEPS; s++){ const f = u - G.pourAt(s), nx = s < STEPS - 1 ? G.pourAt(s + 1) - G.pourAt(s) : .2; if (f < 0) continue;      // (the front: a basin fills, then runs over)
@@ -224,6 +236,25 @@ export function stairAt(G, w, t, out){
     const h = clamp(f / nx); if (pour > .5 && h >= out[s * 4 + 1]){ out[s * 4 + 1] = h; out[s * 4 + 2] = 0; } }
   return out;
 }
+/* ---- WHAT RUNS IN THE SAND ----------------------------------------------------------------------------------------
+   One row of FLOW_N bins (a unit each) per runner, written fresh from the time every frame:
+     slugsAt   a machine's own runner, by the way still to go to its pad: a slug for EVERY strike that is on its way, so
+               one never changes places with the next; it is born at the foot of the stair (len) and arrives at 0 on the note
+     sowAt     a side's trunk and gutters, by the way come from the foot of the stair: the pour's front, and a pulse for
+               every line that comes down to the last basins
+     tapAt     the moonlight's channel to the tap hole, by the way still to go: a front that comes in on the last chord, one
+               packet that is there when the marble is, and then it runs dry from the far end in */
+export const FLOW_N = 256, SLUG = 46, SOW_V = 33, TAP_V = 22;
+const bump = (out, x, s, a) => { for (let i = Math.max(0, Math.floor(x - 3 * s)); i <= Math.min(FLOW_N - 1, Math.ceil(x + 3 * s)); i++){ const e = (i - x) / s; out[i] = Math.min(2, out[i] + a * Math.exp(-e * e)); } };
+export function slugsAt(T, u, len, out, from = -1e9){ out.fill(0); let lo = 0, hi = T.length; while (lo < hi){ const q = (lo + hi) >> 1; if (T[q] > u - .12) hi = q; else lo = q + 1; }
+  for (let i = lo; i < T.length; i++){ const d = (T[i] - u) * SLUG; if (d > len + 6) break; if (T[i] < from) continue; bump(out, Math.max(0, d), 1.7, (d < 0 ? 1 + (T[i] - u) / .12 : 1) * smooth((len - d) / 9)); } return out; }
+export function sowAt(G, w, t, out){ out.fill(0); const u = G.wrap(t), h0 = u - G.pourAt(STEPS - 1);
+  for (const s of G.spill[w] || []){ if (s.a > u) break; const h = (u - s.a) * SOW_V, b = Math.max(0, u - s.z) * SOW_V; if (b > FLOW_N) continue; for (let i = Math.max(0, Math.floor(b - 12)); i < Math.min(FLOW_N, h); i++) out[i] = Math.max(out[i], s.f * smooth((h - i) / 3.5) * (i < b ? Math.exp(-(b - i) / 5) : 1) * Math.exp(-i / 75)); }
+  if (h0 > 0 && h0 < 14) for (let i = 0; i < Math.min(FLOW_N, h0 * SOW_V); i++){ const e = h0 * SOW_V - i; out[i] = Math.max(out[i], smooth(e / 2.5) * (.92 + .5 * Math.exp(-e / 5)) * (1 - smooth((e / SOW_V - 1.6) / 3.4))); }
+  return out; }
+export function tapAt(G, t, len, out){ out.fill(0); const u = G.wrap(t), in_ = u - (G.tune[5] + .2), dry = (u - G.drop) / Math.max(.2, G.P - G.drop - .35); if (in_ <= 0) return out;
+  for (let i = 0; i < Math.min(FLOW_N, len + 1); i++){ const come = in_ * TAP_V - (len - i); out[i] = .55 * smooth(come / 5) * (1 - smooth((i - len * (1 - smooth(dry)) + 6 * smooth(dry)) / 6)); }
+  const d = (G.drop - u) * TAP_V; if (d < len + 5 && d > -8) bump(out, Math.max(0, d), 2.6, d < 0 ? 1 + d / 8 : smooth((len - d) / 8)); return out; }
 /** heat (0 cold iron … 1.2 white) → [r, g, b], the same ramp as the shaders' */
 const ss = (a, b, x) => smooth((x - a) / (b - a));
 export function heatRGB(T, out = [0, 0, 0]){ const k = .25 + 1.05 * T * T; out[0] = ss(.05, .5, T) * k; out[1] = (.05 * ss(.05, .5, T) + .79 * ss(.2, 1.12, T) ** 1.45) * k; out[2] = .62 * ss(.55, 1.32, T) ** 1.7 * k; return out; }

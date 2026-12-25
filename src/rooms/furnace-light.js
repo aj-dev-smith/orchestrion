@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { STAGE } from './common.js';
 import { SUN } from './furnace-score.js';
 export const PIT = { x: 0, z: -62, R: 160, Y0: -2, DY: 3.2, TOP: 151.6 };
-export const makeUniforms = () => ({ uSun: { value: new THREE.Vector4(SUN.x, SUN.y, SUN.z, SUN.R) }, uSunC: { value: new THREE.Vector3(1, .5, .2) }, uMoonC: { value: new THREE.Vector3() }, uAmb: { value: 1 }, uT: { value: 0 }, uTick: { value: 0 }, uCold: { value: 0 }, uHeat: { value: 1 }, uFire: { value: [new THREE.Vector4(-55, 20, -40, 0), new THREE.Vector4(55, 20, -40, 0)] } });
+export const makeUniforms = () => ({ uSun: { value: new THREE.Vector4(SUN.x, SUN.y, SUN.z, SUN.R) }, uSunC: { value: new THREE.Vector3(1, .5, .2) }, uMoonC: { value: new THREE.Vector3() }, uAmb: { value: 1 }, uT: { value: 0 }, uTick: { value: 0 }, uCold: { value: 0 }, uHeat: { value: 1 }, uDusk: { value: 0 }, uFire: { value: [new THREE.Vector4(-55, 20, -40, 0), new THREE.Vector4(55, 20, -40, 0)] } });
 export const NOISE = /* glsl */`
   float h1(vec3 p){ p = fract(p * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
   float h2(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -19,10 +19,10 @@ export const HEAT = /* glsl */`vec3 heat(float T){ float k = .25 + 1.05 * T * T;
 /* lit(): what a surface at W, facing N, seen along V, sends back. alb = its colour, rg = how rough, f0 = its shine.
    air(): the smoke between it and the eye, brighter toward the ball. */
 export const LIT = /* glsl */`
-  uniform vec4 uSun; uniform vec3 uSunC, uMoonC; uniform float uAmb, uT, uCold, uHeat; uniform vec4 uFire[2];
+  uniform vec4 uSun; uniform vec3 uSunC, uMoonC; uniform float uAmb, uT, uCold, uHeat, uDusk; uniform vec4 uFire[2];
   vec3 lit(vec3 W, vec3 N, vec3 V, vec3 alb, float rg, float f0){
     vec3 d = uSun.xyz - W; float r = length(d); vec3 L = d / r; float nl = dot(N, L), dif = clamp((nl + .3) / 1.3, 0., 1.); dif *= dif;
-    float fall = 1. / (1. + r * r / 4200.); vec3 E = uSunC + uMoonC;
+    float fall = 1. / (1. + r * r / 4200.); vec3 E = uSunC * mix(1., (1. + r * r / 4200.) / (1. + r * r * r / 90000.), uDusk) + uMoonC;   // (uDusk: as it goes out, its light no longer reaches the walls)
     vec3 R = reflect(-V, N); float ang = acos(clamp(dot(R, L), -1., 1.)) - asin(min(.99, uSun.w / r)); float sp = exp(-pow(max(0., ang) / rg, 2.)) * smoothstep(-.1, .25, nl);
     float fr = f0 + (1. - f0) * pow(1. - clamp(dot(N, V), 0., 1.), 5.);
     float up = N.y * .5 + .5; vec3 cold = mix(vec3(.020, .016, .022), vec3(.052, .074, .118), up) * uAmb;
@@ -32,7 +32,7 @@ export const LIT = /* glsl */`
   vec3 air(vec3 c, vec3 W){
     vec3 v = W - cameraPosition; float D = length(v); vec3 dir = v / D; vec3 s = uSun.xyz - cameraPosition; float along = clamp(dot(s, dir), 0., D), miss = length(s - dir * along);
     float h = 1. - exp(-max(0., D - 25.) * .0021); float g = exp(-max(0., miss - uSun.w * .8) / 34.) * smoothstep(0., 90., along);
-    vec3 smoke = vec3(.014, .017, .026) * uAmb + (uSunC * .015 + uMoonC * .030) * (.07 + g);
+    vec3 smoke = vec3(.014, .017, .026) * uAmb * mix(vec3(1.), vec3(.35, .45, .70), uDusk) + (uSunC * .015 * (1. - .72 * uDusk) + uMoonC * .030) * (.07 * (1. - uDusk) + g);
     return c * (1. - h * .78) + smoke * h * 1.5; }`;
 export const OUT = /* glsl */`
     #include <tonemapping_fragment>

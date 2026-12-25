@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CROWD, CROWD2, CUES, planOf, buildRoom } from './helpers/room-contract.js';   // (first: it installs the fake DOM rooms build under)
 import { disposeTree, STAGE } from '../src/rooms/common.js';
 import room, { SPINE_AT } from '../src/rooms/furnace.js';
-import { solveFurnace, choirTable, stairAt, qrot, hammerDir, FACE, SUN, MAUL, MAX_HITS, PARK, ROWS, STEPS, STEP_TOP, MAX_SPIN } from '../src/rooms/furnace-score.js';
+import { solveFurnace, choirTable, stairAt, qrot, hammerDir, FACE, SUN, MAUL, MAX_HITS, PARK, ROWS, STEPS, STEP_TOP, MAX_SPIN, FLOW_N, SLUG, slugsAt, sowAt, tapAt } from '../src/rooms/furnace-score.js';
 import { WELL } from '../src/rooms/furnace-floor.js';
 import { SONGS } from '../src/songs/index.js';
 import song from '../src/album/tracks/furnace.js';
@@ -76,10 +76,25 @@ describe('The Furnace: everything has its place', () => {
     const [bx, bz] = song.stage.belt, spots = [[bx + 8.46, bz + 5.15], [bx + 4.5, bz + 6.15]]; for (const k of [...Object.keys(song.parts), 'drums']) expect(song.stage[k], k).toBeTruthy();
     for (const [k, [x, z]] of Object.entries(song.stage)) if (k !== 'belt') for (const p of spots) expect(Math.hypot(x - p[0], z - p[1]), k).toBeGreaterThan(9);
   });
+  it('a slug never jumps: each strike has its own, born at the foot of the stair, at the pad on the note', () => {
+    const T = [1, 1.09, 1.18, 1.3, 1.9, 3, 3.05, 5], len = 70, a = new Float32Array(FLOW_N), b = new Float32Array(FLOW_N), dt = 1 / 120;
+    for (const t of T){ slugsAt(T, t, len, a); expect(a[0], `at ${t}`).toBeGreaterThan(.9); }
+    for (let u = 0; u < 5.2; u += dt){ slugsAt(T, u, len, a); slugsAt(T, u + dt, len, b); const k = SLUG * dt; for (let i = 3; i < 64; i++){ const s = i + k, j = Math.floor(s), was = a[j] + (a[j + 1] - a[j]) * (s - j); expect(Math.abs(b[i] - was), `u ${u.toFixed(3)} at ${i}`).toBeLessThan(.16); } }
+  });
+  it('the metal runs along the sow: it is at the near end late, and the far channels fill in turn', () => {
+    const o = new Float32Array(FLOW_N), far = (b, d) => { sowAt(G, 0, at(b), o); return o[d]; };
+    expect(far(164.6, 2)).toBeGreaterThan(.8); expect(far(164.6, 50)).toBeLessThan(.25); expect(far(168.4, 50)).toBeGreaterThan(.8);
+  });
+  it('the flash runs out over the wall: near the ball first, the far bays after it', () => {
+    const t = at(128) + .1; expect(G.flash(t, 0)).toBeGreaterThan(.8); expect(G.flash(t, .42)).toBe(0); expect(G.flash(t + .42, .42)).toBeGreaterThan(.5);
+  });
+  it('the moonlight comes to the hole with the marble, and is gone after it', () => {
+    const o = new Float32Array(FLOW_N), lit = b => { tapAt(G, at(b), 52, o); return o.slice(); }; expect(lit(267.5)[2]).toBe(0); expect(lit(W.exit)[0]).toBeGreaterThan(1); expect(lit(277)[45]).toBeLessThan(.05); expect(Math.max(...lit(279.1))).toBeLessThan(.12);
+  });
   it('a machine\'s metal arrives on its strike', () => {
     const { b } = buildRoom(room); b.place(CROWD, planOf(CROWD)); let run = null, pads = null; b.group.traverse(o => { const u = o.material?.uniforms; if (u?.uRun) run = u.uRun.value; if (u?.uPadC) pads = u.uPadC.value; });
     const live = CROWD.filter(a => a.cue?.length), first = Math.min(...live[0].cue.map(c => c.t));
-    b.update(1 / 60, first - .5, null, 0, CUES); const far = run?.[0].y, dim = pads[0].x; b.update(1 / 60, first - .05, null, 0, CUES); if (run) expect(run[0].y).toBeLessThan(far); b.update(1 / 60, first + .02, null, 0, CUES); expect(pads[0].x).toBeGreaterThan(dim);
+    b.update(1 / 60, first - .5, null, 0, CUES); const dim = pads[0].x; b.update(1 / 60, first + .02, null, 0, CUES); expect(pads[0].x).toBeGreaterThan(dim); expect(run?.length).toBe(18);
     b.place(CROWD2, planOf(CROWD2)); disposeTree(b.group); b.dispose();
   });
 });
