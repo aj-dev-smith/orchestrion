@@ -94,6 +94,8 @@ float dens(vec3 p, float lod){
   if (lod > .5){ float e = texture(uNoise, q / 61. + vec3(0., -uTime * .002, 0.)).g * .65 + texture(uNoise, q / 17.).g * .35; d -= (1. - e) * .62 * (1. - smoothstep(.25, 1.1, d)); }
   return clamp(d, 0., 1.);
 }
+/* what the tower keeps from the cloud at p: a long soft shadow along the light (d.w: the crown's height) */
+float towerShade(vec3 p, vec3 L){ vec2 a = normalize(L.xz + 1e-5); float along = -dot(p.xz, a), off = abs(p.x * a.y - p.z * a.x), top = p.y + along * L.y / max(length(L.xz), .05); return 1. - .86 * smoothstep(0., 14., along) * smoothstep(20. + along * .02, 9., off) * smoothstep(618., 575., top) * exp(-along * .0011); }
 float hg(float c, float g){ return (1. - g * g) / pow(1. + g * g - 2. * g * c, 1.5) * .25; }
 void main(){
   if ((uDeck.x <= 0. || uDeck.y <= 0.) && uLowSea.z <= 0.){ gl_FragColor = vec4(0., 0., 0., 1.); return; }
@@ -108,7 +110,7 @@ void main(){
     t += j * max(1.6, t0 * .012);
     for (int i = 0; i < 84; i++){ if (t > t1 || T < .012) break; st = max(1.7, t * .014) * (1. + t0 * .0004); vec3 p = uEye + d * t; if (two && p.y > g0 && p.y < g1){ if (abs(d.y) < 1e-4) break; float leap = ((d.y > 0. ? g1 : g0) - p.y) / d.y; t += leap + .05; continue; } float D = dens(p, t < 1700. ? 1. : 0.);
       if (D > .003){ float od = 0., l = 5.; for (int k = 0; k < 4; k++){ od += dens(p + L * l, 0.) * l * .62; l *= 1.9; }
-        bool lo = two && p.y < g0; vec2 Y = lo ? uLowSea.xy : uDeckY; float dn = lo ? uLowSea.w : uDeck.y, sg = D * dn, H = clamp((p.y - Y.x) / (Y.y - Y.x), 0., 1.), sh = exp(-od * dn * 1.25) * .84 + exp(-od * dn * .24) * .16, pw = 1. - exp(-D * 3.5) * .55;
+        bool lo = two && p.y < g0; vec2 Y = lo ? uLowSea.xy : uDeckY; float dn = lo ? uLowSea.w : uDeck.y, sg = D * dn, H = clamp((p.y - Y.x) / (Y.y - Y.x), 0., 1.), sh = exp(-od * dn * 1.25) * .84 + exp(-od * dn * .24) * .16, pw = (1. - exp(-D * 3.5) * .55) * towerShade(p, L);
         vec3 li = uCloud * sh * pw * (.55 + ph) + uShade * (.34 + .9 * H * H) * max(uDeck.z, .001); for (int k = 0; k < 8; k++){ if (float(k) >= uLampN) break; vec3 q = uLamp[k].xyz - p; float r2 = dot(q, q); li += uLampCol[k] * uLamp[k].w * 15. / (6. + r2) * exp(-sqrt(r2) * .11); } float dT = exp(-sg * st), w = T * (1. - dT); acc += li * w; aver += t * w; wsum += w; T *= dT; t += st; }
       else t += st * 1.7; }
     { float an = acos(clamp(-s, -1., 1.)) * 57.3, gl = 0.; vec3 ring = vec3(exp(-pow((an - 9.2) / 1.5, 2.)), exp(-pow((an - 7.6) / 1.5, 2.)), exp(-pow((an - 6.0) / 1.5, 2.))) + .45 * vec3(exp(-pow((an - 16.4) / 1.9, 2.)), exp(-pow((an - 14.2) / 1.8, 2.)), exp(-pow((an - 12.) / 1.8, 2.))) + .5 * exp(-an * an / 9.); acc += acc * ring * .75 * uGlory; }   // (a glory: the round rainbow opposite the sun)

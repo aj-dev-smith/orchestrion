@@ -62,7 +62,7 @@ function wheels(metals, gaps, omit){
 const ring = (n, f) => { for (let i = 0; i < n; i++) f(i / n * TAU, i); };
 const away = (a, doors, k) => doors.every(d => Math.abs(((a / DEG - d + 540) % 360) - 180) > k);
 /** the shell every world shares: corbel, belly, wall, cornice, roof. st: which metals, how the roof runs */
-function shell(S, w, { wall = 'bronze', roof = 'roof', rib = 'brass', peak = 8, bays = 24, windows = true, glow, doors, win }){
+function shell(S, w, { wall = 'bronze', roof = 'roof', rib = 'brass', peak = 8, bays = 24, windows = true, doors, win, group }){
   const { R, y, h } = w, b = y - h / 2, t = y + h / 2, c = CAGE.R + 1.2;
   S.add('verdigris', lathe([[c, b - 8], [c + .5, b - 7.6], [c + .4, b - 6.8], [c + (R - c) * .35, b - 4.2], [R - 1.2, b - 1.2], [R + .2, b - .9], [R + .5, b - .3], [R + .5, b + .5], [R - .1, b + .9]], 96));
   S.add(wall, lathe([[R - .1, b + .8], [R, b + 1.2], [R, t - 3.2], [R + .3, t - 2.9]], 96)); S.add(rib, lathe([[R + .2, t - 3], [R + .7, t - 2.6], [R + .8, t - 1.6], [R + 1.5, t - .9], [R + 1.7, t - .2], [R + 1.5, t + .1], [R + .8, t + .15]], 96));
@@ -75,7 +75,10 @@ function shell(S, w, { wall = 'bronze', roof = 'roof', rib = 'brass', peak = 8, 
   if (windows){ const ww = R * TAU / bays - 1.9, wh = h - 9.5, s = lancet(new THREE.Shape(), 0, 0, ww + .7, wh + .6); s.holes.push(lancet(new THREE.Path(), 0, .3, ww, wh)); const fr = cut(s, .5, .09, 1, 10); m.forEach((a, i) => { const M = T4(0, 0, 0, 0, a, 0); S.add(rib, fr, M.clone().multiply(T4(0, b + 4.3, R + .1))); S.add('iron', box(.14, wh * .9, .12), M.clone().multiply(T4(0, b + 4.4 + wh * .45, R + .12))); for (let k = 1; k < 5; k++) S.add('iron', box(ww, .09, .1), M.clone().multiply(T4(0, b + 4.6 + wh * k * .17, R + .12))); win.push({ a, g: new THREE.ShapeGeometry(lancet(new THREE.Shape(), 0, 0, ww, wh), 8).applyMatrix4(M.clone().multiply(T4(0, b + 4.6, R + .06))), i }); }); }
   // the gallery: a walk with a rail, for scale
   S.add('iron', lathe([[R + .3, b + .9], [R + 3.1, b + .9], [R + 3.1, b + 1.12], [R + .3, b + 1.12]], 96)); for (const [yy, r] of [[2.5, .06], [1.75, .03]]) S.add(rib, torus(R + 2.95, r, 160, 6), T4(0, b + yy, 0, Math.PI / 2)); ring(Math.round((R + 3) * 5), (a, i) => S.add(rib, cyl(i % 8 ? .025 : .06, 1.45, 5), T4(Math.sin(a) * (R + 2.95), b + 1.8, Math.cos(a) * (R + 2.95))));
+  galleryLamps(group, R + 2.95, b + 2.62);
 }
+/** a lamp the size of a hand on every tenth post */
+function galleryLamps(G, r, y){ const n = Math.round(r * .55), M = []; ring(n, a => M.push(T4(Math.sin(a) * r, y, Math.cos(a) * r))); G.add(instRing(ball(.085, 8), glowMat(0xffc070, 7), M)); }
 /** the great toothed belt round a drum's foot */
 function belt(metals, w){ const N = 2 * Math.round((w.R + 1.2) / .62), g = new THREE.Mesh(wheelGeo(N, { w: 1.0, sp: 0, m: (w.R + 1.2) * 2 / N }).rotateX(-Math.PI / 2), metals.wheel); g.position.y = w.y - w.h / 2 - .55; g.castShadow = g.receiveShadow = true; g.userData.N = N; return g; }
 
@@ -131,7 +134,7 @@ const DRUMS = {
 export function makeDrum(metals, i){
   const w = WORLDS[i], G = new THREE.Group(), S = new Slots(), X = { metals, group: G, own: [], win: [], doors: [w.door, w.exit], glow: w.glow }; G.name = 'world:' + w.key; DRUMS[w.key](S, w, X); G.add(S.mesh(metals));
   if (X.win.length){ const R = rng(i * 77), col = new THREE.Color(w.glow), P = [], N = [], C = []; for (const q of X.win){ const g = q.g.toNonIndexed(), k = .35 + R() * 1.1, a = g.attributes.position; g.computeBoundingBox(); const b0 = g.boundingBox.min.y, bh = g.boundingBox.max.y - b0; for (let j = 0; j < a.count; j++){ const k1 = k * (1.35 - 1.05 * (a.getY(j) - b0) / bh); P.push(a.getX(j), a.getY(j), a.getZ(j)); N.push(0, 1, 0); C.push(col.r * k1, col.g * k1 * .9, col.b * k1 * .75); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); const m = glowMat(0xffffff, 1.2, { side: THREE.DoubleSide }); m.vertexColors = true; G.add(new THREE.Mesh(g, m)); X.windows = m; }
-  const J = {}; for (const [k, f] of [['in', doorIn], ['out', doorOut]]){ const d = f(i), q = jewel({ metals, R: 3.4, glow: w.glow }); q.group.applyMatrix4(basis(d.c, d.n)); q.open(0); G.add(q.group); J[k] = q; }
+  const J = {}; for (const [k, f] of [['in', doorIn], ['out', doorOut]]){ const d = f(i), q = jewel({ metals, R: 3.4, glow: w.glow, dress: w.jewel }); q.group.applyMatrix4(basis(d.c, d.n)); q.open(0); G.add(q.group); J[k] = q; }
   let B = null; if (!['orrery', 'hive'].includes(w.key)){ B = belt(metals, w); G.add(B); }
   return { group: G, ...J, X, dials: X.dials, update(beats){ if (B) B.rotation.y = tick(beats) / B.userData.N * TAU; } };
 }

@@ -166,19 +166,34 @@ export function railGeo(F, { rod = .085, gauge = .5, R = .45, slot = 'brass', ti
 
 /* ---------- the round door: a watch jewel ----------
    Ruby ring, gold chaton, three blued screws, eight petals that open like a flower. It faces +z; the opening is R. */
-export function jewel({ metals, R, glow }){
-  const G = new THREE.Group(), S = new Slots();
-  S.add('ruby', torus(R + .42, .42, 96, 22)).add('gold', lathe([[R + .78, -.5], [R + .80, .22], [R + 1.0, .38], [R + 1.22, .30], [R + 1.30, .05], [R + 1.75, .0], [R + 1.95, -.14], [R + 2.0, -.6], [R + .78, -.6]], 96), T4(0, 0, 0, Math.PI / 2));
+/** the light behind a door: a barrel seen into (ray against tube, so it has parallax), a hot heart, a deep rim, slow rays. It is a
+    LAMP: alpha −50 tells the lens to lay no corner shade on it. ball(p): a soft dark round the marble, so gold never sits on gold */
+export function doorLight(R, { core = 0xffe6b8, mid = 0xffb060, rim = 0x7a3010 } = {}){
+  const c = x => ({ value: new THREE.Color(x) }), U = { ...AIR, uCore: c(core), uMidC: c(mid), uRim: c(rim), uBall: { value: new THREE.Vector3(0, 0, 99) } };
+  const m = new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'varying vec3 vP, vE, vWP; void main(){ vP = position; vWP = (modelMatrix * vec4(position, 1.)).xyz; vE = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec3 vP, vE, vWP; uniform vec3 uCore, uMidC, uRim, uBall; uniform float uTime; ${SKY_GLSL}
+    void main(){ vec3 d = normalize(vP - vE); vec2 p = vP.xy / ${R.toFixed(3)}, q = d.xy / max(-d.z, .05); float A = dot(q, q), B = dot(p, q), C = dot(p, p) - 1.06, z = (-B + sqrt(max(B * B - A * C, 0.))) / max(A, 1e-5), D = 1.5, far_ = smoothstep(D * .97, D * 1.03, z); z = min(z, D); vec2 h = p + q * z; float r = length(h), a = atan(h.y, h.x);
+      float ray = .5 + .5 * sin(a * 9. + uTime * .21 + sin(a * 4. - uTime * .13) * 1.4), ray2 = .5 + .5 * sin(a * 23. - uTime * .17 + sin(a * 5.) * 2.), k = z / D; vec3 c, w = mix(uRim * .35, uMidC * .8, k * k * k) * (.62 + .38 * smoothstep(.0, .22, abs(fract(z * 5.2) - .5)));
+      { c = mix(uRim, uMidC, smoothstep(1.05, .42, r)); c = mix(c, uCore, smoothstep(.62, .02, r)); c *= .62 + .9 * exp(-r * r * 3.4); c *= mix(1., .58 + .62 * ray * ray + .22 * ray2, smoothstep(.10, .55, r)); } c = mix(w, c, far_);
+      vec3 b = uBall; vec2 e = (vP.xy + (b.z > .0 ? (vE.xy - vP.xy) * clamp(b.z / max(vE.z, .1), 0., .95) : vec2(0.)) - b.xy); c *= 1. - .62 * exp(-dot(e, e) * 1.5) * smoothstep(9., 2., abs(b.z));
+      vec4 F = airTo(cameraPosition, vWP); gl_FragColor = vec4(c * 1.15 * F.a + F.rgb, -50.); }` }); m.blending = THREE.NoBlending; return m;
+}
+/** what each world does to its door: ring (enamel), bead, petal (a metal), vein, and the colours of the light in it (WORLDS[i].jewel) */
+export function jewel({ metals, R, glow, dress = {} }){
+  const G = new THREE.Group(), S = new Slots(), en = o => metal({ metalness: 0, roughness: .12, grime: .1, clearcoat: 1, clearcoatRoughness: .05, ...o }), own = { ring: en({ color: dress.ring ?? 0x5e0612, ...(dress.lit ? { emissive: dress.lit, emissiveIntensity: dress.shine ?? .35 } : { emissive: dress.ring ?? 0x5e0612, emissiveIntensity: .18 }) }) }; metals = { ...metals, ring: own.ring };
+  if (dress.wound){ S.add('ring', torus(R + .42, .36, 96, 16)); for (let i = 0; i < 150; i++){ const a = i / 150 * 6.2832; S.add(i % 15 < 2 ? 'gold' : 'ring', torus(.40, .055, 14, 5), T4(Math.cos(a) * (R + .42), Math.sin(a) * (R + .42), 0, 0, 0, a).multiply(T4(0, 0, 0, Math.PI / 2 - .25, 0, 0))); } }   // (a ring of wound thread)
+  else S.add('ring', torus(R + .42, .42, 96, 22)); if (dress.bead) for (let i = 0; i < 36; i++){ const a = (i + .5) / 36 * 6.2832; S.add(dress.bead, ball(.085, 10), T4(Math.cos(a) * (R + .42), Math.sin(a) * (R + .42), .40)); }
+  S.add('gold', lathe([[R + .78, -.5], [R + .80, .22], [R + 1.0, .38], [R + 1.22, .30], [R + 1.30, .05], [R + 1.75, .0], [R + 1.95, -.14], [R + 2.0, -.6], [R + .78, -.6]], 96), T4(0, 0, 0, Math.PI / 2));
   for (let i = 0; i < 48; i++) S.add('gold', ball(.10, 8), T4(Math.cos(i / 48 * 6.2832) * (R + 1.5), Math.sin(i / 48 * 6.2832) * (R + 1.5), .05));
   for (let i = 0; i < 3; i++){ const a = i / 3 * 6.2832 + .52, x = Math.cos(a) * (R + 1.36), y = Math.sin(a) * (R + 1.36); S.add('blued', lathe([[0, .30], [.42, .28], [.5, .20], [.5, -.2]], 28), T4(x, y, .06, Math.PI / 2)).add('black', box(.84, .10, .05), T4(x, y, .355, 0, 0, a * 2.3)); }
   S.add('bronze', lathe([[R + .1, -.4], [R + .1, -5.8], [R + 1.9, -5.8], [R + 2.1, -3.2], [R + 1.7, -.5]], 64), T4(0, 0, 0, Math.PI / 2));
   for (const z of [-1.4, -2.8, -4.2]) S.add('brass', torus(R + 1.98, .13, 72, 8), T4(0, 0, z));
   G.add(S.mesh(metals));
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(R + .25, 96), glowMat(glow, .9)); disc.position.z = -.35; disc.userData.matte = 'disc'; G.add(disc);       // the film shows here
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(R + .25, 96), doorLight(R, dress.light || { mid: glow })); disc.position.z = -.35; disc.userData.matte = 'disc'; G.add(disc);       // the film shows here
   const ps = new THREE.Shape(), n = 12, w = Math.PI / n; ps.moveTo(0, 0); ps.quadraticCurveTo(-Math.tan(w) * R * .62, R * .42, -Math.sin(w) * R * 1.03, R * Math.cos(w)); ps.lineTo(0, R * 1.04); ps.lineTo(Math.sin(w) * R * 1.03, R * Math.cos(w)); ps.quadraticCurveTo(Math.tan(w) * R * .62, R * .42, 0, 0);
   const pg = cut(ps, .09, .03, 1, 8).translate(0, -R * .97, 0), rb = pipe([[0, -R * .88, .05], [0, -R * .5, .10], [0, -R * .06, .07]], .045, { n: 10, k: 6 }), petals = [];                            // hinged at its foot, tip toward the middle
-  for (let i = 0; i < n; i++){ const h = new THREE.Group(), q = new THREE.Group(), a = new THREE.Mesh(pg, metals.gold), b = new THREE.Mesh(rb, metals.blued); a.castShadow = true; q.add(a, b); q.position.set(0, R * .97, .02); h.rotation.z = i / n * Math.PI * 2; h.add(q); G.add(h); petals.push(q); }
-  return { group: G, disc, /** 0 shut … 1 a flower */ open(u){ petals.forEach((q, i) => { const k = Math.max(0, Math.min(1, u * 1.35 - (i % 2) * .35)); q.rotation.x = -(k * k * (3 - 2 * k)) * 2.05; }); } };
+  for (let i = 0; i < n; i++){ const h = new THREE.Group(), q = new THREE.Group(), a = new THREE.Mesh(pg, metals[dress.petal] || metals.gold), b = new THREE.Mesh(rb, metals[dress.vein] || metals.blued); a.castShadow = true; q.add(a, b); q.position.set(0, R * .97, .02); h.rotation.z = i / n * Math.PI * 2; h.add(q); G.add(h); petals.push(q); }
+  const _b = new THREE.Vector3(); return { group: G, disc, /** the marble's place, world */ ball(p){ _b.set(...p); G.updateWorldMatrix(true, false); G.worldToLocal(_b); disc.material.uniforms?.uBall.value.copy(_b); }, /** 0 shut … 1 a flower */ open(u){ petals.forEach((q, i) => { const k = Math.max(0, Math.min(1, u * 1.35 - (i % 2) * .35)); q.rotation.x = -(k * k * (3 - 2 * k)) * 2.05; }); } };
 }
 /** a soft round light */
 export function haloTex(){ const N = 128, d = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++){ const x = (i % N + .5) / N * 2 - 1, y = (Math.floor(i / N) + .5) / N * 2 - 1, r = Math.hypot(x, y), a = Math.max(0, 1 - r) ** 2 * .35 + Math.exp(-r * r * 26) * .65; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255 * Math.min(1, a * (r < 1 ? 1 : 0)); d[i * 4 + 3] = 255; } const t = new THREE.DataTexture(d, N, N); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }

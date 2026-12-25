@@ -117,6 +117,8 @@ export function rail(t0, curve, { v0 = 0, T = null, v1 = null, brake = [0, 1], t
   const vAt = t => { const x = clamp((t - t0) * warp / H, 0, n - 1 - 1e-9), i = Math.floor(x); return lerp(R.v[i], R.v[i + 1], x - i); };
   return { kind: 'rail', t0, t1: t0 + end, L: M.L, M, c, c1, free: F.T, brake: [brake[0], v1 === null ? brake[1] : 1], ...tag, s: sAt, speed: vAt, v1: vAt(t0 + end), at(t){ const s = sAt(t); return { p: M.p(s), v: mul(M.T(s), vAt(t)) }; } };
 }
+/** what a rail's bends ask of the marble: [{ t, s, v, R: the radius, g: v² / R in the engine's own G }], every `dt` s */
+export function loads(q, dt = .02, e = .35){ const out = []; for (let t = q.t0 + dt; t < q.t1 - dt / 2; t += dt){ const s = clamp(q.s(t), e, q.L - e), v = q.speed(t), k = len(sub(q.M.T(s + e), q.M.T(s - e))) / (2 * e); out.push({ t, s, v, R: 1 / Math.max(k, 1e-6), g: v * v * k / G }); } return out; }
 /** which way is up for the marble at s: gravity plus the turn it is making → the rail leans into its bends */
 export function railFrames(R, step = .25, lean = null){   // lean = [s, U]: up to s along it the rail leans the way U does (a drop, where nothing presses, has no lean of its own)
   const n = Math.max(8, Math.ceil(R.L / step)), out = [], T0 = R.t1 - R.t0, S = []; for (let i = 0; i <= 600; i++) S.push(R.s(R.t0 + T0 * i / 600));
@@ -174,12 +176,19 @@ export function makePath(pieces, P){
   const first = pieces[0], last = pieces[pieces.length - 1];
   const pieceAt = t => { for (const q of pieces) if (t < q.t1) return q; return last; };
   const at = t => { const x = clamp(t, first.t0, last.t1), q = pieceAt(x), r = q.at(x); return { p: r.p, v: x === t ? r.v : [0, 0, 0], kind: q.kind, piece: q }; };
-  // its spin: v / R_ROLL on rods, v / RM on a wall, whatever it had when it left the ground while it flies
-  const HZ = 240, n = Math.ceil(P * HZ) + 2, Q = [[0, 0, 0, 1]], W = []; let w = [0, 0, 0];
-  for (let i = 0; i < n; i++){ const t = i / HZ, { v, kind, piece } = at(t);
-    if (kind === 'rail'){ const s = piece.s(t), e = .6, a = piece.M.T(Math.max(0, s - e)), b = piece.M.T(Math.min(piece.L, s + e)); const U = norm(sub(add([0, G, 0], mul(sub(b, a), dot(v, v) / 1.2)), mul(piece.M.T(s), dot(add([0, G, 0], mul(sub(b, a), dot(v, v) / 1.2)), piece.M.T(s))))); w = mul(cross(U, v), 1 / R_ROLL); }
-    else if (kind === 'vortex'){ const c = piece.c, p = piece.at(t).p, r = piece.r(t), k = piece.K / r, U = norm([-(p[0] - c[0]) / r * k, 1, -(p[2] - c[2]) / r * k]); w = mul(cross(U, v), 1 / RM); }
-    else if (kind !== 'arc') w = [0, 0, 0];
+  // its spin. On rods it rolls at v / R_ROLL, on a wall at v / RM, in a pendulum's socket it turns with the pendulum; what it
+  // brings to a new surface slips away within a fifth of a second. In the air it keeps what it has, and a bar it strikes
+  // grips it (GRIP of the way to rolling on that face): so an oblique blow sets it tumbling. Out of a door it comes rolling.
+  const HZ = 240, n = Math.ceil(P * HZ) + 2, Q = [[0, 0, 0, 1]], W = [], GRIP = .6, SLIP = .07; let w = first.kind === 'arc' ? mul(cross([0, 1, 0], at(0).v), 1 / RM) : [0, 0, 0], was = first, slip = [0, 0, 0], since = 0;
+  const rolls = (piece, t, v) => {
+    if (piece.kind === 'rail'){ const s = piece.s(t), e = .6, k = sub(piece.M.T(Math.min(piece.L, s + e)), piece.M.T(Math.max(0, s - e))), T = piece.M.T(s), up = add([0, G, 0], mul(k, dot(v, v) / 1.2)), U = norm(sub(up, mul(T, dot(up, T)))); return mul(cross(U, v), 1 / R_ROLL); }
+    if (piece.kind === 'vortex'){ const c = piece.c, p = piece.at(t).p, r = piece.r(t), k = piece.K / r, U = norm([-(p[0] - c[0]) / r * k, 1, -(p[2] - c[2]) / r * k]); return mul(cross(U, v), 1 / RM); }
+    if (piece.pivot){ const r = sub(piece.at(t).p, piece.pivot); return mul(cross(r, v), 1 / dot(r, r)); } return [0, 0, 0]; };
+  for (let i = 0; i < n; i++){ const t = i / HZ, { v, kind, piece } = at(t), last_ = piece === last && t > last.t1;
+    if (piece !== was){ const t0 = piece.t0, a = was.at(was.t1).v, b = piece.at(t0).v, dv = sub(b, a);
+      if (kind === 'arc'){ if (was.kind === 'arc' && len(dv) > .6){ const N = norm(dv), u = sub(sub(a, mul(N, dot(a, N))), mul(cross(w, N), RM)); w = add(w, mul(cross(N, u), GRIP * 5 / 7 / RM)); } }
+      else { slip = sub(w, rolls(piece, t0, b)); since = t0; } was = piece; }
+    if (kind !== 'arc' && !last_) w = add(rolls(piece, t, v), mul(slip, Math.exp(-(t - since) / SLIP)));
     W.push(w); const a = len(w) / HZ, x = norm(w), s = Math.sin(a / 2), q = qmul([x[0] * s, x[1] * s, x[2] * s, Math.cos(a / 2)], Q[i]), l = Math.hypot(...q); Q.push(q.map(z => z / l)); }
   const spin = t => { const x = clamp(t * HZ, 0, n - 1), i = Math.floor(x), u = x - i, w = W[Math.min(n - 1, i)], a = len(w) / HZ * u, d = norm(w), s = Math.sin(a / 2); return qmul([d[0] * s, d[1] * s, d[2] * s, Math.cos(a / 2)], Q[i]); };
   /** where it is on average within ± w s: what a camera follows */
@@ -193,7 +202,8 @@ export function makePath(pieces, P){
     blow it gives: its face looks along the change of velocity. → { pieces, bars: [{ t, c, n, dv }] } between them. */
 export function hops(hits, { vIn = null, vOut = null } = {}){
   const pieces = []; for (let i = 0; i + 1 < hits.length; i++) pieces.push(arc(hits[i].t, hits[i].p, hits[i + 1].p, hits[i + 1].t - hits[i].t));
-  const bars = hits.map((h, i) => { const a = i ? pieces[i - 1].at(h.t).v : vIn, b = i < pieces.length ? pieces[i].at(h.t).v : vOut; if (!a || !b) return null; const d = sub(b, a), n = norm(d); return { ...h, n, dv: len(d), c: sub(h.p, mul(n, RM)) }; });
+  const bars = hits.map((h, i) => { const a = i ? pieces[i - 1].at(h.t).v : vIn, b = i < pieces.length ? pieces[i].at(h.t).v : vOut; if (!a || !b) return null; const d = sub(b, a), n = norm(d); if (dot(b, n) <= 0){ const T = i < pieces.length ? pieces[i].t1 - h.t : 0; throw new Error(`hops: after the bar at ${h.t.toFixed(2)} s the marble still moves INTO it (${dot(b, n).toFixed(2)} u/s along its face's normal)${T ? `: a hop of ${T.toFixed(2)} s that leaves level drops ${(G * T * T / 2).toFixed(2)} u at most, this one drops ${(h.p[1] - hits[i + 1].p[1]).toFixed(2)}` : ''}`); }
+    return { ...h, n, dv: len(d), c: sub(h.p, mul(n, RM)) }; });
   return { pieces, bars };
 }
 

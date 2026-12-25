@@ -56,7 +56,8 @@ export function layBed(state, P){
   return out;
 }
 /** the usual bed: read off the path (rails tick at their sleepers) and the climate */
-export function bedState(path, { air = () => 1, still = () => .05, roll = 1, wind = 1, extra = null } = {}){ return t => { const { v, kind } = path.at(t), s = len(v), on = kind === 'rail' || kind === 'vortex'; return { roll: on ? roll * Math.min(1, (s / 16) ** .9) : 0, v: s, wind: Math.min(1.4, still(t) + (kind === 'hold' ? 0 : wind * (s / 46) ** 1.7 * air(t))), ...(extra ? extra(t) : {}) }; }; }
+/* cam: hear it from the eye (the marble's own wind and rumble fade with distance; the still air does not). tone(t): the rumble's pitch, 1 if unsaid */
+export function bedState(path, { air = () => 1, still = () => .05, roll = 1, wind = 1, tone = null, cam = null, extra = null } = {}){ return t => { const { v, kind, p } = path.at(t), s = len(v), on = kind === 'rail' || kind === 'vortex', near = cam ? 1 / (1 + (len(sub(cam(t).eye, p)) / 60) ** 1.2) : 1, r = typeof roll === 'function' ? roll(t) : roll; return { roll: on ? r * near * Math.min(1, (s / 16) ** .9) : 0, v: s * (tone ? tone(t) : 1), wind: Math.min(1.4, still(t) + (kind === 'hold' ? 0 : near * wind * (s / 46) ** 1.7 * air(t))), ...(extra ? extra(t) : {}) }; }; }
 export function sleepers(path, pitch = 1.1, g = .05){ const out = []; for (const q of path.pieces){ if (q.kind !== 'rail') continue; let n = Math.ceil((q.s(q.t0) + pitch / 2) / pitch); const T = q.t1 - q.t0; for (let i = 1, a = q.s(q.t0); i <= T * 400; i++){ const t = q.t0 + i / 400, s = q.s(t); while (s >= (n + .5) * pitch && a < (n + .5) * pitch){ const sp = q.speed(t); out.push({ t, voice: 'click', f: 1300 + (n % 3) * 170, d: .012, hard: .35, vel: g * Math.min(1.2, .3 + sp / 22), p: q.at(t).p, echo: .12 }); n++; } a = s; } } return out; }
 
 /** how loud it is (ITU-R BS.1770: K weighting, gated) in LUFS */
@@ -69,8 +70,10 @@ export function loudness(ch, sr = SR){
 
 /** everything → an AudioBuffer of P seconds. leg solution: { path, strikes, P, cam, bed } */
 export async function renderSound(S, { from = 0, secs = S.P } = {}){
-  const { dry, wet } = layStrikes([...S.strikes, ...sleepers(S.path, 1.1, S.sleepers ?? .05)].filter(s => s.voice || s.samples), S.P, S.cam), bed = layBed(S.bed || bedState(S.path), S.P), n = dry[0].length;
-  for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) dry[c][i] += bed[c][i] * (S.bedGain ?? .5);
+  const { dry, wet } = layStrikes([...S.strikes, ...sleepers(S.path, 1.1, S.sleepers ?? .05)].filter(s => s.voice || s.samples), S.P, S.cam), bed = layBed(S.bed || bedState(S.path, { cam: S.cam, ...S.bedOpts }), S.P), n = dry[0].length;
+  // the bed lies a set way under the tune in every ride: `bedLufs` in the finished mix (−29 if unsaid). bedGain, if given, sets it by hand instead
+  const under = S.bedGain ?? Math.min(12, 10 ** (((S.bedLufs ?? -29) - (S.lufs ?? -16) + loudness(dry) - loudness(bed)) / 20));
+  for (let c = 0; c < 2; c++) for (let i = 0; i < n; i++) dry[c][i] += bed[c][i] * under;
   const off = new OfflineAudioContext(2, n, SR), buf = a => { const b = off.createBuffer(2, n, SR); b.copyToChannel(a[0], 0); b.copyToChannel(a[1], 1); const s = off.createBufferSource(); s.buffer = b; s.start(); return s; };
   const secsR = S.echo ?? 3.4, m = Math.round(SR * secsR), ir = off.createBuffer(2, m, SR); for (let c = 0; c < 2; c++){ const d = ir.getChannelData(c), r = noise(31 + c * 77); let y = 0; for (let i = 0; i < m; i++){ const t = i / SR; y += (.42 - .34 * Math.min(1, t / secsR)) * (r() - y); d[i] = y * Math.exp(-6.9 * t / secsR) * Math.min(1, Math.max(0, t - .018) * 40) * .34; } }
   const conv = off.createConvolver(); conv.normalize = false; conv.buffer = ir; const wg = off.createGain(); wg.gain.value = S.wet ?? .16; buf(wet).connect(conv); conv.connect(wg); const out = off.createGain(); out.gain.value = S.gain ?? 1; wg.connect(out); buf(dry).connect(out);

@@ -40,7 +40,7 @@ const camAt = t => pin || S.cam(t), _c = new THREE.Vector3(), _x = new THREE.Vec
 function place(t){ const c = camAt(t); camera.position.set(...c.eye); camera.up.set(0, 1, 0); camera.lookAt(...c.aim); if (c.roll) camera.rotateZ(c.roll); if (Math.abs(camera.fov - c.fov) > 1e-6){ camera.fov = c.fov; } camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); return c; }
 function world(t){                                         // everything that moves, at t
   const c = place(t), look = S.look?.(t) || {}, beats = S.beats ? S.beats(t) : (LEG.n * 97 + t / BEAT); tower?.update(beats);
-  for (const [d, k] of [[S.doorA, 0], [S.doorB, 1]]) if (d && tower){ const J = tower.drums[d.world][d.which], o = S.petals?.[k]; J.open(o ? o(t) : 1); }
+  for (const [d, k] of [[S.doorA, 0], [S.doorB, 1]]) if (d && tower){ const J = tower.drums[d.world][d.which], o = S.petals?.[k]; J.open(o ? o(t) : 1); J.ball(S.path.at(t).p); }
   marble.group.visible = !(look.marble === false); marble.streak.visible = marble.group.visible && !MASK; marble.update(t, camera, look); set.update?.(t, camera); weather.update(t, camera, C, S.path); return { c, look };
 }
 let C = climateAt(S.climate, 0);

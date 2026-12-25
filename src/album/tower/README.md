@@ -60,7 +60,9 @@ What `solve()` returns:
 | `look(t)` | optional: `trail glow heat light` (the marble) · `marble: false` hides it · `shadow` half size of the shadow map (u) and `focus` its middle · `shafts bloom fade expo` |
 | `deck heap lowSea` | optional: the upper cloud's top (a number or a function of t), how high it heaps, a second sea (`LOW_SEA`) |
 | `sub` | moments per film frame (motion blur), 8 if unsaid. 14 for a fast fall |
-| `bed bedGain wet echo gain sleepers lufs` | optional: the sound's bed and room (`bedState`); `lufs` −16 |
+| `bed bedGain wet echo gain sleepers lufs` | optional: the sound's bed and room (`bedState`); `lufs` −16. Without `bedGain` the bed is laid at `bedLufs` (−29) whatever it is made of |
+| `bedOpts` | optional, into `bedState`: `still(t)` the quiet air, `air(t)` the wind's gain, `roll` a number or `(t)`, `tone(t)` the rumble's pitch. Wind and rumble fade with the marble's distance from the eye |
+| a strike's `bar: { L, w, along }` | the struck bar's real size, so that the test can prove the marble clears its edge |
 | `clock` | optional: what the air's own clock (cloud drift, weather) reads at t 0 (leg 10: −P, so that it ends on leg 0's first frame) |
 | `beats(t)` | optional: how far the tower's own clockwork has turned |
 
@@ -78,8 +80,10 @@ Pieces, laid end to end, each `{ kind, t0, t1, at(t) → { p, v } }`; `makePath`
 |---|---|
 | `arc(t0, A, B, T)` | the one parabola from A to B in T s; `.v0` its first velocity |
 | `fall(t0, A, v0, T)` | free flight from a known velocity |
-| `hops(hits, { vIn, vOut })` | a chain of arcs over bars, `hits = [{ t, p }]` (the marble's CENTRE). → `{ pieces, bars: [{ t, c, n, dv }] }`, each bar facing the blow it gives |
+| `hops(hits, { vIn, vOut })` | a chain of arcs over bars, `hits = [{ t, p }]` (the marble's CENTRE). → `{ pieces, bars: [{ t, c, n, dv }] }`, each bar facing the blow it gives. Throws if the marble would have to go THROUGH a bar (it leaves on the wrong side of the face), and says how much lower the next one may be |
 | `through(points, { t0, t1 })` | a smooth curve; `t0`, `t1` end DIRECTIONS |
+| `spline(points, { t0, t1 })` | the same with no jump in its curvature: use it for a rail with few points that is ridden fast. Needs both end directions |
+| `loads(rail)` | `[{ t, s, v, R, g }]` along a rail: how tight, how hard. The test asks R ≥ 3 where v > 8, and under 20 g |
 | `rail(t0, curve, { v0, T, v1, brake, tail, shape })` | rolls down it. `T`: the time it must take (an eddy brake is solved for it, over the `brake` part of its length); `v1`: the speed it must leave at (the last `tail` of it gets its own brake) |
 | `railFrames(R, step, lean)` | frames for `railGeo`; `lean = [s, U]` for a near-vertical start, where nothing presses |
 | `vortex(t0, { c, r0, r1, v, T, phi0, dir })` | the coin funnel in closed form; `.crossings(bearing)` the time of every lap |
@@ -122,6 +126,7 @@ Camera: `camera(keys)`, `key = { t, eye, aim, fov, stop? }`; `eye` / `aim` are p
 
 ## The doors, the mattes, the joins
 
+How a world dresses its doors is data: `WORLDS[n].jewel` in plan.js (ring, bead, petal, vein, light), read by `jewel()` in kit.js.
 A jewel (twelve petals, clear opening R 3.4) shows the next world's film where its glowing disc is. `?mask=a` renders the same
 frames white where world N shows, `?mask=b` where world N+1 shows, black elsewhere.
 - t 0 to 1.2: the last 1.2 s of world N's film plays behind door A, then sinks into the glow. Stay near the door that long.
