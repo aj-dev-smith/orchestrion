@@ -13,7 +13,7 @@ import { makeMetals, haloTex } from './kit.js';
 import { makeTower } from './tower.js';
 import { makeMarble } from './marble.js';
 import { makeWeather } from './weather.js';
-import { BEAT, clamp, smooth } from './path.js';
+import { BEAT, RM, clamp, smooth, sub, dot } from './path.js';
 import { renderSound } from './sound.js';
 
 const Q = new URLSearchParams(location.search), n = +(Q.get('leg') ?? 0), MASK = Q.get('mask'), LEGS = import.meta.glob('./leg-*.js'), veil = document.getElementById('veil');
@@ -33,15 +33,18 @@ const pm = new THREE.PMREMGenerator(renderer); let env = null;
 
 /* the matte: everything black, that world's door white */
 if (MASK){ const B = new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide, fog: false }), Wh = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false }), door = MASK === 'a' ? S.doorA : S.doorB, disc = door ? tower.drums[door.world][door.which].disc : null;
-  scene.traverse(o => { if (o.isSprite || o.userData.matte === 'hide'){ o.visible = false; return; } if (!o.isMesh) { if (o.isLine || o.isPoints) o.visible = false; return; } if (o === disc) o.material = Wh; else if (o.material.transparent || o.material.blending === THREE.AdditiveBlending) o.visible = false; else o.material = B; }); }
+  const off = o => Object.defineProperty(o, 'visible', { get: () => false, set(){}, configurable: true });     // (hidden for good: a leg that switches its flames on again does not bring them into the matte)
+  scene.traverse(o => { if (o.userData.dark){ o.material = o.userData.dark; return; } if (o.isSprite || o.userData.matte === 'hide'){ off(o); return; } if (!o.isMesh) { if (o.isLine || o.isPoints) off(o); return; } if (o === disc) o.material = Wh; else if (o.material.transparent || o.material.blending === THREE.AdditiveBlending) off(o); else o.material = B; }); }
 
+const off_ = (d, t) => dot(sub(S.path.at(t).p, d.c), d.n) > RM; let OUT_AT = 0, IN_AT = S.P + 1; if (S.doorA) while (!off_(S.doorA, OUT_AT)) OUT_AT += 1 / 240; if (S.doorB){ IN_AT = S.P; while (!off_(S.doorB, IN_AT)) IN_AT -= 1 / 240; }      // until and from when the marble stands in a door's barrel
 let T = 0, pin = null, rate = Q.has('still') || MASK ? 0 : 1; if (Q.has('t')) T = +Q.get('t');
 const camAt = t => pin || S.cam(t), _c = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
 function place(t){ const c = camAt(t); camera.position.set(...c.eye); camera.up.set(0, 1, 0); camera.lookAt(...c.aim); if (c.roll) camera.rotateZ(c.roll); if (Math.abs(camera.fov - c.fov) > 1e-6){ camera.fov = c.fov; } camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); return c; }
 function world(t){                                         // everything that moves, at t
   const c = place(t), look = S.look?.(t) || {}, beats = S.beats ? S.beats(t) : (LEG.n * 97 + t / BEAT); tower?.update(beats);
   for (const [d, k] of [[S.doorA, 0], [S.doorB, 1]]) if (d && tower){ const J = tower.drums[d.world][d.which], o = S.petals?.[k]; J.open(o ? o(t) : 1); J.ball(S.path.at(t).p); }
-  marble.group.visible = !(look.marble === false); marble.streak.visible = marble.group.visible && !MASK; marble.update(t, camera, look); set.update?.(t, camera); weather.update(t, camera, C, S.path); return { c, look };
+  marble.behind(t < OUT_AT ? S.doorA : t > IN_AT ? S.doorB : null);
+  marble.group.visible = !(look.marble === false) && t >= S.path.pieces[0].t0; marble.streak.visible = marble.group.visible && !MASK; marble.update(t, camera, look); set.update?.(t, camera); weather.update(t, camera, C, S.path); return { c, look };
 }
 let C = climateAt(S.climate, 0);
 function draw(t, W, H, N, shutter){
@@ -54,7 +57,7 @@ function draw(t, W, H, N, shutter){
 const post = makePost(renderer), makeFrame = ({ t, W, H, N, shutter, look }) => post.draw({ W, H, N, scene, camera, over: weather.on() ? over : null, matte: !!MASK, moment: u => { AIR.uTime.value = t + (S.clock || 0) + u * shutter; world(clamp(t + u * shutter, 0, S.P)); }, look: { expo: C.expo * (look.expo ?? 1), fade: look.fade ?? 1, bloom: look.bloom ?? .06, shafts: look.shafts ?? .22, seed: Math.round(t * 600) } });
 const shape = () => { const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1); return [2 * Math.round(w * d / 2), 2 * Math.round(h * d / 2)]; };
 let busy = false, last = performance.now(), drawn = null;
-function loop(now){ requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now; if (busy) return; if (rate){ T = (T + dt * rate) % S.P; } const [W, H] = shape(), k = `${T}|${W}|${H}|${pin && JSON.stringify(pin)}`; if (k === drawn) return; drawn = k; draw(T, W, H, 1, 0); }
+function loop(now){ requestAnimationFrame(loop); const dt = Math.max(0, Math.min(.1, (now - last) / 1000)); last = now; if (busy) return; if (rate){ T = (T + dt * rate) % S.P; } const [W, H] = shape(), k = `${T}|${W}|${H}|${pin && JSON.stringify(pin)}`; if (k === drawn) return; drawn = k; draw(T, W, H, 1, 0); }
 
 window.__dev = {
   P: S.P, beat: BEAT, leg: n, S, scene, camera, renderer, tower, set, THREE, draws: () => renderer.info.render,

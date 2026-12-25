@@ -64,6 +64,7 @@ What `solve()` returns:
 | `bedOpts` | optional, into `bedState`: `still(t)` the quiet air, `air(t)` the wind's gain, `roll` a number or `(t)`, `tone(t)` the rumble's pitch. Wind and rumble fade with the marble's distance from the eye |
 | a strike's `bar: { L, w, along }` | the struck bar's real size, so that the test can prove the marble clears its edge |
 | `clock` | optional: what the air's own clock (cloud drift, weather) reads at t 0 (leg 10: −P, so that it ends on leg 0's first frame) |
+| `out: { t, db }` | optional: the whole sound fades by `db` from `t` to P. Leg 10's `OUT_DB` lands it on leg 0's first 100 ms: measure both again if either bed changes |
 | `beats(t)` | optional: how far the tower's own clockwork has turned |
 
 `tower: { from, to, worlds, omit }`: the stretch of tower (y) that is built and the drums that stand in it.
@@ -88,7 +89,11 @@ Pieces, laid end to end, each `{ kind, t0, t1, at(t) → { p, v } }`; `makePath`
 | `railFrames(R, step, lean)` | frames for `railGeo`; `lean = [s, U]` for a near-vertical start, where nothing presses |
 | `vortex(t0, { c, r0, r1, v, T, phi0, dir })` | the coin funnel in closed form; `.crossings(bearing)` the time of every lap |
 | `swing`, `penLength`, `penAngle` | an exact pendulum (elliptic integral) |
+| `rail(… { water: { k, vt } })` | the same under water: drag `k`, `vt` the speed at which it rolls down by itself. If `T` asks for more, the rail says how fast a current carries it: `.flow`. DRAW that current |
 | `carried(t0, t1, fn)`, `hold` | held by a machine |
+| `dent(v, { w, z })` | the give of what catches it: 0 at u 0 with velocity `v`, home again after about a second. Add it to the cup AND to the marble: nothing stops dead |
+| `stroke(…)` | a struck bar's own swing from the blow it gives: `{ w, amp }` (`hops` puts both on its bars; restitution `E_BAR`) |
+| spin | `makePath` solves it: rolling on a rail, kept in the air, changed only by a strike. A carried piece says its own: `piece.spin(t)`, `piece.pivot` (it turns with the machine), `piece.kick` (thrown off with it). `path.spinRate(t)` |
 | `outOfDoor(door, t0, [along n, right, up], T)` · `into(door, tIn, { side, up, out, T })` | through the doors, on arcs. Give `into(…).v0` to the rail before it: `through(…, { t1: lip.v0 })`, `rail(…, { v1: len(lip.v0) })` |
 
 A rail that cannot be done says why ("even free it takes …": more drop or less length; "it can leave at … at most").
@@ -97,12 +102,14 @@ Camera: `camera(keys)`, `key = { t, eye, aim, fov, stop? }`; `eye` / `aim` are p
 `beside(path, d, soften)` goes with the marble, `round(path, { dr, dy, ddeg })` goes round the tower with it,
 `facing(door, distance, right, up)` looks at a door. First key `facing(doorA, 3.0)`, last `facing(doorB, 3.0)`, both
 `stop: true`, aim `facing(door, 0)`, fov 40: that fills the frame with the opening.
+A camera that shakes keeps the steady one in `cam.base`; the tests read that.
 
 ## The strikes
 
 `{ t, note, voice, vel, p, n, kind?, pan?, echo?, gain?, dur? }`
 - `p`: the point of contact, on the marble's skin. `n`: the struck face's normal, TOWARD the marble, so centre = p + n·RM.
   Build the part from that same `n`. (A bell once hung on the wrong side because its sign had been turned in one place only.)
+- `lead: 1`: the marble's tune in one voice, at its WRITTEN pitch. `bells` and `chimes` sound as written; `bells8`, `chimes8` an octave up: colour, 8 dB under.
 - `voice`: a key of `VOICES` in `sound.js`, or `'click'` with `f d hard`, or your own `samples` + `sr`.
 - `kind`: nothing = the marble strikes it (tested: it lies on the path). `cup` `rest` `rib`: it touches it another way, still
   tested. `ice` (a result of a strike), `field` (a magnet), `tower` (the tower's own bells and basses): not on the path.
@@ -126,11 +133,12 @@ Camera: `camera(keys)`, `key = { t, eye, aim, fov, stop? }`; `eye` / `aim` are p
 
 ## The doors, the mattes, the joins
 
-How a world dresses its doors is data: `WORLDS[n].jewel` in plan.js (ring, bead, petal, vein, light), read by `jewel()` in kit.js.
+How a world dresses its doors is data: `WORLDS[n].jewel` in plan.js (ring, bead, petal, leaf, vein, light), read by `jewel()` in kit.js.
 A jewel (twelve petals, clear opening R 3.4) shows the next world's film where its glowing disc is. `?mask=a` renders the same
 frames white where world N shows, `?mask=b` where world N+1 shows, black elsewhere.
 - t 0 to 1.2: the last 1.2 s of world N's film plays behind door A, then sinks into the glow. Stay near the door that long.
 - the last 2.2 s: the first 2.2 s of world N+1's film rises behind door B. The marble goes in at about P − 2.4.
+- the marble rises out of the barrel (`outOfDoor(rim(door, h, x), …)` starts it below the opening's edge) and is not drawn while it is behind the door.
 - the ride's last frame is songTime 0 of world N+1. At t = 0 and t = P only the opening is in the frame.
 
 ## Look, listen, check
@@ -143,6 +151,7 @@ node scripts/album-shoot.mjs sheet … --pose ex,ey,ez,ax,ay,az,fov        # fro
 node scripts/album-shoot.mjs sound --port 5711 --page 'album-tower.html?leg=4' --from 0 --out a.wav
 node scripts/album-shoot.mjs film  --port 5711 --page 'album-tower.html?leg=4' --from 0 --short 1080 --fps 30 --out films/leg4.mp4
 node scripts/album-shoot.mjs film  --port 5711 --page 'album-tower.html?leg=4&mask=a' --from 0 … --out films/leg4-a.mp4     # and b
+node scripts/tower-mattes.mjs --port 5711 --legs 4,7            # every matte: white where it must be, no leak outside the door
 node scripts/album-cut.mjs --films films --from 4 --to 5 --out cut.mp4      # needs films/little-fugue.mp4 and maple-leaf.mp4
 npx vitest run test/tower.test.js                                # finds every leg-N.js by itself
 ```

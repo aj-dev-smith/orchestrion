@@ -91,7 +91,7 @@ float dens(vec3 p, float lod){
   float big = texture(uNoise, vec3(w / 1500., .21)).b, mid = texture(uNoise, vec3(w / 520., .63)).b, top = (big * .62 + mid * .38 - .5) * 2.1 + cov + (lo ? 0. : uDeck.w * exp(-dot(p.xz, p.xz) / 16000.));
   vec3 q = vec3(w.x, p.y * 1.15, w.y); float b = texture(uNoise, q / 236.).r;
   float d = (top - H) * 2.3 + (b - .42) * 1.25; d *= smoothstep(0., .10, H); if (d <= 0.) return 0.;
-  if (lod > .5){ float e = texture(uNoise, q / 61. + vec3(0., -uTime * .002, 0.)).g * .65 + texture(uNoise, q / 17.).g * .35; d -= (1. - e) * .62 * (1. - smoothstep(.25, 1.1, d)); }
+  if (lod > .01){ float e = texture(uNoise, q / 61. + vec3(0., -uTime * .002, 0.)).g * .65 + mix(.5, texture(uNoise, q / 17.).g, smoothstep(.55, .9, lod)) * .35; d -= mix(.31, (1. - e) * .62, lod) * (1. - smoothstep(.25, 1.1, d)); } else d -= .31 * (1. - smoothstep(.25, 1.1, d));      // (its small curls fade with distance, before the steps of the march would alias them into grain)
   return clamp(d, 0., 1.);
 }
 /* what the tower keeps from the cloud at p: a long soft shadow along the light (d.w: the crown's height) */
@@ -108,13 +108,13 @@ void main(){
     float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed * 5.588238, vec2(.06711056, .00583715)))), s = dot(d, uSun), ph = min(mix(hg(s, .72), hg(s, -.12), .55) * 3.1, 1.25), t = t0, st = 1.6;
     vec3 L = normalize(vec3(uSun.x, max(uSun.y, .06), uSun.z)); float aver = 0., wsum = 0.;
     t += j * max(1.6, t0 * .012);
-    for (int i = 0; i < 84; i++){ if (t > t1 || T < .012) break; st = max(1.7, t * .014) * (1. + t0 * .0004); vec3 p = uEye + d * t; if (two && p.y > g0 && p.y < g1){ if (abs(d.y) < 1e-4) break; float leap = ((d.y > 0. ? g1 : g0) - p.y) / d.y; t += leap + .05; continue; } float D = dens(p, t < 1700. ? 1. : 0.);
-      if (D > .003){ float od = 0., l = 5.; for (int k = 0; k < 4; k++){ od += dens(p + L * l, 0.) * l * .62; l *= 1.9; }
+    for (int i = 0; i < 84; i++){ if (t > t1 || T < .012) break; st = max(1.7, t * .014) * (1. + t0 * .0004); vec3 p = uEye + d * t; if (two && p.y > g0 && p.y < g1){ if (abs(d.y) < 1e-4) break; float leap = ((d.y > 0. ? g1 : g0) - p.y) / d.y; t += leap + .05; continue; } float D = dens(p, 1. - smoothstep(320., 1500., t));
+      if (D > .003){ float od = 0., l = 5.; for (int k = 0; k < 4; k++){ od += max(dens(p + L * l, 0.), 0.) * l * .62; l *= 1.9; }
         bool lo = two && p.y < g0; vec2 Y = lo ? uLowSea.xy : uDeckY; float dn = lo ? uLowSea.w : uDeck.y, sg = D * dn, H = clamp((p.y - Y.x) / (Y.y - Y.x), 0., 1.), sh = exp(-od * dn * 1.25) * .84 + exp(-od * dn * .24) * .16, pw = (1. - exp(-D * 3.5) * .55) * towerShade(p, L);
         vec3 li = uCloud * sh * pw * (.55 + ph) + uShade * (.34 + .9 * H * H) * max(uDeck.z, .001); for (int k = 0; k < 8; k++){ if (float(k) >= uLampN) break; vec3 q = uLamp[k].xyz - p; float r2 = dot(q, q); li += uLampCol[k] * uLamp[k].w * 15. / (6. + r2) * exp(-sqrt(r2) * .11); } float dT = exp(-sg * st), w = T * (1. - dT); acc += li * w; aver += t * w; wsum += w; T *= dT; t += st; }
       else t += st * 1.7; }
     { float an = acos(clamp(-s, -1., 1.)) * 57.3, gl = 0.; vec3 ring = vec3(exp(-pow((an - 9.2) / 1.5, 2.)), exp(-pow((an - 7.6) / 1.5, 2.)), exp(-pow((an - 6.0) / 1.5, 2.))) + .45 * vec3(exp(-pow((an - 16.4) / 1.9, 2.)), exp(-pow((an - 14.2) / 1.8, 2.)), exp(-pow((an - 12.) / 1.8, 2.))) + .5 * exp(-an * an / 9.); acc += acc * ring * .75 * uGlory; }   // (a glory: the round rainbow opposite the sun)
-    if (wsum > 0.){ vec4 A = airTo(uEye, uEye + d * (aver / wsum)); acc = acc * A.a + A.rgb * (1. - T); }
+    if (wsum > 0.){ vec4 A = airTo(uEye, uEye + d * (aver / wsum)); acc = acc * A.a + A.rgb * (1. - T); float dm = aver / wsum; acc = mix(acc, skyBase(normalize(vec3(d.x, .012, d.z))) * (1. - T), smoothstep(1200., 5200., dm) * .72); }      // (far off it goes into the light of the horizon)
   }
   gl_FragColor = vec4(acc, T);
 }`;
