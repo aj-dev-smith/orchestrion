@@ -33,6 +33,7 @@
     "deploy": "npm run build && ./deploy.sh"
   },
   "dependencies": {
+    "mediabunny": "^1.66.8",
     "three": "^0.184.0"
   },
   "devDependencies": {

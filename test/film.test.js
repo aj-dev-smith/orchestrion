@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { frameSize, bitrateFor, planFilm, fadeTail } from '../src/film/render.js';
 import { sanitizeFilm, encodeFilm, addCam, moveCam, patchCam, removeCam, snapBeat, filmAt, glidesInto, loadFilm, saveFilm } from '../src/film/cameras.js';
 
 const cam = (beat, x, move = 'cut', fov = 55) => ({ beat, move, eye: [x, 2, 10], aim: [x, 1, 0], fov });
@@ -61,13 +62,27 @@ describe('editing', () => {
   });
 });
 
+describe('the render plan', () => {
+  it('sizes are even, short side as asked', () => {
+    expect(frameSize('wide', 1080)).toEqual([1920, 1080]); expect(frameSize('wide', 2160)).toEqual([3840, 2160]);
+    expect(frameSize('tall', 2160)).toEqual([2160, 3840]); expect(frameSize('square', 1080)).toEqual([1080, 1080]);
+    expect(frameSize('wide', 721).every(v => v % 2 === 0)).toBe(true);
+    expect(bitrateFor(3840, 2160, 60)).toBeGreaterThan(bitrateFor(1920, 1080, 60));
+    expect(planFilm({ P: 10, fps: 60 })).toEqual({ frames: 600, sub: 3 }); expect(planFilm({ P: 10, fps: 30 }).sub).toBe(6);
+  });
+  it('the sound fades to silence at the cut', () => {
+    const d = new Float32Array(100).fill(1); fadeTail([d], 100, .5);
+    expect(d[99]).toBe(0); expect(d[49]).toBe(1); expect(d[75]).toBeCloseTo(.48, 1);
+  });
+});
+
 describe('storage + share links', () => {
   it('round-trips, and survives garbage', () => {
     const f = film(cam(-1.5, 0), { beat: 2, shot: 'ride' }, cam(4, 3, 'glide', 24));
     expect(sanitizeFilm(JSON.parse(JSON.stringify(encodeFilm(f))))).toEqual(f);
     for (const bad of [null, 7, 'x', {}, [null], [[1]], [[0, 'c', 1, 2]], [[NaN, 'auto']], [[0, '<b>']], [{ beat: 1, eye: [0, 0, 0], aim: [0, 0, 0] }], [[0, 'c', 1, 2, 'a', 0, 0, 0, 5]]])
       expect(sanitizeFilm(bad)).toEqual([]);
-    expect(sanitizeFilm([[0, 'c', 1e9, 0, 0, 0, 0, 0, 999]])[0]).toMatchObject({ eye: [200, 0, 0], fov: 100 });
+    expect(sanitizeFilm([[0, 'c', 1e9, 0, 0, 0, 0, 0, 999]])[0]).toMatchObject({ eye: [1000, 0, 0], fov: 100 });
   });
   it('an emptied film is remembered as empty, an untouched one as null', () => {
     const m = new Map(), st = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };

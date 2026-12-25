@@ -474,8 +474,8 @@ export function makeCameraRig({ stageY, fixedZMax, dom, camsEl, pathBlocked = nu
     renderButtons();
   }
 
-  function resize(){
-    camera.aspect = innerWidth/innerHeight;
+  function resize(aspect = innerWidth/innerHeight){
+    camera.aspect = aspect;
     camera.updateProjectionMatrix();
   }
 

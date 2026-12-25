@@ -58,21 +58,8 @@ export function setBeat(b){
 function buildAudio(){                                 // MUST be called from a gesture
   if (ctx){ try { ctx.close(); } catch(e){} }
   ctx = new AC();
-  gates = new Map();                                   // (a take's gates belong to their context)
-  master = ctx.createGain(); master.gain.value = .9;
-  const out = ctx.createGain();
-  master.connect(out);
-  // small stereo echo — no convolver, nothing async
-  eDL = ctx.createDelay(1); eDR = ctx.createDelay(1);
-  eDL.delayTime.value = beat/2; eDR.delayTime.value = beat*.75;
-  const fb = ctx.createGain(); fb.gain.value = .3;
-  const wet = ctx.createGain(); wet.gain.value = .25;
-  master.connect(eDL); eDL.connect(eDR); eDR.connect(fb); fb.connect(eDL);
-  eDL.connect(wet); eDR.connect(wet); wet.connect(out);
-  const bus = buildMixBus(out);                        // INSERTED: room reverb + glue + limiter (see MIX)
+  const bus = buildGraph();
   bus.connect(ctx.destination);
-  busOut = out; mixOut = bus; recDest = null;          // rebuilt context → old recording tap is dead
-  noiseBuf = null;                                     // …and the old noise buffer belongs to the dead ctx
   if (isIOS){                                          // also feed a real media element
     const msd = ctx.createMediaStreamDestination();
     bus.connect(msd);                                  // (post-limiter, so it never clips either)
@@ -90,6 +77,24 @@ function buildAudio(){                                 // MUST be called from a 
     if (performance.now() - born > 900){ clearInterval(zombieWatch); showState(' · ctx dead, using samples'); }
   }, 200);
   showState();
+}
+/* the whole graph on the current ctx (the live one, or a film's offline one — renderTake) → its last node */
+function buildGraph(){
+  gates = new Map();                                   // (a take's gates belong to their context)
+  master = ctx.createGain(); master.gain.value = .9;
+  const out = ctx.createGain();
+  master.connect(out);
+  // small stereo echo — no convolver, nothing async
+  eDL = ctx.createDelay(1); eDR = ctx.createDelay(1);
+  eDL.delayTime.value = beat/2; eDR.delayTime.value = beat*.75;
+  const fb = ctx.createGain(); fb.gain.value = .3;
+  const wet = ctx.createGain(); wet.gain.value = .25;
+  master.connect(eDL); eDL.connect(eDR); eDR.connect(fb); fb.connect(eDL);
+  eDL.connect(wet); eDR.connect(wet); wet.connect(out);
+  const bus = buildMixBus(out);                        // INSERTED: room reverb + glue + limiter (see MIX)
+  busOut = out; mixOut = bus; recDest = null;          // rebuilt context → old recording tap is dead
+  noiseBuf = null;                                     // …and the old noise buffer belongs to the dead ctx
+  return bus;
 }
 export function initAudio(){ buildAudio(); primeSamples(); }
 
@@ -315,6 +320,7 @@ let lastPath = '';
 // vel 0..1 = the belt note's dynamics (dynamics.js velGain) — live path only: the iOS sample
 // plays full, as drum samples always have (el.volume is ignored there, §5)
 export function playNote(note, bass, sp, vel = 1){   // sp = {pan, gain, shelf, room} (src/spatial.js), live path only
+  if (take) return logHit(playNote, [note, bass, sp, vel]);
   if (ctx && ctx.state === 'running' && ctx.currentTime > .05){
     pluck(note, bass, sp, vel); lastPath = 'webaudio'; return;
   }
@@ -330,6 +336,7 @@ export function playNote(note, bass, sp, vel = 1){   // sp = {pan, gain, shelf, 
 /* Drum trigger — webaudio when the live context is awake, else the baked sample.
    vel 0..1 → amplitude on the live path; the iOS sample plays full (see §3). */
 export function playDrum(name, vel = 1, sp){
+  if (take) return logHit(playDrum, [name, vel, sp]);
   if (ctx && ctx.state === 'running' && ctx.currentTime > .05){
     hitDrum(name, vel, sp); lastPath = 'webaudio'; return;
   }
@@ -348,6 +355,7 @@ export function playDrum(name, vel = 1, sp){
    on every voice of that cymbal still sounding. Sample path: pause its element (the only
    control iOS honours — el.volume is ignored). */
 export function chokeDrum(name){
+  if (take) return logHit(chokeDrum, [name]);
   const live = metalLive.get(name);
   if (live && ctx){
     const t = ctx.currentTime;
@@ -390,6 +398,7 @@ export const hasVoice = key => voiceSrc.has(key) || voicePend.has(key);
    `dur` exactly, as every sustained voice always has */
 const liveKey = key => { const k = key.lastIndexOf('~'); return k > 0 && hasVoice(key.slice(0, k)) ? key.slice(0, k) : key; };
 export function playVoice(key, vel = 1, { dur = 0, sp } = {}){
+  if (take) return logHit(playVoice, [key, vel, { dur, sp }]);
   if (ctx && ctx.state === 'running' && ctx.currentTime > .05){
     const lk = liveKey(key);
     const buf = voiceBuffer(lk);
@@ -834,3 +843,48 @@ export function captureStream(){
 }
 export function resumeOrBuild(){ if (!ctx) buildAudio(); else ctx.resume().catch(()=>{}); }
 export function setStatus(text){ stateEl.textContent = text; }
+
+/* ---- A FILM'S SOUND (src/film/render.js) ----
+   While a film's picture is drawn, strikes don't sound: each is LOGGED with the film time it was struck
+   at. renderTake then plays the log through the same graph (buildGraph) on an OfflineAudioContext —
+   the same functions, the same mix — faster than real time and exact to the sample. The module's live
+   context and nodes are swapped out only while a slice of the log is being scheduled (synchronous), then
+   put back, so the live path and the §5 internals never see the offline one. */
+let take = null;                                         // { hits: [{ t, fn, args }], now() } while a film is drawn
+const logHit = (fn, args) => { take.hits.push({ t: take.now(), fn, args }); };
+export function startTake(now){ take = { hits: [], now }; }
+export function endTake(){ const h = take ? take.hits : []; take = null; return h; }
+const swap = s => { const old = { ctx, master, eDL, eDR, busOut, recDest, mixOut, glue, limiter, gates, trimNode, revIn, revOut, noiseBuf, metalRR, lastPath };
+  if (s) ({ ctx, master, eDL, eDR, busOut, recDest, mixOut, glue, limiter, gates, trimNode, revIn, revOut, noiseBuf, metalRR, lastPath } = s);
+  return old; };
+const TAKE_LAG = .012, TAKE_SLICE = .5;                  // the two compressors look ahead 6 ms each: cut from the front
+/** the log → an AudioBuffer of `secs` s (48 kHz stereo) */
+export async function renderTake(hits, secs, sr = 48000){
+  class Off extends OfflineAudioContext {                // (its clock is where the log is being written, not the render's)
+    get currentTime(){ return this.at; }
+    get state(){ return 'running'; }
+  }
+  const off = new Off(2, Math.ceil((secs + TAKE_LAG) * sr), sr); off.at = 0;
+  let k = 0, mine = null;
+  const write = to => {                                  // schedule every hit before film time `to`
+    const live = swap(mine), ring = new Map(metalLive);
+    metalLive.clear(); if (mine) mine.ring.forEach((v, n) => metalLive.set(n, v));
+    try {
+      if (!mine){ ctx = off; metalRR = {}; lastPath = ''; buildGraph().connect(off.destination); }
+      for (; k < hits.length && hits[k].t < to; k++){ off.at = Math.max(.051, hits[k].t); const h = hits[k]; strike(h); }
+    } finally {
+      const r = new Map(metalLive);
+      mine = swap(live); mine.ring = r;
+      metalLive.clear(); ring.forEach((v, n) => metalLive.set(n, v));
+    }
+  };
+  const strike = h => { try { h.fn(...h.args); } catch(e){ console.warn('film: a hit failed to render', e); } };
+  if (typeof off.suspend === 'function'){                // a slice at a time: finished voices are freed as it goes
+    write(TAKE_SLICE + .02);
+    for (let t = TAKE_SLICE; t < secs; t += TAKE_SLICE) off.suspend(t).then(() => { write(t + TAKE_SLICE + .02); return off.resume(); });
+  } else write(Infinity);
+  const buf = await off.startRendering();
+  const lag = Math.round(TAKE_LAG * sr), n = Math.round(secs * sr), out = new AudioBuffer({ numberOfChannels: 2, sampleRate: sr, length: n });
+  for (let c = 0; c < 2; c++) out.copyToChannel(buf.getChannelData(c).subarray(lag, lag + n), c);
+  return out;
+}
