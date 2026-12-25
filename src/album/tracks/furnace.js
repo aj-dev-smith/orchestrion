@@ -321,6 +321,11 @@ for (const k of Object.keys(P)){ const best = new Map(); for (const e of P[k]){ 
 /** a belt line's place in the mix: velocity v → a + k·v (a whisper, v < .22, sinks under the floor a: the bell is over it) */
 const seat = (line, a, k) => line.map(([n, d, v = 1]) => [n, d, v2(a * Math.min(1, v / .22) + v * k)]);
 
+// ---- for the room: who sings what, when ---------------------------------------------------------------
+const sung = (line, who) => { let b = 0; return line.map(([n, d, v = 1]) => { const e = [r4(b), num(n), r4(d), v, who]; b += d; return e; }); };
+const inSec = (b, a, z) => b >= a - 1e-6 && b < z - 1e-6, inRun = b => inSec(b, FALL1, HAM2) || inSec(b, FALL2, SOLVET);
+const tops = ev => { const m = new Map(); for (const e of ev){ const o = m.get(e[0]); if (!o || num(o[1]) < num(e[1])) m.set(e[0], e); } return [...m.values()]; };
+
 export const _form = { HAM1, IRAE1, WAIL1, FALL1, HAM2, IRAE2, WAIL2, FALL2, SOLVET, SWELL, BREAK, FLASH, HAMMERS, STENT, FLARE, DIES, EBB, EMBERS, QUANTUS, TUNE, LAST, END };
 
 export default {
@@ -345,14 +350,28 @@ export default {
            [HAMMERS, -2.6], [FLARE, -1.6], [DIES, 0], [EBB - 4, -1.2], [EBB, 0], [EMBERS, -1.5], [QUANTUS, 0], [TUNE, 1.2], [END, 1.2]] },
   filmCarry: true,
   film: [],
-  // what the room is played by: the blows (beat, force) and the sections
+  // where the machines stand (x, z, yaw, lift): tall ones at the back on either side, a window in the middle for the
+  // ball, a clear way in to the belt
+  stage: {
+    belt: [0, -4, 0], organ: [-24, -22, .3], horns: [24, -21, -.3, 3], riff: [-21.5, -5, .42, 1.6], drums: [21, -3, 0, 1.6],
+    staircase: [35, 11, -1.0, 2.4], pogo: [-35, 9, 1.0, 2.2], marimba: [-26, 25, .7], bass: [27, 27, -.8],
+    bowwheel: [-14, 12, .4], dulcimer: [15, 13, -.4], theremin: [-9, 31, .25], chimes: [0, 21, 0], bowls: [11, 32, -.3],
+  },
+  // what the room is played by (all in beats): rooms/furnace-score.js
   world: {
     form: _form,
     blows: [HAM1, HAM2].flatMap(b => [0, 2, 4, 6].map(o => [b + o, 1])),                       // the four hammer chords, twice
     answers: [...[0, 2, 4, 6].map(o => [HAM2 + 1 + o, 1]), ...[WAIL1, WAIL2, DIES].flatMap((b, i) => Array.from({ length: i === 2 ? 16 : 8 }, (_, k) => [b + 1 + 2 * k, i ? .95 : .8]))],   // the great drum, off the beat
     walk: STEPS.map(([b, , , d]) => [r4(b), d]),                                               // the hammers' march, every quarter
     falls: [[FALL1, 8], [FALL2, 8]], pour: [FLARE, 3], sparks: [27, 29, 31].map(m => [M(m, .5), 3.5]),
-    heat: [[0, .7], [WAIL1, .85], [FALL1, .6], [HAM2, .9], [WAIL2, 1], [SOLVET, .7], [SWELL, .35], [BREAK, .85], [HAMMERS, 1], [FLARE, 1], [DIES, 1], [EBB, .5], [EMBERS, .25], [QUANTUS, .14], [LAST, .08], [END, .03]],
+    heat: [[0, .8], [WAIL1, .85], [FALL1, .7], [HAM2 - .1, .66], [HAM2, .9], [WAIL2, .95], [SOLVET, .76], [SWELL - .1, .7], [SWELL + 1, .42], [BREAK - .1, .46], [BREAK, .85], [FLASH, 1], [HAMMERS, .96], [FLARE, 1.12], [DIES, 1], [EBB - .1, .95],
+           [EBB + 1, .7], [M(53), .46], [EMBERS, .26], [QUANTUS, .10], [TUNE, .05], [LAST, 0], [END, 0]],
+    cold: [[M(51), 0], [M(54), .25], [M(59), .8], [QUANTUS, 1], [END, 1]], face: [M(50), M(62)],     // the cold light, and when the ball turns its face to us
+    tune: [0, 1.5, 2, 3, 4, 7].map(o => TUNE + o),                                               // six bells, six temper colours: straw, bronze, purple, peacock, pale blue, silver
+    choir: [...sung(lead, 's'), ...sung(alto, 'a'), ...sung(bassline, 'b'), ...P.horns.map(([b, n, v, d]) => [b, num(n), d, v, 'h']), ...P.organ.map(([b, n, v, d]) => [b, num(n.split('|')[0]), d, v, 'o'])],
+    // the two stairs: the tune's own line, and whoever goes down under it (the wail an octave lower, the horns in the Dies)
+    falls1: sung(lead, 's').filter(([b]) => b >= IRAE1 && b < QUANTUS && !inRun(b)).map(e => e.slice(0, 3)),
+    falls2: [...P.bowwheel.filter(([b, , , d]) => (inSec(b, WAIL1, FALL1) || inSec(b, WAIL2, FALL2)) && d < 4), ...tops(P.horns.filter(([b]) => inSec(b, DIES, EMBERS) || inSec(b, IRAE1, WAIL1) || inSec(b, IRAE2, WAIL2) || inSec(b, SOLVET, HAMMERS)))].map(([b, n, , d]) => [b, num(n), d]),
   },
   melody: seat(lead, .16, .32), alto: { delay: 0, notes: seat(alto, .11, .18) }, bass: { delay: 0, notes: seat(bassline, .13, .22) },   // (the lead over its own choir)
   parts: P, drums: D,
