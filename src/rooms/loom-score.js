@@ -25,6 +25,7 @@
        tooth(t)                      the same, one step a beat and a rest: the great wheels
        strokes(t, out)               seconds since each stroke of the last chord (≤ 4), or −1: light runs home along the roof
        blaze(t)                      every subject in the cloth at once: the last chord
+       latch(t)                      the last rib's two catches: 1 open … 0 shut, a notch a beat, home on the chord
        ring(t)                       the rod's own shudder as it locks (u)
        relight(t, out)               [seconds into the running entry, how strongly, its start] and the same for the one before
                                      it, which dies away: every earlier statement in the cloth lights again, note for note
@@ -108,12 +109,15 @@ export function solveLoom(cues){
   /* thread is drawn only while the voice sounds: r² falls by exactly what was drawn, and it turns by draw / r */
   const R2 = BOB.R * BOB.R, dR = R2 - BOB.CORE * BOB.CORE;
   const drawn = (q, x) => { const i = upto(q.T, x); if (i < 0) return 0; const a = q.notes[i], w = Math.min(P, a.e) - a.t; return (q.used[i] + (q.used[i + 1] - q.used[i]) * clamp((x - a.t) / w)) / q.total; };
+  const TURN = Math.PI * 2, home = (a, x) => a + (TURN * Math.ceil(a / TURN - 1e-6) - a) * smooth((x - tr) / (P - tr));
   const bobbin = (v, t, out) => { const q = voices[v], x = tau(t), left = x > tr ? 1 - smooth((x - tr) / (te - tr)) : 1;
-    const f = Math.min(1, drawn(q, Math.min(x, tc)) / (drawn(q, tc) || 1)) * left, r = Math.sqrt(R2 - dR * f); out[0] = r; out[1] = 2 * q.total * .6 / dR * (BOB.R - r); return out; };
+    const f = Math.min(1, drawn(q, Math.min(x, tc)) / (drawn(q, tc) || 1)) * left, r = Math.sqrt(R2 - dR * f); out[0] = r; const turn = r => 2 * q.total * .22 / dR * (BOB.R - r); out[1] = x > tr ? home(turn(BOB.CORE), x) : turn(r); return out; };      // (geared down: at thirty pictures a second its eight spokes never seem to turn back; and in the breath it runs on to a whole turn)
 
   const bars = Array.isArray(W.form?.bars) && W.form.bars.length && W.form.bars.every(Number.isFinite) ? W.form.bars.map(at) : Array.from({ length: Math.ceil(loopBeats / 4) }, (_, i) => at(i * 4));
   const count = Array.isArray(W.form?.beats) && W.form.beats.length > 1 && W.form.beats.every((b, i, l) => Number.isFinite(b) && (!i || b > l[i - 1])) ? Float64Array.from(W.form.beats, at) : null;
-  const beatsAt = t => { const x = tau(t); if (!count || x <= count[0]) return (x - rollT) / beat; const i = upto(count, x); return i >= count.length - 1 ? i + (x - count[i]) / beat : i + (x - count[i]) / (count[i + 1] - count[i]); };
+  const rawBeats = x => { if (!count || x <= count[0]) return (x - rollT) / beat; const i = upto(count, x); return i >= count.length - 1 ? i + (x - count[i]) / beat : i + (x - count[i]) / (count[i + 1] - count[i]); };
+  const slack = (() => { const a = rawBeats(0), b = rawBeats(P); return a + 8 * Math.round((b - a) / 8) - b; })();      // (the wheels have six spokes and 48 teeth: eight teeth on, they look the same. In the breath they run on by what is missing, so a lap ends where the next begins)
+  const beatsAt = t => { const x = tau(t); return rawBeats(x) + (x > tr ? slack * smooth((x - tr) / (P - tr)) : 0); };
   const tooth = t => { const b = beatsAt(t), k = Math.floor(b); return k + ease5((b - k) / .36); };
   const live = t => { const x = tau(t); return smooth((x - at(-1)) / beat) * (1 - smooth((x - tc - .15) / .5)); };
   const shed = t => { const b = beatsAt(t), k = Math.round(b); return ((((k % 2) + 2) % 2) ? -1 : 1) * (smooth((b - k + .24) / .48) * 2 - 1) * live(t); };
@@ -125,6 +129,10 @@ export function solveLoom(cues){
   const blows = (t, out) => { const x = tau(t), i = upto(kicks, x); for (let k = 0; k < 4; k++){ const f = falls[i - k]; out[k * 2] = f ? x - f[0] : 99; out[k * 2 + 1] = f ? .35 + .65 * f[1] : 0; } return out; };
   const chordAt = (Array.isArray(W.form?.strokes) && W.form.strokes.length && W.form.strokes.every(Number.isFinite) ? W.form.strokes.map(at) : [tc]).slice(0, 4);
   const strokes = (t, out) => { const x = tau(t); for (let k = 0; k < 4; k++) out[k] = chordAt[k] !== undefined && x >= chordAt[k] ? x - chordAt[k] : -1; return out; };
+  /* the two catches on the last rib: they stand open, close one notch on each of the last four beats, fall shut to be home, at rest, on the
+     chord, and let the rod go with the cloth. 1 = open … 0 = shut */
+  const clicks = (() => { const l = (count ? [...count] : Array.from({ length: 5 }, (_, i) => tc - (4 - i) * beat)).filter(b => b < tc - .05).slice(-4); return l; })();
+  const latch = t => { const x = tau(t); if (x >= tc){ const u = x - tc; return x > tr ? smooth((x - tr) / .4) : .06 * Math.exp(-8 * u) * Math.sin(24 * u); } let a = 1; for (const c of clicks) a -= .15 * ease5((x - c) / .14); return a * (1 - ease5((x - tc + .36) / .36)); };
   const ring = t => { const u = tau(t) - tc; return u <= 0 ? 0 : -.55 * Math.exp(-3.4 * u) * Math.sin(15 * u); };
 
   const entries = (Array.isArray(W.form?.entries) ? W.form.entries : []).filter(e => e && e.until > e.beat).map(e => ({ t: at(e.beat), end: at(e.until), v: voices.findIndex(q => q.key === e.voice), n: e.n, false: !!e.false })).sort((a, b) => a.t - b.t);
@@ -144,9 +152,10 @@ export function solveLoom(cues){
   const env = (k, d) => { const l = Array.isArray(W.light?.[k]) ? W.light[k].filter(p => Array.isArray(p) && p.every(Number.isFinite)) : []; return l.length ? envelope(l.map(([b, v]) => [at(b), v])) : () => d; };
   const eS = env('sun', 1), eC = env('cloud', .3), eD = env('dusk', 0), eW = env('warm', 0), eR = env('rays', 1), eQ = env('calm', 0), eT = env('stain', 1);
   const light = (t, out) => { const x = Math.max(0, tau(t)), wake = smooth(x / 2.4), again = t >= P ? wake : 1;      // (a second lap dawns out of the first one's dusk; the first starts in daylight)
-    out[0] = eS(x) * (again * .92 + .08); out[1] = eC(x); out[2] = Math.max(eD(x), 1 - again); out[3] = (48 - 9 * clamp(x / tc)) * Math.PI / 180; out[4] = clamp(eW(x), -1, 1); out[5] = Math.max(0, eR(x)); out[6] = clamp(eQ(x)); out[7] = Math.max(0, eT(x)); return out; };
+    out[0] = eS(x) * (again * .92 + .08); out[1] = eC(x); out[2] = Math.max(eD(x), 1 - again); out[3] = (48 - 9 * clamp(x / tc)) * Math.PI / 180; out[4] = clamp(eW(x), -1, 1); out[5] = Math.max(0, eR(x)); out[6] = clamp(eQ(x)); out[7] = Math.max(0, eT(x));
+    const k = smooth((x - P + .8) / .8); if (k > 0){ const m = (i, v) => { out[i] += (v - out[i]) * k; }; m(0, eS(0) * .08); m(1, eC(0)); m(2, 1); m(3, 48 * Math.PI / 180); m(4, clamp(eW(0), -1, 1)); m(5, Math.max(0, eR(0))); m(7, Math.max(0, eT(0))); } return out; };      // (in the dark at the very end the sky goes back to where the morning starts)
 
-  return { P, beat, rollT, V, L, t0, tc, tr, te, voices, gold, lo, hi, step, mid, x, bars, entries, calls, kicks, tau, now, cut, head, warpNow, shuttle, sound, taut, entered, drawn: (v, t) => drawn(voices[v], tau(t)), bobbin, beatsAt, tooth, shed, batten, blows, strokes, ring, blaze, relight, owner, light };
+  return { P, beat, rollT, V, L, t0, tc, tr, te, voices, gold, lo, hi, step, mid, x, bars, entries, calls, kicks, tau, now, cut, head, warpNow, shuttle, sound, taut, entered, drawn: (v, t) => drawn(voices[v], tau(t)), bobbin, beatsAt, tooth, shed, batten, blows, strokes, latch, ring, blaze, relight, owner, light };
 }
 
 /** The score as pictures. Columns run across the cloth (−HALF … HALF), rows along the loop (0 … P).

@@ -23,7 +23,7 @@ export function makeSky(light){
           float k = smoothstep(cov - .02, cov + .12, n + .16 * (n2 - .5)), thick = smoothstep(cov + .02, cov + .24, n + .2 * (n2 - .5)); k *= smoothstep(.0, .12, y);
           vec3 lit = mix(vec3(.58, .37, .27), vec3(1.6, .95, .38), pow(sd, 3.)) * (1. - .45 * uCloud), sh = mix(vec3(.10, .10, .17), vec3(.26, .17, .17), pow(sd, 3.));
           vec3 cl = mix(lit, sh, thick) + vec3(1.2, .8, .4) * pow(sd, 24.) * (1. - thick) * (1. - uCloud * .8); cl = mix(cl, mix(vec3(.10, .07, .13), vec3(.75, .24, .10), pow(max(1. - y * 1.7, 0.), 3.) * (.3 + .7 * pow(sd, 1.5))), uDusk); c = mix(c, cl, k * .9); }
-        c += vec3(1., .80, .48) * (smoothstep(.9990, .9999, sd) * 3.5 * uRays + .8 * pow(sd, 420.)) * day * (1. - .85 * uCloud);
+        c += vec3(1., .80, .48) * (smoothstep(.9990, .9999, sd) * 3.5 * uRays * (1. - .75 * min(uAll, 1.)) + .8 * (1. - .5 * min(uAll, 1.)) * pow(sd, 420.)) * day * (1. - .85 * uCloud);
         // the country below: five ridges, each nearer and darker, sunk in gold haze
         if (y < .09){ float a = atan(d.x, -d.z), az2 = clamp(dot(normalize(d.xz + 1e-5), normalize(uSun.xz)) * .5 + .5, 0., 1.); vec3 hz = skyBase(normalize(vec3(d.x, .015, d.z)));
           for (int i = 0; i < 5; i++){ float f = float(i), h = .052 - .040 * f * (1. + .12 * f) + (.040 + .016 * f) * (ridge(a, 5. + 2.5 * f, 13. * f + 2.) - .45);
