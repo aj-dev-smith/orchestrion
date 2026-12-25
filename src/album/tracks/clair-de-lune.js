@@ -217,6 +217,10 @@ export default {
   mix: {},
   master: { near: .2, trim: 1.1, fade: 1.6,                                                        // (the shape of the whole, over the limiter)
     gain: [[0, 0], [at(8), 0], [at(15), -1], [at(20), -.6], [at(25), 0], [at(42), 0], [at(43), -.6], [at(47), -1.4], [at(49), -2.2], [at(50, 8), -1], [at(51, 3), 0], [at(63), 0], [at(64), -1], [at(66), -2], [at(69), -1.2], [at(71), -1.6], [T, -2.2]] },
+  // the stage, by hand: rafts far apart on black water. The grand is alone in front; the belt far behind it, across the
+  // open lane where the tune's drops land (rooms/moonpool-score.js LANE); the two tall ones at the back
+  stage: { belt: [0, -20, 0], dulcimer: [0, 13, .5], harpcolumn: [-23, 9, .45], glassharp: [23, 10, -.45],
+           bass: [-35, -14, .6], bowls: [33, -13, -.3], bowwheel: [22, -31, -.3] },
   film: [],
   melody: chain(LEAD, .78),
   alto: { delay: r4(WARP(UNDER[0].s)), notes: alto },
@@ -229,6 +233,8 @@ export default {
     tune: phrase(66, 0, 'Ab4:2 Db5 C5:3 Ab4:3 Bb4:6 F4:3').map(x => [r4(WARP(x.s)), x.n[0]]),                                                  // the marble's own
     descent: P.bowls.filter(e => e[0] >= at(5) && e[0] < at(15)).map(e => [e[0], e[1]]),                                                       // eight steps down
     crest: at(25), peak: at(41), last: at(72), end: T,
+    marble: { pad: [-8.72, -16.38, -10.05], drain: [4.5, -15.38, 383.57] },   // [x, z, beat] where it lands and where it leaves (album-shoot info; they follow the belt's place and the lead)
+    notes: Object.fromEntries(Object.entries(P).map(([k, l]) => [k, l.map(e => [e[0], num(e[1]), e[2]])])),                                    // every strike of every machine: [beat, midi, vel] (the lake's rings)
   },
 };
 /** at(bar, eighth) → beat, in Debussy's own bar numbers (only the bars in BARS) · every bar's beat · the sections */

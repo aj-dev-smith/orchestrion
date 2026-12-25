@@ -36,3 +36,11 @@ The notes were read from the public-domain LilyPond text at the Mutopia Project 
 - `cues.world`: `bars` [[beat, bar]], `sections` [[name, beat]], `loud` [[beat, 0..1]] (the tide), `tune` [[beat, note]], `descent` (the eight bowls, [beat, note]), `crest`, `peak`, `last`, `end`.
 - The lead uses only **two** balls and the gold one strikes 112 of its 174 notes: the opening call and answer (0, 1.1), then every lead note from 251 to the end, so the whole return, its own tune and the last chord. Follow it there.
 - It strikes nothing between beats 1.1 and 18.5, or 69.1 and 100.
+
+## The room: `moonpool`, The Moon Pool
+A drowned basalt hall under the machine. The moon is only in the water: overhead there is stone. All light is the lake's.
+- **Score** (`src/rooms/moonpool-score.js`, pure): 174 drops, one per lead note, fall from the vault and meet their reflections on the beat (x = pitch, lane x −31..31, z −2.5..1.5, ~50–67 u high, 2.6–3.0 s of fall); every strike of every machine is a ring on the lake and, larger and later, a ring of light on the stone; the grand's notes light 88 columns of the far shore; the arpeggios light the roof stone by stone, and six gold stones are the marble's tune.
+- **Moon** (`Q.moon(t)`, centre above the water, radius 42, at x −24, z −150): under until beat 179.7 (first edge out), half out 191.7, wholly clear 203.0–338.8, half under 354.6, last edge gone 378.9. It sinks a step with each bowl (35.9–72). `Q.light(t)`: the marble's first ring uncovers it (beats −10 to −5), its fall puts it out (383.6 to 389). `Q.night(t)`: the hall goes dark from the calm (223.6) to the return (259.6), so the roof reads as stars.
+- **Framing**: from an eye `E` u above the water, a moon sunk `h` is seen mirrored `D·E/(E + h)` ahead of the eye on the line to it (`D` = horizontal distance to (−24, −150)). High eyes looking down lose the moon but get rings.
+- **Hazards**: keep the eye above y −5.3 (the lake is a mirror at −5.5; under it there is nothing) and inside the shore (about |x| < 90, z < 95); near the lane a drop is a 3 u streak; the mirror is a second draw of the scene.
+- The boat (−45.5, 32.5) and the stepping stones are the scale: a rowing boat about 4 m long. It leans with the rings.
