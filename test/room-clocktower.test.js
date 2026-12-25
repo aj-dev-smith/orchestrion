@@ -85,6 +85,7 @@ describe('The Clocktower: the pendulum, the key, the sun', () => {
 });
 
 describe('The Clocktower: the place', () => {
+  it('world.drain is where the belt\'s stage pose puts the drain (z = belt z + 4.62): move the belt, move it', () => { const [x, z] = song.stage.belt; expect(W.drain[0]).toBeCloseTo(x - 1.5, 2); expect(W.drain[1]).toBeCloseTo(z + 4.62, 2); });
   it('the shadow and the iron are one drawing: numerals inside their ring, twelve of them, sixty minutes', () => {
     for (let h = 0; h < 12; h++) for (const q of numeral(h)) for (const [x, y] of q){ expect(Math.hypot(x, y)).toBeGreaterThan(FACE.IN1); expect(Math.hypot(x, y)).toBeLessThan(FACE.OUT0); expect(Math.abs(Math.atan2(x, y))).toBeLessThan(TAU / 24); }
     expect(DRAWING.bars.filter(b => b[1] > FACE.OUT0 && b[1] < FACE.RIM).length).toBe(60);

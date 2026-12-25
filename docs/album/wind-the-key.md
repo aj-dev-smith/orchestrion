@@ -32,10 +32,32 @@ Harmony of the theme, a bar each: D | Bm | G D/F# | Em A | D/F# | G | Bm Em A | 
 - **A is the hour.** First note, pad note (`album.note`), bell strokes, and the last note of the music box.
 - The staircase only plays gestures, in the bars where the tune stands still: 61, 77, 106, 110, 112, 116, 130, 146, 162, 174, 180.
 
-## For the room and the film: `world`
-`day` (0 before dawn, .36 held through the breath, .66 two beats after 120, .82 at the cut: the full 1 is track 10's) · `tick` (every
-beat the clock ticks) · `strokes` (the six) · `wake` ([machine, the beat it first plays]) · `teeth` ({machine: [teeth, beats a tooth]}) with `mesh` (120) ·
-`cut` (184) · `hold` (spans where the great wheels should stand still). The big pictures: 0, 8, 24, 56, 84, 118 (stillness), 120 (the sun), 152, 184 (stillness), 196.
+## The world: The Clocktower (`src/rooms/clocktower.js`)
+Inside the head of a clock tower above a sea of cloud. Four 96-unit glass dials are the four walls; the stage is a slate terrace between
+them. **The dial is the lens and its shadow is the second clock.** Before the sun the glass is the lamp; at 120 the sun clears the cloud
+behind the east dial and throws the whole drawing (numerals, rings, both hands) across the floor. It is one drawing: the iron, the glass and
+the shadow read the same table (`clocktower-light.js` DRAWING), so the shadow cannot disagree with the hands.
+
+- **Twelve panes, twelve notes.** C is XII, C# is I ... A is IX. A melody note lights its pane. F# is VI: the six o'clock pane, lit by the
+  sixth stroke, is the one that stays dark at the end, because the F# never comes.
+- **The going train.** Ten wheels, one tooth size, really meshed. Each wakes with a machine (first cues), always whole teeth behind, so late wheels are in step.
+  The tick never changes, only what one tick lets through (`grain`): 2 beats, 1, a half, and running at the sun.
+- **Six o'clock.** Six strokes light I to VI; the hands reach 6:00 on 118 and all of it stands still until 120.
+- **The pendulum** is 94 units long because gravity here is 14.5 and its period is 32 beats. It crosses the middle on 8, 24, 40 ... 184.
+- **The key** is wound 0.3 s to the first tick and runs down to 202. The drive weights sink with it.
+- **The last picture.** The sun is solved from it: at 201, when the marble drops into the drain, the hour hand's point throws its shadow on the drain.
+
+### `world` (beats)
+`day` [[beat, 0..1]]: 0 before dawn, .44 the last moment before the sun, .5 its edge clears the cloud, .82 here at the cut, 1 the full sun (track 10's) ·
+`grain` [[beat, beats a step]], `stop`, `cut` · `clock` {six, beats a minute} · `strokes` · `pendulum` {release, catch, period} · `waves` [[beat, size]]: rings in the
+cloud · `wind` [t0 s, s a turn, turns] · `drain` [x, z] and `drop`. **`drain` follows the belt: z = `stage.belt` z + 4.62** (a test holds it). Every field has a default.
+Kept from the score for others to use: `tick`, `wake`, `teeth`, `mesh`, `hold`.
+
+### Where to put a camera
+The dial is at (0, 50, -96); the aisle in front of the belt is open from z -5 to 40. The wide: from (0, 15, 60) to (0, 28, -96), fov 58. The floor and
+its shadow: from (0, 40, 44) down to (0, -5, -4). The strokes from inside the wheels: (14, 30, -30) to (-6, 46, -96), fov 75. Key and sun: (26, 30, -20)
+to (44, 40, -70). From outside: (150, 60, 150) to (0, 20, -20). The last picture: (-1, 12, 20) to (-1, -5, -8), fov 40. The key stands at (40, 45, -45), the spine behind it.
+Big pictures: 0, 8, 24, 56, 84, 118 (stillness), 120 (the sun), 152, 184 (stillness), 196, 201.
 
 ## The mix
 Measured stem by stem and section by section. Integrated -15.8 LUFS, true peak -1.8 dBFS. Short-term by section: TICK -27 to -22,

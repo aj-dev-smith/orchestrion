@@ -268,7 +268,7 @@ export default {
     width: [[0, -1], [GEARS, 0], [BREATH, 0], [BREATH + .5, -3], [SUN - .1, -3], [SUN, 3], [CUT, 3], [CUT + 3, 0], [END, 0]] },
   // the world's own score (rooms/clocktower): plain data, every list is [[beat, value], …]
   world: {
-day: [[0, 0], [WHEELS, .05], [GEARS, .16], [KEYS, .26], [STRIKE, .36], [BREATH, .42], [SUN - .1, .44], [SUN, .49], [SUN + 2, .60], [SUN + 12, .67], [SUN2, .74], [CUT, .82], [END, .82]],   // 0 before dawn, .5 the sun's edge clears the cloud … 1 full sun (track 10's)
+    day: [[0, 0], [WHEELS, .05], [GEARS, .16], [KEYS, .26], [STRIKE, .36], [BREATH, .42], [SUN - .1, .44], [SUN, .49], [SUN + 2, .60], [SUN + 12, .67], [SUN2, .74], [CUT, .82], [END, .82]],   // 0 before dawn, .5 the sun's edge clears the cloud … 1 full sun (track 10's)
     grain: [[TICK, 2], [WHEELS, 1], [GEARS, .5], [HOUR, 2], [SUN, .125], [CUT, 2]], stop: 202,      // the train lets through so many beats a step: the tick, then finer and finer, the six strokes, and running
     clock: { six: BREATH, beats: 4 },                                                  // the hands: a minute a bar, and six o'clock on the sixth stroke
     pendulum: { release: 0, catch: 192, period: 32 }, wind: [.3, .36, 6],               // (it crosses the middle on the downbeat of every fourth bar)

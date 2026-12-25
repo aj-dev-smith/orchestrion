@@ -45,7 +45,7 @@ export default {
       mood: { ambient: [0x2a3a62, 1.0], hemi: [0x7fa0dc, 0x3a3440, .6] },
       place(anchors){
         const live = anchors.filter(a => a.cue?.length); lit = live.slice(0, MAX_PAD).map(a => { col.set(a.color || '#ffd9a0'); const l = Math.max(col.r, col.g, col.b, .01); return { pulse: makePulse(a.cue, { P: a.P, start: a.start, decay: .5 }), r: col.r / l, g: col.g / l, b: col.b / l, up: a.kind === 'hung' }; });
-        const u = ground.u; anchors.slice(0, MAX_PAD).forEach(() => {}); live.slice(0, MAX_PAD).forEach((a, i) => { u.uPad.value[i].set(a.x, a.z, (a.w || 6) / 2, (a.d || 6) / 2); u.uPadR.value[i] = a.yaw || 0; u.uPadH.value[i] = a.kind === 'belt' ? 5 : Math.max(2, ((a.box?.[3] ?? 4) - floor) * .8); }); u.uN.value = Math.min(MAX_PAD, live.length);
+        const u = ground.u; live.slice(0, MAX_PAD).forEach((a, i) => { u.uPad.value[i].set(a.x, a.z, (a.w || 6) / 2, (a.d || 6) / 2); u.uPadR.value[i] = a.yaw || 0; u.uPadH.value[i] = a.kind === 'belt' ? 5 : Math.max(2, ((a.box?.[3] ?? 4) - floor) * .8); }); u.uN.value = Math.min(MAX_PAD, live.length);
         const by = live.map(a => ({ t: a.cue.reduce((m, c) => Math.min(m, c.t), Infinity), pulse: makePulse(a.cue, { P: a.P, start: a.start, decay: .35 }) })).sort((a, b) => a.t - b.t), n = TRAIN.length - 1;
         firsts = by.length > n ? by.filter((_, i) => Math.floor(i * n / by.length) !== Math.floor((i - 1) * n / by.length)) : by; wake();
       },

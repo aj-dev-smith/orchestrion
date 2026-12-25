@@ -10,7 +10,7 @@ import { instanced, trs } from './common.js';
    All of it only moves as clocktower-score.js says.
    ============================================================ */
 const TAU = Math.PI * 2;
-export const KEY = { x: 32, y: 45, z: -45 }, SPINE_AT = [32, -56], PIVOT = { x: 0, y: 112, z: -62 };
+export const KEY = { x: 40, y: 45, z: -45 }, SPINE_AT = [40, -56], PIVOT = { x: 0, y: 112, z: -62 };
 
 /* a wheel: bevelled rim with cycloidal teeth, curved crossings, a hub, a ring of light let into the rim */
 function wheelGeometry(w, k){
