@@ -39,7 +39,7 @@ harmony at its moment is the marble's D#.
 ## Choices
 - **3:2.** Triplets are thirds of a beat, duplets halves, never rounded to each other. The two sides are different machines.
 - **Tempo.** All lines are written in score beats and go through one map (`RUBATO`), so his rit. / stringendo / tempo rubato bend
-  every machine together. Each bend is made of whole beats overall, so most barlines are whole song beats (not 13–15, 43, 47, 49, 51, 53–54).
+  every machine together. Each bend is made of whole beats overall, so most barlines are whole song beats (not 13–15, 23, 25, 27, 43, 47, 49, 51, 53, 54).
 - **Cuts.** 57 of 107 bars. Every join is his own except 19→21→24, 25→39 and 42→45, all by step in the bass or ii–V.
 - **The belt's own notes.** Bars 0–1: the wave's note on each beat. Bar 45: the wave's upper half (he holds the A, so theremin,
   organ and glass do). Bars 52–54: the upper note of each pair, the harp / kalimba / staircase have the lower.
