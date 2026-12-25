@@ -12,7 +12,7 @@ import { voiceCache } from '../voicecache.js';
 export const SR = 24000;                             // 22050–44100
 export const DUR = 4;                              // seconds
 const FADE = 1;                                     // raised-cosine tail (no click at the cut)
-const PEAK = .72;                                    // the render's peak (the iOS WAV keeps this level)
+const PEAK = .58;                                    // the render's peak (the iOS WAV keeps this level)
 
 /* [ratio to f, amplitude, decay τ (s), doublet beat (Hz)] */
 const MODES = [[1, 1, 2.1, .7], [3.0, .34, 1.1, 1.3], [2.0, .05, 1.2, 0], [4.2, .07, .35, 0], [6.3, .06, .2, 0], [9.6, .035, .08, 0]];
