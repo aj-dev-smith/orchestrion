@@ -124,7 +124,9 @@ export default {
         const ball = add(ballGeo, chrome, 0, 0, z);
         const trail = Array.from({ length: TRAIL }, (_, j) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: MINT, transparent: true, opacity: 0,
           blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(BALL_R * (3.8 - .3 * j)); s.position.z = z; group.add(s); return s; });
-        // the throw it is aimed at while its marble is away: the one it will make next
+        // the cup gives for a quarter second a trip, the plunger for less: too brief for main's stillness
+        // sampling (README, static merge), so they are never baked
+        for (const part of [cup, spin, aim]) part.traverse(o => { if (o.isMesh) o.userData.noMerge = true; });
         balls.push({ ln, z, cup, spin, aim, push, fireM, ball, trail, edge: makeEdge(.25) });
       }
       return group;
