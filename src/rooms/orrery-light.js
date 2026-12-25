@@ -37,6 +37,7 @@ export const SKY = /* glsl */`
     c = mix(c, uHor, .85 * exp(-abs(y + .03) * 11.)); return c; }
   /* what brass sees: the sky, a dark horizon line, Jupiter, the lamp on the axle, the sun */
   vec3 envCol(vec3 P, vec3 r, float rough){ vec3 c = skyCol(r) * 1.15 + uHor * .10; c *= mix(.55 + .55 * smoothstep(-.05, .08, r.y), 1., rough * .7);
+    { float az = atan(r.x, r.z), st = smoothstep(.15, .85, .5 + .5 * sin(r.y * 5.2 + .6)) * (.55 + .45 * sin(az * 3. + 1.1)); c *= mix(.42 + 1.35 * st, 1., rough * 1.1); }      // (softboxes: brass is only as good as what it has to look at)
     vec3 j = normalize(uJup - P); float g = mix(.05, .30, rough); c = mix(c, uShine, smoothstep(.915 - g, .915 + g, dot(r, j)) * step(.0001, dot(uShine, vec3(1.))) * .9);
     return c; }
   vec3 shade(vec3 P, vec3 N, vec3 alb, float metal, float rough){

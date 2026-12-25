@@ -27,6 +27,7 @@ export function makePlanets(U, envMap, floor){
 
   // ---- the axle: the album's spine, its lamp, and what goes on up above the ceiling and down below the dial ----
   const spine = makeSpine({ envMap, floor, top: 60 }); spine.group.position.set(0, 0, ORR.zS); group.add(spine.group);
+  spine.group.traverse(o => { if (o.userData.boxes?.length) o.userData.boxes = o.userData.boxes.map(([a, b, c, d, e, f]) => [a, b, c, d, e + ORR.zS, f + ORR.zS]); });    // (its solid box is said in world coordinates: carried with it)
   { const G = [], y1 = 214, r = SPINE.R; G.push(new THREE.CylinderGeometry(r * .97, r * .97, y1 - 60, 36).translate(0, (60 + y1) / 2, 0)); for (let y = 66; y < y1; y += 9) G.push(new THREE.CylinderGeometry(r * 1.16, r * 1.16, 1.1, 36).translate(0, y, 0));
     for (let i = 0; i < 24; i++){ const a = i / 24 * Math.PI * 2; G.push(new THREE.CylinderGeometry(.26, .26, y1 - 60, 6).translate(Math.cos(a) * r, (60 + y1) / 2, Math.sin(a) * r)); }
     G.push(new THREE.SphereGeometry(5.4, 28, 18).translate(0, y1 + 3, 0), new THREE.ConeGeometry(1.5, 22, 16).translate(0, y1 + 18, 0)); for (let i = 0; i < 3; i++) G.push(new THREE.TorusGeometry(9.5, .35, 8, 56).rotateY(i * Math.PI / 3).translate(0, y1 + 3, 0));

@@ -274,8 +274,8 @@ export default {
   // the stage, by hand: a half circle that opens on the belt; tall things at the back, the hymn's voices nearest the middle
   stage: {
     belt: [0, -14, 0], bowwheel: [-19.5, -16.5, .3], horns: [21, -17, -.3, 2], chimes: [-32, -11.5, .75], harpcolumn: [33, -10.5, -.75],
-    marimba: [-20, 0, .42], drums: [23, .5, 0, 1.5], theremin: [0, 5, 0], bass: [-31.5, 13, .85], staircase: [32, 13.5, -.75],
-    dulcimer: [-14.5, 15.5, .32], strum: [15.5, 15, -.32], kalimba: [0, 19.5, 0], pogo: [-13, 28, .22], handbells: [13.5, 27, -.22],
+    marimba: [-20, 0, .42], drums: [23, .5, 0, 1.5], theremin: [9.5, 8, -.3], bass: [-31.5, 13, .85], staircase: [32, 13.5, -.75],
+    dulcimer: [-14.5, 15.5, .32], strum: [15.5, 15, -.32], kalimba: [-4.5, 9, .25], pogo: [-13, 28, .22], handbells: [13.5, 27, -.22],
   },
   parts: P, drums: D,
   // each machine's fader, by section: the wheels turn UNDER the tune; the hymn's voices are let through one after another

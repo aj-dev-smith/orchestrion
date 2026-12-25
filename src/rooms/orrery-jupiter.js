@@ -56,19 +56,18 @@ export function makeJupiter(U, floor){
           vec3 c = mix(cA, cB, smoothstep(.02, .16, h)); c = mix(c, cC, smoothstep(-.20, -.34, h)); c = mix(c, mix(cB, cC, .5) * .8, smoothstep(.44, .56, h));
           c *= 1. + .55 * fine; { float lu = dot(c, vec3(.3, .55, .15)); c = max(vec3(0.), mix(vec3(lu), c, 1.28)) * (.40 + .52 * lu); } c = mix(c, c * vec3(1.05, .93, .84), smoothstep(.5, .62, w1) * .7);
           // gold wire along the borders of the colours: as thick as wire is, never thinner than a pixel
-          float gh = max(fwidth(h), 1e-4), ax = max(1.05, px * .75), hit = 0.; for (int k = 0; k < 3; k++){ float lv = k == 0 ? .09 : k == 1 ? -.27 : .50; float du = abs(h - lv) / gh * px; hit = max(hit, (1. - smoothstep(ax * .55, ax * 1.35, du)) * min(1., 1.5 / max(px, .4))); }
-          hit *= smoothstep(.0002, .0012, gh / max(px, .001) * .1);
+          float gh = max(fwidth(h), 1e-4), ax = max(1.05, px * .75), hit = 0.; for (int k = 0; k < 3; k++){ float lv = k == 0 ? .09 : k == 1 ? -.27 : .50; float du = abs(h - lv); hit = max(hit, (1. - smoothstep(.016, .016 + max(gh * 1.3, .006), du)) * min(1., .03 / max(gh, .001)));}
           // panels: a seam every 24 degrees with its rivets; one gold rib a drum, all in line only at the start and on the last chord
           float lon = atan(dl.x, dl.z), Rl = ${R.toFixed(1)} * cl, pa = abs(fract(lon / .418879 + .5) - .5) * .418879 * Rl, seam = 1. - smoothstep(.5, 1.1 + px, pa);
           float edge = (1. - abs(v)) * vD.z * .5, rv = length(vec2(pa - 3.4, (fract((v * .5 + .5) * floor(vD.z / 8.)) - .5) * 8.)), riv = 1. - smoothstep(.6, 1.0 + px, rv);
           float rib = 1. - smoothstep(2.4, 3.0 + px, abs(lon) * Rl), trim = 1. - smoothstep(4.2, 5. + px, edge);
           c *= 1. - .42 * seam; float gold = clamp(max(max(hit * .85, riv * .8), max(rib, trim * .9)), 0., 1.);
-          vec3 N = normalize(vN); float bmp = h * 1.6 + fine * .7 + hit * .35; vec3 dx = dFdx(vP), dy = dFdy(vP), r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1); vec3 sG = sign(det) * (dFdx(bmp) * r1 + dFdy(bmp) * r2); N = normalize(abs(det) * N - min(1., .55 / max(px, .1)) * .9 * sG);
+          vec3 N = normalize(vN); float bmp = h * 1.6 + fine * .5; vec3 dx = dFdx(vP), dy = dFdy(vP), r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1); vec3 sG = sign(det) * (dFdx(bmp) * r1 + dFdy(bmp) * r2); N = normalize(abs(det) * N - min(1., .55 / max(px, .1)) * .7 * sG);
           vec3 V = normalize(cameraPosition - vP), L = normalize(uSunP - uJup), G = normalize(vN); float nv = max(dot(G, V), 0.), g0 = dot(G, L), nl = dot(N, L);
           float day = smoothstep(-.05, .28, g0) * clamp(.25 + .95 * nl, 0., 1.2) * sunAt(vP, L) * lit01(vP), warm = 1. - smoothstep(.0, .42, g0);
           vec3 sun = uSunJ * mix(vec3(1.), vec3(1.25, .62, .30), warm * .8) * day;
           vec3 goldA = vec3(1., .66, .27), rf = reflect(-V, N);
-          vec3 body = c * sun * mix(.42, 1., pw(nv, .55)) * .92 + c * vec3(.028, .024, .060) * (.35 + .65 * nv) * uWake;        // (its night is never black: a faint violet body)
+          vec3 body = c * sun * mix(.42, 1., pw(nv, .55)) * .74 + c * vec3(.028, .024, .060) * (.35 + .65 * nv) * uWake;        // (its night is never black: a faint violet body)
           body += sun * (pw(max(dot(rf, L), 0.), 42.) * .30 + pw(max(dot(rf, L), 0.), 7.) * .07);                          // (fired enamel: a gloss)
           vec3 met = goldA * (sun * (.42 + 1.1 * pw(max(dot(rf, L), 0.), 9.)) + (skyCol(rf) * .22 + vec3(.020, .014, .010)) * uWake);
           body = mix(body, met, gold) + vec3(.0035, .0035, .0085) * (1. - uWake);
@@ -78,6 +77,10 @@ export function makeJupiter(U, floor){
           gl_FragColor = vec4(clamp(body, 0., 6.), 1.);${TAIL}
         }` });
     const mesh = new THREE.Mesh(g, m); mesh.name = 'drums'; mesh.frustumCulled = false; globe.add(mesh); }
+
+  // ---- the furnace inside: what you see through a seam (and why no star shines through the hole) ----
+  { const m = new THREE.Mesh(new THREE.SphereGeometry(R - 11, 96, 64), new THREE.ShaderMaterial({ uniforms: u, fog: false, vertexShader: 'varying vec3 vL; void main(){ vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform float uSing[${N_DRUM}], uSeam, uWake; varying vec3 vL; void main(){ float x = asin(clamp(vL.y / ${(R - 11).toFixed(1)}, -1., 1.)) / ${H.toFixed(6)} + 6.5; int a = clamp(int(x + .5), 0, ${N_DRUM - 1}), b = max(a - 1, 0); gl_FragColor = vec4(vec3(1., .42, .10) * (uSeam * .5 + 1.5 * max(uSing[a], uSing[b])) + vec3(.004, .004, .008) * uWake, 1.);${TAIL}\n }` })); m.name = 'furnace'; globe.add(m); }
 
   // ---- a toothed ring in every seam, turning with the drum above it ----
   const SPUN = (glow, o = {}) => new THREE.ShaderMaterial({ uniforms: { ...U, ...u, uAlb: { value: new THREE.Color(o.color ?? 0xd09a48) } }, fog: false,
