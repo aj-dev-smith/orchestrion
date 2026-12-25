@@ -30,7 +30,7 @@
 const PC = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
 export const midiOf = n => { const m = /^([A-G]#?)(-?\d)/.exec(n || ''); return m ? PC[m[1]] + 12 * (+m[2] + 1) : 60; };
 export const RAIN = { H: 40, G: 14.5, MAX: 1100 };            // the gutter's height over the lily · the engine's g · the pool
-export const MAX_VINE = 420, MAX_LEAF = 420, MAX_BIRDS = 48;
+export const MAX_VINE = 420, MAX_LEAF = 420, MAX_BIRDS = 28;
 export const FALL = Math.sqrt(2 * RAIN.H / RAIN.G);
 const clamp = x => Math.max(0, Math.min(1, x));
 const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -87,7 +87,7 @@ export function solveGarden(cues){
 
   const mist = env((Array.isArray(W.mist) ? W.mist : []).map(p => Array.isArray(p) ? [at(p[0]), p[1]] : null));
   const lotus = (Array.isArray(W.guest) ? W.guest : []).filter(Number.isFinite).slice(0, 6).map(b => ({ t: at(b) }));
-  const fold = list(W.fold, [], MAX_BIRDS), fly = list(W.fly, [], 999);
+  const fold = thin(list(W.fold, [], 999), MAX_BIRDS), fly = list(W.fly, [], 999);
   const birds = fold.map((n, i) => ({ fold: n.t, fly: fly.length ? fly[Math.min(fly.length - 1, Math.floor(i * fly.length / fold.length))].t : P + 99, midi: n.midi, v: n.v }));
   const bass = list(W.bass, lead.filter(n => n.d >= beat * 2).map(n => ({ ...n })), 900), BT = Float64Array.from(bass, n => n.t);
   const shut = 1.0;                                             // (the last breath: everything fades before the loop begins again)
@@ -110,16 +110,16 @@ export function solveGarden(cues){
    tip down and its cup flattens. A petal is a curve in the radial plane (its slope φ along its length,
    integrated), so its length never changes: iron does not stretch.
    ============================================================ */
-export const HOUSE = { x: 0, z: -4, floor: -5.5, R: 72 };
+export const HOUSE = { x: 0, z: -34, floor: -5.5, R: 88, NECK: 4.6 };   // (centred on the album's spine: the flower's stem and its style. NECK: how close the shut tips come to it)
 export const WHORL = {
-  inner: { n: 12, r0: 71, y0: -7.5, over: 1.16, twist: .46, base: 3, b0: 74, b1: 14 },
-  outer: { n: 8, r0: 74.5, y0: -8.5, over: 1.16, twist: -.46, base: .5, b0: 46, b1: -34 },
+  inner: { n: 12, r0: 87, y0: -7.5, over: 1.16, twist: .46, base: 3, neck: 4.6, b0: 74, b1: 14 },
+  outer: { n: 8, r0: 91, y0: -8.5, over: 1.16, twist: -.46, base: .5, neck: 5.6, b0: 46, b1: -34 },
 };
 export const NS = 33;                                         // stations along a petal
 const RAD = Math.PI / 180;
-/** the shut petal's slope at s (rad, from outward-level): it bellies out, rolls in over the roof, and turns up into a finial */
+/** the shut petal's slope at s (rad, from outward-level): it bellies out, rolls in over the roof, and turns up along the spine */
 const slopeShut = s => (76 + 92 * smooth(s * 1.13) - 46 * smooth((s - .72) / .28)) * RAD;
-function shut(w){ const n = 400, C = [[0, 0]]; let r = 0, y = 0; for (let i = 0; i < n; i++){ const f = slopeShut((i + .5) / n); r += Math.cos(f) / n; y += Math.sin(f) / n; C.push([r, y]); } const L = w.r0 / -r; return { L, R: s => { const x = clamp(s) * n, i = Math.min(n - 1, Math.floor(x)); return Math.max(0, w.r0 + L * (C[i][0] + (C[i + 1][0] - C[i][0]) * (x - i))); }, top: w.y0 + L * y }; }
+function shut(w){ const n = 400, C = [[0, 0]]; let r = 0, y = 0; for (let i = 0; i < n; i++){ const f = slopeShut((i + .5) / n); r += Math.cos(f) / n; y += Math.sin(f) / n; C.push([r, y]); } const L = (w.r0 - w.neck) / -r; return { L, R: s => { const x = clamp(s) * n, i = Math.min(n - 1, Math.floor(x)); return Math.max(0, w.r0 + L * (C[i][0] + (C[i + 1][0] - C[i][0]) * (x - i))); }, top: w.y0 + L * y }; }
 for (const w of Object.values(WHORL)){ const c = shut(w); w.L = c.L; w.shutR = c.R; w.top = c.top; w.half = Float64Array.from({ length: NS }, (_, i) => c.R(i / (NS - 1)) * Math.PI / w.n * w.over + .06); w.rs = Float64Array.from({ length: NS }, (_, i) => c.R(i / (NS - 1))); }
 /** how far station s has opened when the whorl is `o` open (the tip goes first) */
 export const openAt = (o, s) => { const x = o * 1.55 - .55 * (1 - s); return x <= 0 ? 0 : x >= 1 ? 1 + Math.max(0, o - 1) : x * x * (3 - 2 * x); };

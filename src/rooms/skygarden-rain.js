@@ -14,20 +14,21 @@ const LAND = 1.15;                                            // the lily's wate
 
 export function makeRain(floor, shared, envMap, brassM, ironM){
   const group = new THREE.Group(); group.name = 'rain'; const yb = floor + LAND, sides = [-1, 1];
-  const u = { ...shared, uAmp: { value: 1 } };
-  const inst = (geo, mat, max, attrs, name, order = 2) => { const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); const A = {}; for (const [k, n] of Object.entries(attrs)){ A[k] = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); g.setAttribute(k, A[k]); }
-    g.instanceCount = 0; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.userData.boxes = []; m.name = name; m.renderOrder = order; group.add(m); return { m, g, A }; };
+  const u = { ...shared };
+  const side = sides.map(sx => { const h = new THREE.Group(); h.userData.sx = sx; h.name = sx < 0 ? 'rain-left' : 'rain-right'; group.add(h); return h; });     // (either side can stand down: a machine may want the place)
+  const inst = (geo, mat, max, attrs, name, order = 2) => { max /= 2; const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); const A = {}; for (const [k, n] of Object.entries(attrs)){ A[k] = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); g.setAttribute(k, A[k]); }
+    g.instanceCount = 0; for (const h of side){ const m = new THREE.Mesh(g, mat); m.position.x = h.userData.sx * RAINS.x; m.frustumCulled = false; m.userData.boxes = []; m.name = name; m.renderOrder = order; h.add(m); } return { g, A }; };
   const fall = `float yOf(float tl){ float a = uT - (tl - ${FALL.toFixed(6)}); return (a < 0. || uT >= tl) ? -1. : ${RAIN.H.toFixed(1)} - ${(RAIN.G / 2).toFixed(3)} * a * a; }`;
 
   // the drops: a bead of water, drawn a little longer the faster it goes
   const bead = new THREE.SphereGeometry(1, 20, 14);
   const drops = inst(bead, new THREE.ShaderMaterial({ uniforms: u, fog: false,
     vertexShader: `attribute vec4 aD; attribute vec2 aE; uniform float uT; varying vec3 vN, vW; varying float vG, vY; ${fall}
-      void main(){ float y = yOf(aD.x); vG = aD.y; vY = y; float r = (.30 + .24 * aD.z), a = uT - (aD.x - ${FALL.toFixed(6)}), st = 1. + .035 * a * ${RAIN.G.toFixed(1)} * .5; vec3 p = position; p.y = p.y * st + .25 * max(0., position.y) * position.y * st; p.xz /= sqrt(st);
-        float sw = smoothstep(0., .12, a); vec3 P = vec3(aE.x, ${yb.toFixed(3)} + y, aE.y) + p * r * sw; if (y < 0.) P = vec3(0., -900., 0.); vN = normal; vW = P; gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`,
+      void main(){ float y = yOf(aD.x); vG = aD.y; vY = y; float r = (.30 + .24 * aD.z), a = uT - (aD.x - ${FALL.toFixed(6)}), st = 1. + .035 * a * ${RAIN.G.toFixed(1)} * .5; vec3 p = position; p.y = p.y * st + .32 * max(0., position.y) * position.y * position.y * st; p.xz /= sqrt(st);
+        float sw = smoothstep(0., .12, a); vec3 P = vec3(aE.x, ${yb.toFixed(3)} + y, aE.y) + p * r * sw; if (y < 0.) P = vec3(0., -900., 0.); vN = normal; vW = (modelMatrix * vec4(P, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.); }`,
     fragmentShader: SKYLIGHT + `varying vec3 vN, vW; varying float vG, vY;
-      void main(){ vec3 v = normalize(vW - cameraPosition), n = normalize(vN); float f = 1. - abs(dot(n, v)); vec3 c0 = mix(vec3(1., .50, .07), vec3(.05, .62, .46), vG), dk = mix(vec3(.34, .13, .01), vec3(.0, .15, .13), vG);
-        float up = dot(n, normalize(vec3(-.4, .8, .4))), core = pow(1. - f, 1.5); vec3 c = mix(dk, c0 * 1.15, core * (.55 + .45 * smoothstep(.5, -.8, n.y))); c += c0 * pow(max(dot(-n, uSun) , 0.), 2.) * .5; c += vec3(1.5, 1.4, 1.2) * smoothstep(.90, .97, up); c = mix(c, milk(reflect(v, n)) * 1.6, pow(f, 4.) * .7);
+      void main(){ vec3 v = normalize(vW - cameraPosition), n = normalize(vN); float f = 1. - abs(dot(n, v)); vec3 c0 = mix(vec3(1., .42, .03), vec3(.03, .66, .48), vG), dk = mix(vec3(.34, .13, .01), vec3(.0, .15, .13), vG);
+        float up = dot(n, normalize(vec3(-.4, .75, .5))), lens = smoothstep(.75, -.85, dot(n, normalize(uSun * vec3(1., 1., -.6)))); vec3 c = dk * .55 + c0 * lens * lens * 1.25 * (1. - .75 * f * f); c += c0 * .22 * (1. - f); c += vec3(1.7, 1.6, 1.4) * smoothstep(.93, .975, up); c = mix(c, milk(reflect(v, n)) * 1.5, pow(f, 3.) * .75);
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -37,7 +38,7 @@ export function makeRain(floor, shared, envMap, brassM, ironM){
   const quad = new THREE.PlaneGeometry(1, 1, 24, 1);
   const rungs = inst(quad, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: `attribute vec4 aD; attribute vec2 aE; uniform float uT; varying vec2 vU; varying float vA; ${fall}
-      void main(){ float y = yOf(aD.x), a = uT - (aD.x - ${FALL.toFixed(6)}); vU = uv; vA = smoothstep(.15, .8, a) * (.35 + .65 * smoothstep(.45, 0., aD.x - uT)); vec3 P = vec3(aE.x + position.x * ${(RAINS.lane * 2 - .5).toFixed(2)}, ${yb.toFixed(3)} + y + position.y * .13 - .10 * (1. - 4. * position.x * position.x), aE.y); if (y < 0.) P = vec3(0., -900., 0.); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`,
+      void main(){ float y = yOf(aD.x), a = uT - (aD.x - ${FALL.toFixed(6)}); vU = uv; vA = smoothstep(.15, .8, a) * (.35 + .65 * smoothstep(.45, 0., aD.x - uT)); vec3 P = vec3(aE.x + position.x * ${(RAINS.lane * 2 - .5).toFixed(2)}, ${yb.toFixed(3)} + y + position.y * .13 - .10 * (1. - 4. * position.x * position.x), aE.y); if (y < 0.) P = vec3(0., -900., 0.); gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.); }`,
     fragmentShader: `varying vec2 vU; varying float vA; void main(){ float w = 1. - abs(vU.y - .5) * 2.; vec3 c = mix(vec3(1., .62, .16), vec3(.12, .9, .62), vU.x); c = mix(c, vec3(1., .95, .8), .6 * (1. - abs(vU.x - .5) * 2.)); gl_FragColor = vec4(c * w * vA * .85, 1.); }` }), RAIN.MAX * 2, { aD: 4, aE: 2 }, 'rungs', 3);
 
   // the splash: a ring on the water and a crown of beads, thrown and falling under the same g
@@ -46,16 +47,17 @@ export function makeRain(floor, shared, envMap, brassM, ironM){
   const flat = parts.map(g => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); return q; }), crown = mergeGeometries(flat);
   const splash = inst(crown, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
     vertexShader: `attribute vec3 aV; attribute vec4 aD; attribute vec2 aE; uniform float uT; varying float vA, vG, vL; void main(){ float a = uT - aD.x; vG = aD.y; vL = aD.w; float on = (a >= 0. && a < .95) ? 1. : 0.; vec3 P; if (aV.y < .5){ P = position * (.25 + 2.1 * sqrt(max(a, 0.))) + vec3(0., .02, 0.); vA = exp(-a * 3.4) * .8; } else { P = position * (1. - .6 * a) + aV * a * (.62 + .42 * aD.z + .3 * aD.w) - vec3(0., ${(RAIN.G / 2).toFixed(2)} * a * a, 0.); vA = P.y < 0. ? 0. : 1.; }
-      P += vec3(aE.x, ${yb.toFixed(3)}, aE.y); if (on < .5) P = vec3(0., -900., 0.); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`,
+      P += vec3(aE.x, ${yb.toFixed(3)}, aE.y); if (on < .5) P = vec3(0., -900., 0.); gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.); }`,
     fragmentShader: `varying float vA, vG, vL; void main(){ vec3 c = mix(vec3(1., .60, .16), vec3(.22, .85, .62), vG); c = mix(c, vec3(1., .93, .75), .35 + .4 * vL); gl_FragColor = vec4(c * (.75 + .9 * vL), vA);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }), RAIN.MAX * 4, { aD: 4, aE: 2 }, 'splashes', 3);
 
   // the iron: a stem that leans out into two curls, a spout on each; a brass lily under them
-  const ig = [], bg = [], top = yb + RAIN.H, box = [];
+  const top = yb + RAIN.H, boxes = [];
   const tube = (pts, r, l, n = 64) => l.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), n, r, 10));
-  for (const sx of sides){ const x = sx * RAINS.x, z = RAINS.z, zb = z - 2.4;
+  const strip = l => l.map(g => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); return q; });
+  for (const h of side){ const sx = h.userData.sx, ig = [], bg = [], box = [], x = sx * RAINS.x, z = RAINS.z, zb = z - 2.4;
     const st = new THREE.LatheGeometry([[1.5, floor], [1.5, floor + .3], [.95, floor + .55], [.62, floor + 1.6], [.46, floor + 4], [.40, floor + 12], [.52, floor + 12.4], [.36, floor + 12.9], [.33, floor + 26], [.46, floor + 26.4], [.30, floor + 27], [.24, top + 1.2]].map(p => new THREE.Vector2(...p)), 20); st.translate(x, 0, zb); ig.push(st);
     for (const k of [-1, 1]){ const L = k * RAINS.lane;
       tube([[x, top - 9, zb], [x + L * .3, top - 5, zb + .2], [x + L * .9, top - 1.4, zb + .7], [x + L * 1.35, top + 1.5, zb + 1.5], [x + L * 1.12, top + 2.6, z - .3], [x + L, top + 1.9, z], [x + L, top + .75, z]], .20, ig);
@@ -65,15 +67,16 @@ export function makeRain(floor, shared, envMap, brassM, ironM){
     // the lily: a brass bowl with a turned-back lip, on a short foot
     const bowl = new THREE.LatheGeometry([[.5, 0], [1.1, .05], [.8, .3], [1.6, .55], [3.4, .95], [4.0, 1.32], [4.25, 1.30], [4.05, 1.18], [3.4, 1.02]].map(p => new THREE.Vector2(...p)), 64); { const p = bowl.attributes.position; for (let i = 0; i < p.count; i++){ const X = p.getX(i), Z = p.getZ(i), a = Math.atan2(Z, X), r = Math.hypot(X, Z), k = 1 + .07 * Math.cos(a * 8) * Math.max(0, r - 2.4) / 1.8; p.setX(i, X * k); p.setZ(i, Z * k * .72); p.setY(i, p.getY(i) + .10 * Math.cos(a * 8) * Math.max(0, r - 3) ); } bowl.computeVertexNormals(); }
     bg.push(bowl.translate(x, floor, z)); box.push([x - 4.6, x + 4.6, floor, floor + 1.6, z - 3.4, z + 3.2], [x - .7, x + .7, floor, top + 2, zb - .7, zb + .7]);
-    const w = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), waterMat(u)); w.scale.set(3.5, 1, 2.5); w.position.set(x, yb, z); w.userData.boxes = []; w.name = 'lily-water'; group.add(w); }
-  const strip = l => l.map(g => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); return q; });
-  const M = (l, mat, name) => { const m = new THREE.Mesh(mergeGeometries(strip(l)), mat); m.userData.boxes = box; m.name = name; group.add(m); }; M(ig, ironM, 'rain-iron'); M(bg, brassM, 'rain-brass');
+    const w = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), waterMat(u)); w.scale.set(3.5, 1, 2.5); w.position.set(x, yb, z); w.userData.boxes = []; w.name = 'lily-water'; h.add(w); boxes.push(box);
+    const M = (l, mat, name) => { const m = new THREE.Mesh(mergeGeometries(strip(l)), mat); m.userData.boxes = box; m.name = name; h.add(m); }; M(ig, ironM, 'rain-iron'); M(bg, brassM, 'rain-brass'); }
 
-  return { group, u, box,
+  return { group, u, side,
+    /** where something else stands, that side stands down */
+    place(solid){ side.forEach((h, i) => { h.visible = !solid.some(b => boxes[i].some(r => r[0] < b[1] + .3 && r[1] > b[0] - .3 && r[2] < b[3] && r[3] > b[2] && r[4] < b[5] + .3 && r[5] > b[4] - .3)); }); return side; },
     score(S){ let d = 0, s = 0, r = 0; const lv = new Set(S.level.map(l => Math.round(l.t * 500)));
-      for (const sx of sides) for (const [k, l] of [[0, S.three], [1, S.two]]) for (const n of l){ const x = sx * RAINS.x + (k ? 1 : -1) * RAINS.lane, on = lv.has(Math.round(n.t * 500)) ? 1 : 0;
+      for (const [k, l] of [[0, S.three], [1, S.two]]) for (const n of l){ const x = (k ? 1 : -1) * RAINS.lane, on = lv.has(Math.round(n.t * 500)) ? 1 : 0;
         for (const q of [drops, splash]){ const i = q === drops ? d : s; q.A.aD.setXYZW(i, n.t, k, n.v, on); q.A.aE.setXY(i, x, RAINS.z); } d++; s++; }
-      for (const sx of sides) for (const l of S.level){ rungs.A.aD.setXYZW(r, l.t, 0, l.v, 1); rungs.A.aE.setXY(r, sx * RAINS.x, RAINS.z); r++; }
+      for (const l of S.level){ rungs.A.aD.setXYZW(r, l.t, 0, l.v, 1); rungs.A.aE.setXY(r, 0, RAINS.z); r++; }
       drops.g.instanceCount = d; splash.g.instanceCount = s; rungs.g.instanceCount = r; for (const q of [drops, splash, rungs]) for (const a of Object.values(q.A)) a.needsUpdate = true; } };
 }
 function waterMat(u){ return new THREE.ShaderMaterial({ uniforms: u, fog: false, vertexShader: `varying vec3 vW; varying vec2 vU; void main(){ vU = position.xz; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,

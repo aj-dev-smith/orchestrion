@@ -67,12 +67,12 @@ export function makeHouse(){
       for (let j = 0; j < pts.length - 1; j++) for (let i = 0; i < sec; i++){ const a = base + j * sec + i, b = base + j * sec + (i + 1) % sec; ix.push(a, b, a + sec, b, b + sec, a + sec); }
     }
     const run = (f, m) => Array.from({ length: m + 1 }, (_, i) => f(i / m));
-    bar(run(u => [0, u], 48), 1.05, .16, 1.9, 0);                                             // the midrib, an I-beam's depth
-    for (const k of [-1, 1]){ bar(run(u => [k * .992, u], 44), .5, .12, 1.3, 1);              // the rims
-      bar(run(u => [k * (.30 + .16 * Math.sin(u * 9.5)) * (1 - .25 * u), .02 + u * .93], 48), .2, .08, 1.2, 2);    // two long whiplash lines, weaving
-      for (let i = 0; i < RIBS; i++){ const end = 1; bar(run(u => { const a = u * end; return [k * a * .99, Math.min(.995, Math.max(0.001, ribS(i, a)))]; }, 14), .34 - .02 * i, .1, 1.3, 1);
+    bar(run(u => [0, u], 48), 1.35, .2, 1.9, 0);                                             // the midrib, an I-beam's depth
+    for (const k of [-1, 1]){ bar(run(u => [k * .992, u], 44), .66, .14, 1.3, 1);              // the rims
+      bar(run(u => [k * (.30 + .16 * Math.sin(u * 9.5)) * (1 - .25 * u), .02 + u * .93], 48), .27, .1, 1.2, 2);    // two long whiplash lines, weaving
+      for (let i = 0; i < RIBS; i++){ const end = 1; bar(run(u => { const a = u * end; return [k * a * .99, Math.min(.995, Math.max(0.001, ribS(i, a)))]; }, 14), .46 - .026 * i, .13, 1.3, 1);
         // a tendril curling back off each rib
-        const s0 = ribS(i, .55), sc = .034 - .0022 * i; if (i < RIBS - 1) bar(run(u => { const f = u * 7.4, r = sc * Math.pow(1 - u, .8); return [k * (.55 + (r * Math.sin(f) + .012 * u) * w.L / wAt(s0) * .9), s0 - .002 - sc * .55 + r * Math.cos(f) * .9 + sc * .15]; }, 22), .15, .05, 1.1, 3); } }
+        const s0 = ribS(i, .55), sc = .034 - .0022 * i; if (i < RIBS - 1) bar(run(u => { const f = u * 7.4, r = sc * Math.pow(1 - u, .8); return [k * (.55 + (r * Math.sin(f) + .012 * u) * w.L / wAt(s0) * .9), s0 - .002 - sc * .55 + r * Math.cos(f) * .9 + sc * .15]; }, 22), .20, .07, 1.1, 3); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aO', new THREE.Float32BufferAttribute(o, 3)); g.setAttribute('aN', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 2)); g.setIndex(ix); return g;
   }
 
@@ -85,23 +85,25 @@ export function makeHouse(){
     const glass = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
       vertexShader: VERT + `void main(){ vec3 P, N; place(position, vec3(0., 0., 1.), P, N); vQ = position.xy; vN = N; vW = P; vK = aK; gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.); }`,
       fragmentShader: GLSL_TRACERY + SKYLIGHT + /* glsl */`
-        varying vec2 vQ; varying vec3 vN, vW; varying float vA, vK, vHw; uniform float uFog, uAlpha, uInner, uGain; uniform vec3 uLit[12];
+        varying vec2 vQ; varying vec3 vN, vW; varying float vA, vK, vHw; uniform float uFog, uAlpha, uInner, uGain; uniform vec3 uC; uniform vec3 uLit[12];
         void main(){
           vec3 v = normalize(vW - cameraPosition), n = normalize(vN); float a = vQ.x, s = vQ.y, w = abs(a), facing = abs(dot(v, n));
           float q = ribQ(a, s), qi = floor(q), across = w * vHw / 5.2, ci = floor(across + .35 * sin(q * 1.7));
-          vec2 cell = vec2(qi * 7. + ci, vK * 13. + sign(a) * 3.), c2 = vec2(floor(q * 3.), ci); float h = hash1(cell), h2 = hash1(cell + c2 * 1.7);
+          vec2 cell = vec2(qi * 7. + ci, vK * 13. + sign(a) * 3.), c2 = vec2(floor(q * 2.), ci); float h = hash1(cell), h2 = hash1(cell + c2 * 1.7);
           // opal: cream and celadon, a little shell, now and then a wisteria pane
           vec3 tint = mix(vec3(1.10, 1.0, .82), vec3(.58, .92, .74), smoothstep(.25, .6, h)); tint = mix(tint, vec3(1.15, .74, .56), step(.80, h) * .8); tint = mix(tint, vec3(.80, .62, 1.15), step(.92, h) * .9);
           tint *= .86 + .22 * h2; tint = mix(tint, vec3(.66, .88, .72), .55 * smoothstep(.24, 0., s));
           vec3 L = milk(v); float sun = max(dot(-n, uSun) * sign(dot(-n, -v)) , 0.);
           float cloud = .84 + .30 * vnoise(vW.xz * .012 + vW.y * .009 + uT * .035);                                  // (weather, outside, a rumour)
           vec3 c = L * tint * cloud;
-          // from outside, or open in the sun: the sky in the glass and the sun on its cup
+          // from outside, shut: porcelain in the morning
+          float outs = smoothstep(-.05, .15, dot(v, n)) * step(20., distance(cameraPosition.xz, uC.xz) - 70. + max(0., cameraPosition.y - 90.)); vec3 on = -n; if (outs > 0.){ float ls = max(dot(on, uSun), 0.), fr2 = pow(1. - facing, 3.); vec3 pc = tint * (mix(vec3(.13, .19, .22), vec3(.24, .33, .40), .5 + .5 * on.y) + vec3(1., .66, .36) * ls * .85 + vec3(.55, .36, .18) * pow(max(dot(v, uSun), 0.), 2.) * .8) + vec3(.34, .46, .60) * fr2 * .5 + vec3(1., .85, .6) * pow(max(dot(reflect(v, on), uSun), 0.), 60.) * .8; c = mix(c, pc * cloud, outs * (1. - uDay)); }
+          // open in the sun: the sky in the glass and the sun on its cup
           float ref = pow(1. - facing, 3.); vec3 r = reflect(v, n); float sp = pow(max(dot(r, uSun), 0.), 90.) + pow(max(dot(-r, uSun), 0.), 90.) * .4;
-          vec3 day = tint * mix(vec3(.10, .19, .25), vec3(.62, .47, .30), .25 + .75 * abs(dot(n, uSun))) * .62 + vec3(.25, .36, .50) * ref * .6;
+          vec3 day = tint * tint * (mix(vec3(.05, .15, .15), vec3(.34, .36, .16), abs(dot(n, uSun))) + vec3(.75, .50, .20) * pow(max(dot(v, uSun), 0.), 3.)) + vec3(.22, .36, .54) * ref * .7;
           c = mix(c, day, uDay * .8) + vec3(1., .86, .62) * sp * uDay * .9;
           // lead: fine bars, thinning with distance
-          float px = fwidth(across), fade = 1. - smoothstep(.12, .5, px); float bars = max(line(q * 3., .022) , line(across + .35 * sin(q * 1.7), .02)) * fade;
+          float px = fwidth(across), fade = 1. - smoothstep(.04, .22, px); float bars = max(line(q * 2., .020) * .7, line(across + .35 * sin(q * 1.7), .018)) * fade;
           float edge = smoothstep(.0, .05, 1. - w);
           c *= 1. - .55 * bars; c *= .82 + .18 * edge;
           // condensation, heavier toward the hinge, and the runs it leaves
@@ -109,7 +111,7 @@ export function makeHouse(){
           // a note lights its petal: a warmth that climbs from the hinge
           float glow = 0.; if (uInner > .5){ vec3 l = uLit[int(vK + .5)]; float f = l.x * .75; glow = l.z * smoothstep(f + .06, f - .45, s) * (.35 + .65 * exp(-w * 1.8)) + l.y * exp(-l.x * 1.5) * exp(-pow((s - f) * 9., 2.)) * .9; }
           c += tint * vec3(1., .74, .40) * glow * .42 * uGain * (1. - .45 * uDay);
-          float al = mix(mix(.34, .97, uFog), 1., .5 * ref + .3 * bars) * uAlpha;
+          float al = mix(mix(.30, .97, uFog), 1., .55 * ref + .4 * bars + .16 * step(.80, h) * uDay) * uAlpha;
           gl_FragColor = vec4(c, clamp(al + sp * uDay * .5, 0., 1.));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -144,7 +146,7 @@ export function makeHouse(){
     update(t, S){
       S.house(t, pose); const b = S.breath(t), day = Math.max(0, Math.min(1, (pose.outer - .12) / .5));
       set('inner', pose.inner, b); set('outer', pose.outer, b);
-      shared.uT.value = t; shared.uMist.value = S.mist(t); shared.uDay.value = day * day * (3 - 2 * day); shared.uFog.value = 1 - .72 * shared.uDay.value;
+      shared.uT.value = t; shared.uMist.value = S.mist(t); shared.uDay.value = day * day * (3 - 2 * day); shared.uFog.value = 1 - .9 * shared.uDay.value;
       whorls.inner.u.uAlpha.value = .66 + .1 * shared.uDay.value; whorls.outer.u.uAlpha.value = 1.0;
       for (let k = 0; k < 12; k++){ const o = S.petal(k, t, tmp); lit[k].set(o.age, o.v, o.level); }
       return shared.uDay.value;

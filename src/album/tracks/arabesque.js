@@ -347,7 +347,7 @@ export default {
   /* the stage, by hand: tall at the back, the threes on the right hand and the twos on the left, a clear aisle to the belt
      with the pool in it, the rain either side of the belt (x ±18, z −23) */
   stage: {
-    belt: [0, -14, 0], organ: [-29, -25, .5], bowwheel: [29, -24, -.5], horns: [-31, -9, .75, 2.4], staircase: [31, -8, -.75, 2.4],
+    belt: [0, -14, 0], organ: [-30.2, -25, .7], bowwheel: [29, -24, -.5], horns: [-31, -9, .75, 2.4], staircase: [31, -8, -.75, 2.4],
     harpcolumn: [19, -6, -.45, .8], chimes: [-19, -6, .45, .8], dulcimer: [-18, 9, .5], marimba: [19, 9, -.5], bass: [-31, 11, .9], theremin: [32, 9, -1.0, 1.4],
     glassharp: [0, 17, 0], handbells: [-12, 25, .35], kalimba: [12, 25, -.35],
   },

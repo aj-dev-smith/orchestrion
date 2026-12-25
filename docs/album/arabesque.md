@@ -52,3 +52,14 @@ harmony at its moment is the marble's D#.
 Belt: no overruns (4 balls lead, 2 alto). Harp column: 17 strings; it cannot play the wave's fastest turn at the top (F#5, D#5, E5),
 so the kalimba has those. Grand 20, staircase 14, chimes 13, glass / bells / horns / bow wheel 12: all full. A new pitch
 means giving one up.
+
+## The world: `skygarden` (the house that was a bud)
+
+A glasshouse above the clouds that is a flower on the album's spine. Shut, its twenty petals (12 inner, 8 outer) are light-tight round the spine; it opens with the song. `src/rooms/skygarden-score.js` is the whole score, pure (cues in, closed-form functions of songTime out); the other `skygarden-*.js` files draw it.
+
+- **Three against two is rain.** Two iron stems (x ±16.5, z −24), each with a lily bowl. Gold drops are the threes, green the twos; each falls 40 u under the engine's own g (2.35 s) and lands on its note. Drops that share a beat are level all the way down, joined by a thread.
+- **The house** (beats): shut to 114.6; a crack (.22) for the C major at 116, shut again from 133; opens to .40 on the return at 149, .52 through the sixths, wide on the great wave (180 to 189.5), falling back from 215, shut by the end.
+- **The vine** climbs the spine: a blossom per lead note, a leaf per "two". **Beds** round each machine stay shut until it first plays. **Six lotuses** open on the marble's six notes (206 to 215). **Paper sheets** fold into birds on the middle section's notes and fly on the return; new sheets unroll in the breath.
+- **The twelve inner petals are the twelve notes in fifths**, F# straight behind the belt, E major's seven across the back.
+- Seam: vine bare, pool shut, sheets hung at both ends of the loop. If a machine's box covers a lily, that rain stands down (`rain.place`), so keep the organ's and bow wheel's boxes outside |x| 21.4.
+- Tests: `test/room-skygarden.test.js`.

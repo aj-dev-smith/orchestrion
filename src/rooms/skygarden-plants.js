@@ -10,7 +10,7 @@ import { RAINS } from './skygarden-rain.js';
    its machine first plays; then it opens, and lifts to every strike.
    ============================================================ */
 const TAU = Math.PI * 2;
-export const GALLERY = { r: 62.5, y: 17.5, a0: Math.PI * .98, a1: Math.PI * 2.02, n: 16 };
+export const GALLERY = { r: 78, y: 17.5, a0: Math.PI * .90, a1: Math.PI * 2.10, n: 22 };
 export const MAX_BED = 700;
 const GREEN = [[.035, .135, .045], [.065, .20, .055], [.030, .115, .070], [.10, .22, .045], [.05, .16, .09]];
 
@@ -32,20 +32,21 @@ export function makePlants(floor, shared, ironM, brassM){
   const mk = (l, m, name) => { const x = new THREE.Mesh(strip(l), m); x.userData.boxes = []; x.name = name; group.add(x); }; mk(ig, ironM, 'gallery'); mk(bg, brassM, 'gallery-brass');
 
   // planting. Every frond, blade and petal is one of two instanced meshes
-  const lf = leaves(shared, 9000, 'planting'), fl = flowers(shared, 2600, 'wisteria');
+  const lf = leaves(shared, 13000, 'planting'), fl = flowers(shared, 3600, 'wisteria');
   const g3 = (k = R()) => { const a = GREEN[Math.floor(k * GREEN.length) % GREEN.length], q = .8 + .5 * R(); return [a[0] * q, a[1] * q, a[2] * q]; };
   /* a frond: a rib that arcs over, leaflets either side (each its own blade) */
   const frond = (x, y, z, a, len, rise, n, c, w = .16) => { const cx = Math.cos(a), cz = Math.sin(a); let px = 0, py = 0, f = rise; for (let i = 0; i < n; i++){ const u = i / n, st = len / n; px += Math.cos(f) * st; py += Math.sin(f) * st; f -= 1.75 / n * (.4 + u * 1.3); const l = len * .34 * Math.pow(Math.sin(Math.PI * (.12 + .86 * u)), .8); for (const k of [-1, 1]){ const dx = cx * .55 - cz * k * .85, dz = cz * .55 + cx * k * .85; lf.add(x + cx * px, y + py, z + cz * px, l, dx, Math.sin(f) * .4 - .05, dz, 0, ...c, .55, w, 2, k * .3); } } };
   const blade = (x, y, z, a, s, el, c, w = .30, dr = .8) => lf.add(x, y, z, s, Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el), 0, ...c, dr, w, 2);
   lf.begin(); fl.begin(); const at = (a, r) => [C.x + Math.cos(a) * r, C.z + Math.sin(a) * r];
   // clumps round the back wall, thinner toward the front
-  const spots = []; for (let i = 0; i < 46; i++){ const a = Math.PI * (.86 + 1.28 * (i + .5) / 46) + (R() - .5) * .03, r = 58.6 + 5 * R(); const [x, z] = at(a, r); spots.push([x, z, a, i]); }
+  const spots = []; for (let i = 0; i < 50; i++){ const a = Math.PI * (.82 + 1.36 * (i + .5) / 50) + (R() - .5) * .03, r = 73.5 + 5 * R(); const [x, z] = at(a, r); spots.push([x, z, a, i]); }
+  for (let i = 0; i < 17; i++){ const a = Math.PI * (1.04 + .92 * (i + .5) / 17), r = 30 + 26 * ((i * 7) % 5) / 4 + 3 * R(), [x, z] = at(a, r); spots.push([x, z, a, i * 3 + (i % 2)]); }     // (the garden behind the orchestra)
   for (const [x, z, a, i] of spots){ const kind = i % 5, c = g3();
     if (kind === 0 || kind === 3){ const n = 7; for (let k = 0; k < n; k++) frond(x, floor + .3, z, k / n * TAU + R(), 6 + 4.5 * R(), 1.05 + .35 * R(), 13, c, .13); }
     else if (kind === 1){ const h = 9 + 9 * R(), n = 9; for (let k = 0; k < n; k++) frond(x + .5 * Math.sin(h), floor + h, z, k / n * TAU + R() * .5, 7.5 + 2 * R(), .75 + .5 * R(), 14, c, .12); for (let k = 0; k < 14; k++) blade(x + .5 * Math.sin(h) * k / 14, floor + h * k / 14, z, k * 2.4, 1.0, 1.0, [.10, .085, .045], .5, .1); }
     else if (kind === 2){ for (let k = 0; k < 9; k++) blade(x + R() - .5, floor + .4 + k * .55, z + R() - .5, k * 2.4 + R(), 6.5 + 4 * R(), .75 + .4 * R(), c, .20, 1.0); }
     else { for (let k = 0; k < 16; k++) blade(x + 2 * (R() - .5), floor + .3, z + 2 * (R() - .5), R() * TAU, 3.0 + 2.5 * R(), .5 + .7 * R(), c, .34, .9); }
-    for (let k = 0; k < 7; k++){ const [q, w] = at(a + (R() - .5) * .09, 56.4 + 2.4 * R()); blade(q, floor, w, R() * TAU, 1.5 + 1.3 * R(), .6 + .6 * R(), g3(), .30, .8); }
+    for (let k = 0; k < 7; k++){ const [q, w] = at(a + (R() - .5) * .09, Math.hypot(x - C.x, z - C.z) - 2.4 + 2.4 * (R() - .5)); blade(q, floor, w, R() * TAU, 1.5 + 1.3 * R(), .6 + .6 * R(), g3(), .30, .8); }
   }
   // wisteria from the gallery's edge: racemes, long in the middle of each bay
   const WIS = [[.30, .17, .70], [.46, .27, .84], [.70, .52, .90], [.86, .60, .66]];
@@ -53,7 +54,7 @@ export function makePlants(floor, shared, ironM, brassM){
     for (let j = 0; j < n; j++){ const f = j / n, q = j * 2.4, w = .55 * (1 - f) + .1, k2 = 1 - .35 * f; fl.add(x + Math.cos(q) * w, top - .4 - f * L, z + Math.sin(q) * w, .62 * (1 - .55 * f), Math.cos(q), -.25, Math.sin(q), -99, c[0] * k2, c[1] * k2, c[2] * (1 - .1 * f), 1); }
     for (let j = 0; j < 7; j++) lf.add(x + (R() - .5) * 1.6, top + .1 - R() * .9, z + (R() - .5) * 1.6, 1.5 + R(), Math.cos(j * 2.1), -.2, Math.sin(j * 2.1), 0, ...g3(.3 * R()), 1.0, .28, 2); }
   // the foot of the spine, and moss-green tufts at the rain stems
-  for (let k = 0; k < 90; k++){ const a = R() * TAU, r = 8.5 + 4.5 * R(); blade(Math.cos(a) * r, floor, -46 + Math.sin(a) * r, R() * TAU, 2.2 + 3 * R(), .6 + .7 * R(), g3(), .28, .9); }
+  for (let k = 0; k < 90; k++){ const a = R() * TAU, r = 8.5 + 4.5 * R(); blade(Math.cos(a) * r, floor, C.z + Math.sin(a) * r, R() * TAU, 2.2 + 3 * R(), .6 + .7 * R(), g3(), .28, .9); }
   for (const s of [-1, 1]) for (let k = 0; k < 26; k++){ const a = R() * TAU, r = 1.0 + .9 * R(); blade(s * RAINS.x + Math.cos(a) * r, floor, RAINS.z - 2.6 + Math.sin(a) * r * .6 - .5, a + (R() - .5), 1.2 + 1.4 * R(), .7 + .6 * R(), g3(), .26, .8); }
   const nl = lf.end(); fl.end(); group.add(lf.m, fl.m); void nl;
 

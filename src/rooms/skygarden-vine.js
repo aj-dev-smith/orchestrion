@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from './common.js';
 import { MAX_VINE, MAX_LEAF } from './skygarden-score.js';
 import { SKYLIGHT } from './skygarden-house.js';
@@ -10,7 +11,7 @@ import { makeSpine, SPINE } from '../album/spine.js';
    beats, so where the piece sets three against two you can count three flowers against two leaves in
    the same arc. The tips arrive at each node on its note. By the last bar the piece hangs there in flower.
    ============================================================ */
-export const VINE = { x: 0, z: -46, R: 7.6, y0: -4.5, H: 98 };
+export const VINE = { x: 0, z: -34, R: 7.6, y0: -4.5, H: 112 };
 const TAU = Math.PI * 2;
 /** where the melody's stem is, f = 0..1 of the way through the song (k = 1), or the walking hand's (k = -1) */
 export function stemAt(f, k, beats, out){ const a = Math.PI / 2 + k * (f * beats / 8 * TAU), r = VINE.R * (1 - .18 * f) + .35 * Math.sin(f * 90); out[0] = VINE.x + Math.cos(a) * r; out[1] = VINE.y0 + VINE.H * f; out[2] = VINE.z + Math.sin(a) * r; out[3] = a; return out; }
@@ -82,9 +83,12 @@ export function leaves(shared, max, name){
 
 export function makeVine(floor, shared, envMap){
   const group = new THREE.Group(); group.name = 'vine';
-  const spine = makeSpine({ envMap, floor: floor - .1, top: 116, brass: new THREE.MeshStandardMaterial({ color: 0xc8903e, metalness: .85, roughness: .32, envMap, envMapIntensity: 1.1, emissive: 0x3a2208, emissiveIntensity: .55 }), iron: new THREE.MeshStandardMaterial({ color: 0x3b6a5a, metalness: .5, roughness: .45, envMap, envMapIntensity: .6 }) });
+  const spine = makeSpine({ envMap, floor: floor - .1, top: 176, brass: new THREE.MeshStandardMaterial({ color: 0xf0b550, metalness: .62, roughness: .26, envMap, envMapIntensity: 1.3, emissive: 0x6a4410, emissiveIntensity: .55 }), iron: new THREE.MeshStandardMaterial({ color: 0x3b6a5a, metalness: .5, roughness: .45, envMap, envMapIntensity: .6 }) });
   spine.group.position.set(VINE.x, 0, VINE.z); group.add(spine.group);
-  { const b = [[VINE.x - 6, VINE.x + 6, floor, 116, VINE.z - 6, VINE.z + 6]]; spine.group.traverse(o => { if (o.isMesh) o.userData.boxes = b; }); }
+  { const b = [[VINE.x - 6, VINE.x + 6, floor, 176, VINE.z - 6, VINE.z + 6]]; spine.group.traverse(o => { if (o.isMesh) o.userData.boxes = b; }); }
+  // …and on, up out of sight (the next world hangs above) and down through the cloud
+  const far = [], fl2 = (y0, y1) => { const g = new THREE.CylinderGeometry(SPINE.R, SPINE.R, y1 - y0, 48, 1, true).translate(0, (y0 + y1) / 2, 0); far.push(g); for (let y = y0 + 12; y < y1; y += 27) far.push(new THREE.CylinderGeometry(SPINE.R * 1.2, SPINE.R * 1.2, 1.6, 40).translate(0, y, 0)); };
+  fl2(176, 1200); fl2(-720, -72); const farM = new THREE.Mesh(mergeGeometries(far), spine.brass); far.forEach(g => g.dispose()); farM.position.set(VINE.x, 0, VINE.z); farM.frustumCulled = false; farM.userData.boxes = []; farM.name = 'spine-far'; group.add(farM);
   // the stems: a tube whose radius dies at the growing tip. aF = how far along
   const NSEG = 1500, SEC = 7, su = { ...shared, uGrow: { value: 0 }, uOut: { value: 1 } };
   const pos = new Float32Array(2 * (NSEG + 1) * SEC * 3), nor = new Float32Array(pos.length), aF = new Float32Array(2 * (NSEG + 1) * SEC), ix = [];
