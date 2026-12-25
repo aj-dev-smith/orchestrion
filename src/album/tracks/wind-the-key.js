@@ -233,6 +233,81 @@ for (const k of Object.keys(P)) if (k !== 'horns') P[k] = P[k].map(e => [e[0], e
 for (const k of Object.keys(P)){ const best = new Map(); for (const e of P[k]){ const id = r4(e[0]) + e[1], o = best.get(id); if (!o || o[2] < e[2]) best.set(id, e); }
   P[k] = [...best.values()].sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1])); }
 
+// ---- THE STAGE: by hand, a horseshoe round an open aisle, so the dial can throw itself on the floor in front of the belt; tall things at the back
+const STAGE = {
+  belt: [0, -10, 0], organ: [-22, -26, .35], bells: [22, -27, -.35], staircase: [-35, -16, .9, 3], harpcolumn: [34, -19, -.8, 2],
+  bowwheel: [-20, -9, .45], drums: [24, -9, -.3], horns: [-32.5, -1, .95], marimba: [-20.5, 7, .6], bass: [31.5, 5, -1], musicbox: [18.5, 8, -.55],
+  dulcimer: [-30, 20, .8], kalimba: [-14, 19, .4], tonguedrum: [13.5, 20, -.4], handbells: [28, 20, -.8],
+};
+
+// ---- THE FILM ----------------------------------------------------------------------------------------
+/** a pose [eye, aim, lens] on a machine, in its own terms: `off` rad round from its front, `d` u away, eye height, aim height, lens, aim slid
+    `side` u along it. (They follow the stage if it moves.) */
+const on = (k, off, d, y, ay, fov, side = 0) => { const [x, z, yaw] = STAGE[k], a = yaw + off, X = x + side * Math.cos(yaw), Z = z - side * Math.sin(yaw), r = v => +v.toFixed(2);
+  return [r(X + d * Math.sin(a)), y, r(Z + d * Math.cos(a)), r(X), ay, r(Z), fov]; };
+/** a shot: cut in on b0 and be moving until b1 (more poses, each with its beat, may stand between) */
+const shot = (b0, b1, from, ...to) => { const last = to.pop(); return [[b0, 'c', ...from], ...to.map(([b, ...q]) => [b, 'g', ...q]), [b1 - .01, 'g', ...last]]; };
+const FILM = [
+  // the marble comes in, and the key is wound
+  shot(-10.5, -4.9, [-14.2, 6.4, 8.6, -7.2, 8.2, -6.5, 58], [-12.4, 5, 5.2, -7.6, 8.3, -6.5, 61]),
+  shot(-4.9, 0, [17, 38, -10, 40, 45, -45, 40], [28, 47, -14, 40, 45, -45, 50]),
+  // TICK: one note (its hour lights behind it), one tick, and then where we are
+  shot(0, 4, [.4, -.9, 3, -6, 10.5, -20, 60], [-1, 0, 1, -6.4, 11, -20, 60]),
+  shot(4, 8, [14, 86, -46, 38, 86.5, -66, 50], [19, 90, -45, 38, 87.5, -66, 46]),
+  shot(8, 16, [0, 17, 64, 0, 28, -96, 58], [0, 11, 52, 0, 27, -96, 58]),
+  shot(16, 24, on('musicbox', .55, 13, 2.5, -1, 50), on('musicbox', -.3, 9.5, 1.5, -1.2, 46)),
+  // WHEELS: they engage, one after another
+  shot(24, 29, [-14, 22, -50, -46, 24, -79, 62], [-24, 30, -54, -50, 30, -79, 62]),
+  shot(29, 32, on('handbells', .6, 11, 0, -3, 48), on('handbells', .35, 9.5, -.5, -2.8, 46)),
+  shot(32, 36, on('kalimba', -.6, 9, 1.4, -4, 46), on('kalimba', -.2, 7.5, .6, -4, 46)),
+  shot(36, 40, [-6, 3, 6, 0, 6.6, -11, 56], [3, 5, 5, 0, 7, -11, 56]),
+  shot(40, 44, on('tonguedrum', .6, 9.5, 2, -4, 46), on('tonguedrum', .2, 8, 0, -3.6, 46)),
+  shot(44, 48, on('bowwheel', .6, 13, -2, 1.5, 54), on('bowwheel', .35, 11, 0, 1.5, 54)),
+  shot(48, 52, on('bass', .5, 13, 1, 0, 54), on('bass', .3, 11, -1, 0, 52)),
+  shot(52, 56, on('harpcolumn', -.6, 12, 3, 1, 50), on('harpcolumn', -.8, 9.5, 2, 1.4, 50)),
+  // GEARS: two dials, everything turning
+  shot(56, 61, [-54, 16, 36, 10, 14, -60, 60], [-44, 11, 40, 10, 15, -60, 58]),
+  shot(61, 64, on('staircase', .5, 14, 4, 1.5, 48), on('staircase', .2, 11.5, 3, 1, 48)),
+  shot(64, 68, on('marimba', -.6, 11, 2.5, -2, 52), on('marimba', -.2, 9, 1, -1.8, 50)),
+  shot(68, 72, on('dulcimer', .75, 12.5, 2.5, -3, 50), on('dulcimer', .4, 10, 1.5, -3, 48)),
+  shot(72, 77, on('horns', .5, 13, .5, 0, 52), on('horns', .15, 10, .5, 1, 54)),
+  shot(77, 79.5, on('staircase', -.4, 12, 6, 1.5, 50), on('staircase', -.55, 10, 5.4, 1.5, 48)),
+  shot(79.5, 84, on('drums', .2, 14.6, 4.6, 2, 56), on('drums', -.1, 12, 3, 1.5, 56)),
+  shot(84, 88, [0, 72, 26, 0, -5, -2, 56], [0, 36, 18, 0, -5, -4, 60]),
+  // KEYS: the tune changes ground twice
+  shot(88, 92, on('drums', -.5, 11, 1.4, 0, 56), on('drums', -.1, 9, 2.2, 0, 56)),
+  shot(92, 96, on('organ', .5, 17, 0, 3, 56), on('organ', .2, 13.5, -2, 4, 60)),
+  shot(96, 100, [5, 2, 1, -1, 7.6, -11, 60], [-3, 3, 1, 0, 8, -11, 60]),
+  shot(100, 104, [-8, -3, 40, 4, 18, -60, 62], [-4, 0, 26, 2, 25, -60, 64]),
+  // THE HOUR: six strokes, a cut on each
+  shot(104, 108, [0, 26, -57, 0, 16, 104, 66], [0, 12, -46, 0, 18, 104, 66]),
+  shot(108, 110, on('bells', -.3, 12, 1, 4, 56), on('bells', -.2, 10, 1.5, 4.4, 54)),
+  shot(110, 112, [12, 32, -26, -2, 47, -96, 74], [9, 34, -32, -1, 48, -96, 74]),
+  shot(112, 114, on('horns', -.2, 10, .4, 1, 56), on('horns', -.1, 8.4, .6, 1.2, 56)),
+  shot(114, 116, on('harpcolumn', -.7, 11, 2.4, 1, 50), on('harpcolumn', -.5, 9, 2, 1.4, 50)),
+  shot(116, 118, on('staircase', .3, 13, 2, 1.5, 50), on('staircase', .15, 10, 2.6, 2, 50)),
+  shot(118, 120, [0, 48, -34, 0, 48, -96, 74], [0, 47, -44, 0, 47, -96, 74]),
+  // THE SUN
+  shot(120, 130, [0, -3.4, 33, 0, 22, -96, 66], [124, 0, 6, 46, 0, 24, -96, 62], [0, 33, 66, 0, 12, -70, 62]),
+  shot(130, 134, [-26.2, 3, -23.4, -36, 2.4, -14, 54], [-27.5, 6, -22.5, -36, 1.4, -14, 54]),
+  shot(134, 140, [-18, 22, 32, 6, -5, 2, 56], [0, 66, 36, 0, -5, 4, 56]),
+  shot(140, 144, on('horns', 2.6, 11, 4.5, 1, 56), on('horns', 2.9, 9, 4, 1, 56)),
+  shot(144, 148, [-12.5, 3.6, 8, -1, 6.6, -11, 46], [-7, 6, 5.5, -.6, 7.4, -11, 46]),
+  shot(148, 152, on('drums', .3, 13, 1.4, 1.2, 56), on('drums', -.2, 11, 2.4, 1, 56)),
+  // the sun goes behind one small cloud: stand outside
+  shot(152, 160, [12, 48, 150, 0, 46, 0, 48], [66, 84, 320, 0, 44, 0, 38]),
+  shot(160, 164, on('handbells', 1.3, 12.5, 1.6, -2.2, 50), on('handbells', .95, 10.5, .4, -2.2, 48)),
+  shot(164, 168, on('organ', 2.45, 12, 3.6, 3, 56), on('organ', 3.15, 13, 7, 3, 58)),
+  shot(168, 172, [24, 28, -22, 44, 42, -70, 60], [28, 33, -20, 43, 42, -70, 56]),
+  shot(172, 176, [-34, 16, -40, -56, 20, -79, 60], [-20, 60, -48, -50, 58, -79, 58]),
+  shot(176, 180, on('marimba', 0, 10, 0, -1, 56), on('dulcimer', .6, 13, 3, -2, 56)),
+  shot(180, 184, [0, 6, 40, 0, 30, -96, 62], [0, 30, 4, 0, 46, -96, 66]),
+  // CUT: the chord does not come
+  shot(184, 188, [19, 90, -45, 38, 87.5, -66, 46], [22, 91, -47, 38, 87.5, -66, 44]),
+  shot(188, 196, [-4, 6.4, 3.6, -2.4, 7.4, -11, 56], [-1.6, 7, .6, -1.8, 7.8, -11, 54]),
+  shot(196, 206.5, [2.6, 8, 4.4, -1.6, 8, -9, 52], [198, 2.1, 8.2, 3.8, -1.5, 9.4, -8, 50], [199, 1.7, 7.4, 3.6, -1.5, 8.2, -7.2, 50], [200, 1, 5.8, 3.4, -1.5, 3.2, -6.3, 50], [201, .3, 4.4, 2.8, -1.5, -4.2, -5.4, 50], [-1.5, -.4, -2.9, -1.5, -5.5, -5.38, 46]),
+].flat();
+
 export const _form = { TICK, WHEELS, GEARS, KEYS, HOUR, STRIKE, BREATH, SUN, SUN2, CUT, POISED, LAST, END, HARM };
 
 export default {
@@ -241,13 +316,8 @@ export default {
   scale: ['D', 'E', 'F#', 'G', 'A', 'B', 'C#', 'F', 'A#', 'C'],
   room: 'clocktower',
   album: { n: 1, note: 'A4' },
-  // the stage, by hand: a horseshoe round an open aisle, so the dial can throw itself on the floor in front of the belt; tall things at the back
-  stage: {
-    belt: [0, -10, 0], organ: [-22, -26, .35], bells: [22, -27, -.35], staircase: [-35, -16, .9, 3], harpcolumn: [34, -19, -.8, 2],
-    bowwheel: [-20, -9, .45], drums: [24, -9, -.3], horns: [-32.5, -1, .95], marimba: [-20.5, 7, .6], bass: [31.5, 5, -1], musicbox: [18.5, 8, -.55],
-    dulcimer: [-30, 20, .8], kalimba: [-14, 19, .4], tonguedrum: [13.5, 20, -.4], handbells: [28, 20, -.8],
-  },
-  film: [], filmCarry: true,
+  stage: STAGE,
+  film: FILM, filmCarry: true,                        // [beat, cut | glide, eye, aim, lens]; a move is already under way at its cut
   mix: {                                                                              // (measured, machine by machine, section by section: docs/album/wind-the-key.md)
     musicbox: [[0, .9], [WHEELS, .42], [GEARS, .36], [SUN, .35], [CUT, 1]],
     kalimba: [[0, .18], [GEARS, .19], [SUN, .2]],
@@ -269,6 +339,7 @@ export default {
   // the world's own score (rooms/clocktower): plain data, every list is [[beat, value], …]
   world: {
     day: [[0, 0], [WHEELS, .05], [GEARS, .16], [KEYS, .26], [STRIKE, .36], [BREATH, .42], [SUN - .1, .44], [SUN, .49], [SUN + 2, .60], [SUN + 12, .67], [SUN2, .74], [CUT, .82], [END, .82]],   // 0 before dawn, .5 the sun's edge clears the cloud … 1 full sun (track 10's)
+    reset: .45,                                                                        // (the last picture keeps its sun until the film has faded)
     grain: [[TICK, 2], [WHEELS, 1], [GEARS, .5], [HOUR, 2], [SUN, .125], [CUT, 2]], stop: 202,      // the train lets through so many beats a step: the tick, then finer and finer, the six strokes, and running
     clock: { six: BREATH, beats: 4 },                                                  // the hands: a minute a bar, and six o'clock on the sixth stroke
     pendulum: { release: 0, catch: 192, period: 32 }, wind: [.3, .36, 6],               // (it crosses the middle on the downbeat of every fourth bar)

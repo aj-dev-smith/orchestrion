@@ -22,7 +22,8 @@
      day, grain, strokes: [beat…], cut: beat (the train is let go), stop: beat (the last tick), clock: { six: beat, beats: 4 }
      (the hands stand at six o'clock once that beat's step has landed; beats per minute of the dial),
      pendulum: { release, catch, period } (beats), waves: [[beat, w]…], drain: [x, z], drop: beat (then the sun is
-     exactly where the hour hand's tip throws its shadow on the drain), wind: [t0, every, turns] (songTime, s)
+     exactly where the hour hand's tip throws its shadow on the drain), wind: [t0, every, turns] (songTime, s),
+     reset: s (how long the clock takes to be set back for the next lap, at the very end; 1)
    A song that says nothing still gets a sunrise, a tick a beat and six o'clock in the middle.
 
    THE SUN is solved from the last picture: at `drop` the line drain → sun passes through the tip of the hour hand.
@@ -74,7 +75,7 @@ export function solveClock(cues){
   const L = cues?.loopBeats > 0 ? cues.loopBeats : mel.reduce((s, n) => s + n[1], 0) || 32;
   const P = cues?.P > 0 ? cues.P : rollT + L * beat + 1.2, at = b => rollT + b * beat, num = (x, d) => Number.isFinite(x) ? x : d;
   const lapOf = t => t < 0 ? 0 : Math.floor(t / P), tauOf = t => t < 0 ? t : t - lapOf(t) * P;
-  const home = tau => smooth((tau - (P - 1.05)) / 1);                       // (the breath: the clock is set back for the next lap)
+  const back = Math.max(.1, num(W.reset, 1)), home = tau => smooth((tau - (P - back - .02)) / back);   // (the breath: the clock is set back for the next lap)
 
   // the day
   const dayE = envelope(list(W.day).length ? W.day : [[0, .3], [L * .5, .5], [L, .85]]), day0 = dayE(-1e9);
