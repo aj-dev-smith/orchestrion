@@ -8,7 +8,7 @@ const TAU = Math.PI * 2;
 export function makeSky(U){
   const group = new THREE.Group(); group.name = 'outside';
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1850, 48, 32), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false,
-    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); w.xyz += cameraPosition; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,   // (it goes with the eye: from outside, far off, its other side would lie past the far plane)
     fragmentShader: `varying vec3 vW; ${NOISE} ${GLSL}
       void main(){ vec3 d = normalize(vW - cameraPosition), c = ctSky(d); float night = 1. - smoothstep(.10, .42, uDay);
         // long bars of high cloud, catching the light from under

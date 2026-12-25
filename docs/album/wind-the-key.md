@@ -50,7 +50,7 @@ the shadow read the same table (`clocktower-light.js` DRAWING), so the shadow ca
 ### `world` (beats)
 `day` [[beat, 0..1]]: 0 before dawn, .44 the last moment before the sun, .5 its edge clears the cloud, .82 here at the cut, 1 the full sun (track 10's) ·
 `grain` [[beat, beats a step]], `stop`, `cut` · `clock` {six, beats a minute} · `strokes` · `pendulum` {release, catch, period} · `waves` [[beat, size]]: rings in the
-cloud · `wind` [t0 s, s a turn, turns] · `drain` [x, z] and `drop`. **`drain` follows the belt: z = `stage.belt` z + 4.62** (a test holds it). Every field has a default.
+cloud · `wind` [t0 s, s a turn, turns] · `drain` [x, z] and `drop` · `reset`: seconds the clock takes to go back at the very end (1). **`drain` follows the belt: z = `stage.belt` z + 4.62** (a test holds it). Every field has a default.
 Kept from the score for others to use: `tick`, `wake`, `teeth`, `mesh`, `hold`.
 
 ### Where to put a camera
@@ -58,6 +58,19 @@ The dial is at (0, 50, -96); the aisle in front of the belt is open from z -5 to
 its shadow: from (0, 40, 44) down to (0, -5, -4). The strokes from inside the wheels: (14, 30, -30) to (-6, 46, -96), fov 75. Key and sun: (26, 30, -20)
 to (44, 40, -70). From outside: (150, 60, 150) to (0, 20, -20). The last picture: (-1, 12, 20) to (-1, -5, -8), fov 40. The key stands at (40, 45, -45), the spine behind it.
 Big pictures: 0, 8, 24, 56, 84, 118 (stillness), 120 (the sun), 152, 184 (stillness), 196, 201.
+
+## The film
+45 cameras (`FILM` in the track file), every beat from -10.5 to the end, cut on the phrases and never still. Machine shots are written with
+`on(machine, off, distance, eye y, aim y, lens, side)` in the machine's own terms, so they follow the stage if it moves.
+- **In:** the port, the pad, the dial and the key in one frame (-10.5), then the key being wound. The first note is seen in line with its own hour (IX) on the dial.
+- **WHEELS** meets each machine as it enters; **GEARS** opens on two dials; at 84, where B flat takes the floor away, straight down.
+- **THE HOUR:** a dial is in every shot from 108, so I, II, III, IV, V, VI are seen to light. 118-120 is a slow push on a stopped clock.
+- **SUNRISE** starts on the floor where the shadow clock appears and climbs to see dial and shadow together (120-130). From there the cameras also stand on the sun's side.
+- **The step back at 152** is outside, out through the west dial. 184 is the escapement from beat 4 again: one tick.
+- **Out:** one take from the last note to the drain (196 to the end), with the hour hand's shadow pointing at it.
+- `world.reset: .45` keeps the sun on that last picture; the clock is set back only under the fade.
+- Known: `filmBeat` in `src/main.js` holds the film at beat -5.2 while songTime is below 0, so the opening 2.2 s are one still frame.
+  The first shot is composed to work that way and starts moving by itself if that is ever changed.
 
 ## The mix
 Measured stem by stem and section by section. Integrated -15.8 LUFS, true peak -1.8 dBFS. Short-term by section: TICK -27 to -22,
