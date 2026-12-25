@@ -18,13 +18,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
              own solved path, looking where it's going (ridecam.js —
              a pure fn of songTime). The director also cuts to a
              ride, sparingly, for a long tall flight (plan.ride).
+     film  — YOUR CAMERAS (src/film/): the poses the user pinned to
+             beats, cut or glided; the director fills the gaps.
    ============================================================ */
 
 const CAMCOLORS = {
   auto:'#ffe9c9', fixed:'#7fe3c8', free:'#ff8fd0',
-  all:'#cfd6e6', lead:'#ffaa55', alto:'#c08bff', bass:'#66aaff', stage:'#9fe8ff', ride:'#ffd36e',
+  all:'#cfd6e6', lead:'#ffaa55', alto:'#c08bff', bass:'#66aaff', stage:'#9fe8ff', ride:'#ffd36e', film:'#ffb764',
 };
-const FIXED_OK = new Set(['all', 'auto', 'fixed', 'free', 'stage', 'ride']);
+const FIXED_OK = new Set(['all', 'auto', 'fixed', 'free', 'stage', 'ride', 'film']);
 /* DIRECTOR over STATIONS (instrument plugins + the drum machine): the song is data, so
    main solves the loop's whole EDIT at song load (directorplan.js — what's special about
    each machine, beat by beat → a shot list) and the rig plays it back. A far jump is a
@@ -57,7 +59,7 @@ const PAN_KEYS = {
    (ridecam.js over one belt ball's path). directed: only inside a planned ride window (eased in/out);
    otherwise the manual RIDE mode's free-running pose on the lead. */
 // (eyeGuard(eye, aim): optional — steps a MOVED belt's fixed eye out of any machine / support, in place)
-export function makeCameraRig({ stageY, fixedZMax, dom, camsEl, pathBlocked = null, ridePose = null, eyeGuard = null }){
+export function makeCameraRig({ stageY, fixedZMax, dom, camsEl, pathBlocked = null, ridePose = null, eyeGuard = null, film = null }){   // (film: { has(), at(songTime) → { eye, aim, fov } | { shot } | null })
   const BASE_FOV = 55;
   let freeFov = null;                                         // a lens override for the free eye (stage edit's plan view)
   const camera = new THREE.PerspectiveCamera(BASE_FOV, innerWidth/innerHeight, .1, 200);
@@ -81,7 +83,8 @@ export function makeCameraRig({ stageY, fixedZMax, dom, camsEl, pathBlocked = nu
   let lastSig = '';                                           // the strip's button set last render (new set → scroll resets)
   let stations = [], stage = null;                            // [{key, eye, aim, color}] + the wide {eye, aim}
   let follow = null, bounds = null;                           // main's SOLVED follow offsets ({land, portrait}) + the eye's room box
-  let cutNow = false, openUntil = -Infinity;
+  let cutNow = false, snapNow = false, openUntil = -Infinity;   // (snapNow: the film handed over to a shot — always a cut)
+  let filmShot = null;                                        // what the film showed last frame ('cam' | a shot key)
   let plan = null;                                            // director: main's solved edit ({at(songTime) → shot key})
   let allBadUntil = -Infinity, allFailSince = null;                                // director: ALL can't hold every marble on this screen until then
   const _ideal = new THREE.Vector3(), _aim = new THREE.Vector3(), _focus = new THREE.Vector3();
@@ -151,7 +154,7 @@ export function makeCameraRig({ stageY, fixedZMax, dom, camsEl, pathBlocked = nu
     const keep = prev && sig === lastSig ? prev.scrollLeft : 0;   // a re-render mustn't jump the strip; a new song resets it
     lastSig = sig;
     camsEl.innerHTML = '';
-    if (curTracks.length < 2 && !stations.length){ camsEl.style.display = 'none'; mode = DEFAULT_MODE; return; }
+    if (curTracks.length < 2 && !stations.length && !film?.has()){ camsEl.style.display = 'none'; mode = DEFAULT_MODE; return; }
     camsEl.style.display = 'flex';
     const multi = curTracks.length > 1;
     const core = document.createElement('div'), more = document.createElement('div');
@@ -164,7 +167,7 @@ export function makeCameraRig({ stageY, fixedZMax, dom, camsEl, pathBlocked = nu
       b.addEventListener('click', () => { mode = m; renderButtons(); });
       box.appendChild(b);
     };
-    ['auto', ...(stations.length ? ['stage'] : []), 'free'].forEach(m => add(core, m));
+    [...(film?.has() ? ['film'] : []), 'auto', ...(stations.length ? ['stage'] : []), 'free'].forEach(m => add(core, m));
     ['fixed', ...(curTracks.length ? ['ride'] : []), ...(multi ? ['all', ...curTracks.map(t => t.role)] : []), ...stations.map(st => st.key)].forEach(m => add(more, m));
     // a mouse wheel scrolls the strip sideways (only when it actually overflows)
     more.addEventListener('wheel', e => {
@@ -238,6 +241,23 @@ export function makeCameraRig({ stageY, fixedZMax, dom, camsEl, pathBlocked = nu
       return;
     }
 
+    // YOUR CAMERAS: a pinned pose IS the picture (a pure fn of songTime: no lerp, no sway, no shake);
+    // where the film hands over (or hasn't begun) the named shot plays, entered by a cut
+    if (mode !== 'film'){ filmShot = null; pose(arguments[0], mode); return; }
+    const f = film?.at(songTime);
+    if (f?.eye){
+      camPos.fromArray(f.eye); camTarget.fromArray(f.aim);
+      lens(f.fov, dt, true);
+      cutNow = false; shakeAmp = 0; filmShot = 'cam';
+      camera.position.copy(camPos); camera.lookAt(camTarget);
+      return;
+    }
+    const key = f?.shot && (FIXED_OK.has(f.shot) && f.shot !== 'film' && f.shot !== 'free' || tracks.some(t => t.role === f.shot) || stations.some(st => st.key === f.shot)) ? f.shot : 'auto';
+    if (filmShot !== key){ if (filmShot) snapNow = true; filmShot = key; }
+    pose(arguments[0], key);
+  }
+
+  function pose({ dt, time, songTime = Infinity, tracks, marblePts, reduceMotion }, mode){
     // DIRECTOR: the timeline is known, so cut to the action before it happens
     let effMode = mode, rideNow = null;
     if (mode === 'auto'){
@@ -297,7 +317,7 @@ export function makeCameraRig({ stageY, fixedZMax, dom, camsEl, pathBlocked = nu
       // Entering it is always a CUT (a glide into a moving chase reads as a lurch).
       camPos.copy(ride.eye); camTarget.copy(ride.aim);
       lens(ride.fov, dt, true);
-      cutNow = false; shakeAmp = 0;
+      cutNow = snapNow = false; shakeAmp = 0;
       camera.position.copy(camPos); camera.lookAt(camTarget);
       return;
     }
@@ -327,11 +347,11 @@ export function makeCameraRig({ stageY, fixedZMax, dom, camsEl, pathBlocked = nu
     // …and a cut that changes LENS is a cut too (a glide keeps its focal length: a dolly that
     // zooms on the way reads as a lurch, not a move)
     const fovWant = (mode !== 'fixed' && shot?.fov) || BASE_FOV;
-    const hard = cutNow && (camPos.distanceTo(ideal) > HARD_CUT || Math.abs(camera.fov - fovWant) > 1
+    const hard = snapNow || cutNow && (camPos.distanceTo(ideal) > HARD_CUT || Math.abs(camera.fov - fovWant) > 1
       || !!(pathBlocked && pathBlocked(camPos, ideal)));
     if (hard){ camPos.copy(ideal); camTarget.copy(aim); }
     lens(fovWant, dt, hard);
-    cutNow = false;
+    cutNow = snapNow = false;
     camPos.lerp(ideal, 1 - Math.pow(.0015, dt));
     camTarget.lerp(aim, 1 - Math.pow(.0008, dt));
     camera.position.copy(camPos);
@@ -440,12 +460,26 @@ export function makeCameraRig({ stageY, fixedZMax, dom, camsEl, pathBlocked = nu
     return true;
   }
 
+  /* stand the FREE camera exactly here (film: a camera picked up to be re-framed): no leftover glide,
+     the pivot kept inside the orbit's own reach along the same line of sight (the picture is unchanged) */
+  function fly({ eye, aim, fov }){
+    mode = 'free'; orbit.enabled = true; _vel.set(0, 0, 0); freeFov = fov || null;
+    camPos.fromArray(eye); camTarget.fromArray(aim);
+    const d = camTarget.distanceTo(camPos), k = THREE.MathUtils.clamp(d, orbit.minDistance + .01, orbit.maxDistance - .01) / (d || 1);
+    camTarget.sub(camPos).multiplyScalar(k).add(camPos);
+    camera.position.copy(camPos); orbit.target.copy(camTarget);
+    if (fov){ camera.fov = fov; camera.updateProjectionMatrix(); }
+    orbit.enableDamping = false; orbit.update(); orbit.enableDamping = true;
+    camera.position.copy(camPos); camera.lookAt(camTarget);
+    renderButtons();
+  }
+
   function resize(){
     camera.aspect = innerWidth/innerHeight;
     camera.updateProjectionMatrix();
   }
 
-  return { camera, target: camTarget, orbit, update, syncTracks, syncStations, addShake, resize,
+  return { camera, target: camTarget, orbit, update, syncTracks, syncStations, addShake, resize, fly, renderButtons,
            get mode(){ return mode; }, set mode(m){ mode = m; renderButtons(); },
            get freeFov(){ return freeFov; }, set freeFov(f){ freeFov = f || null; if (f){ camera.fov = f; camera.updateProjectionMatrix(); } }, get shot(){ return autoWant; } };
 }

@@ -31,6 +31,7 @@ import { normalizeHit } from './drumkit.js';
 import { encodeSong, decodeSong } from './share.js';
 import { parseMidi } from './midi/parse.js';
 import { convertToSong } from './midi/convert.js';
+import { makeFilm } from './film/panel.js';
 import { recSupported, startRecording } from './record.js';
 import { spatialize } from './spatial.js';
 import { velLook } from './dynamics.js';
@@ -137,7 +138,8 @@ scene.fog = new THREE.FogExp2(0x07060e, 0.026);
    + WASD/QE fly controls, and the per-frame framing. main just feeds it the live
    marbles each frame and the tracks on each song change. */
 const cam = makeCameraRig({ stageY: STAGE_Y, fixedZMax: FIXED_ZMAX,
-                            dom: renderer.domElement, camsEl: document.getElementById('cams'), pathBlocked, ridePose: rideCam, eyeGuard: guardEye });
+                            dom: renderer.domElement, camsEl: document.getElementById('cams'), pathBlocked, ridePose: rideCam, eyeGuard: guardEye,
+                            film: { has: () => !!film?.count, at: t => film?.at(filmBeat(t)) } });
 /* does the straight line a → b pass through any drawn machine part? (the director asks once
    per cut: a glide that would dolly through geometry becomes a hard cut) */
 function pathBlocked(a, b){
@@ -915,6 +917,7 @@ function buildWorld(keyName){
   placeRoom();
 
   audio.setBeat(BEAT);
+  const newFilm = film.load(editor.id, SONGS[keyName]?.film);   // (YOUR CAMERAS for this song — src/film)
   cam.syncTracks(tracks, stageView);                    // reframe + rebuild the cam-button row for the new song
   syncDirector(S, stageView);
   fadeMats = collectFadeMats(world); fadeWarm = 3;
@@ -935,6 +938,8 @@ function buildWorld(keyName){
   setPlaying(true);
   if (started) clock.start();
   editor.built();
+  if (newFilm && !soloKey){ if (film.count) cam.mode = 'film'; else if (cam.mode === 'film') cam.mode = 'auto'; }   // (a song with a film opens on it)
+  film.render();
 }
 /* a GUEST station (a plugin with no STATIONS entry — stations.js guestSlot) hands the room solve its slot;
    every shipped machine's item is exactly as before (the solve reads STATIONS for those) */
@@ -1663,10 +1668,12 @@ const kitPivotNow = () => {
   if (!drumGroup?.rotation.y) return { x: X + (drumGroup?.position.x || 0), z: kitSlot.z + (drumGroup?.position.z || 0) };
   return toWorld({ x: drumGroup.position.x, z: drumGroup.position.z, yaw: drumGroup.rotation.y }, X, kitSlot.z);
 };
+let film = null;                                        // YOUR CAMERAS (src/film) — made right after the editor (its pill joins that row)
 const editor = makeEditor({ THREE, scene, cam, dom: renderer.domElement, songs: SONGS,
   machines: INSTRUMENTS.map(I => ({ key: I.key, label: I.label, color: I.color })),
   host: {
     key: () => sel.value,
+    onTool: () => film?.toggle(false), filmed: () => !!film?.custom,   // (one tool at a time · a filmed song can be shared)
     rebuild(keepTime){ const t = songTime, was = playing; buildWorld(sel.value); if (keepTime && started){ songTime = t; skipStrikes = true; if (!was) setPlaying(false); }
       audio.primeSamples(); audio.showState(); },        // (called from a tap/change: a gesture — §5)
     restage(o){ restage(o); if (o?.director === false) edStale = curBuild; },
@@ -1827,6 +1834,27 @@ function xrSession(on, mode){
     rooms.resize(innerWidth, innerHeight, renderer.getPixelRatio()); gov.hold(90);
   }
 }
+/* YOUR CAMERAS: beats ↔ songTime. The count-in shows the loop's first frame's camera */
+const filmBeat = t => ((t < 0 ? 0 : wrapP(t, ROLL_T + LOOP_T)) - ROLL_T) / BEAT;
+film = makeFilm({ host: {
+  canvas: renderer.domElement,
+  time: () => ({ beat: filmBeat(songTime), b0: -ROLL_T / BEAT, b1: LOOP_T / BEAT, bar: curBuild?.S.barBeats || 4 }),
+  seek(beat){
+    if (!jplan?.solved) return;                         // (the planner gate: nothing passes 0 before the belt's plan)
+    if (recState === 'rec') abortRec();
+    const P = ROLL_T + LOOP_T;
+    songTime = Math.max(0, Math.floor(songTime / P)) * P + Math.max(0, Math.min(P - .001, ROLL_T + beat * BEAT)); skipStrikes = true;
+  },
+  setPlaying: v => setPlaying(v),
+  pose: () => ({ eye: camera.position.toArray(), aim: cam.target.toArray(), fov: camera.fov }),
+  fly: p => cam.fly(p), lens: f => { cam.freeFov = f; },
+  mode(m){ if (m !== undefined) cam.mode = m; return cam.mode; },
+  shots: () => [{ key: 'auto', label: 'THE DIRECTOR' }, { key: 'stage', label: 'WHOLE STAGE' }, { key: 'ride', label: 'RIDE A MARBLE' },
+    ...(tracks.length > 1 ? tracks.map(t => ({ key: t.role, label: `${t.role.toUpperCase()} MARBLE` })) : []), ...lastShots.map(s => ({ key: s.key, label: s.key.toUpperCase() }))],
+  cuts: () => (plan?.cuts || []).map(c => ({ beat: (c.t - ROLL_T) / BEAT, key: c.key, color: lastShots.find(s => s.key === c.key)?.color })),
+  changed(){ cam.renderButtons(); editor.syncButtons(); },
+  enter(){ if (editor.stage.on) editor.toggleEdit(false); if (editor.panel.open) editor.openMap(false); },
+} });
 buildWorld(sel.value);
 if (soloI) lookAtStation(soloKey);
 /* the machine runs from first paint — only AUDIO waits for a gesture.
@@ -1910,6 +1938,7 @@ function animate(){
     for (let i = 0; i < fadeMats.length; i++){ const m = fadeMats[i]; m.visible = m.opacity > .002; }
   }
   if (convDbgOn) convDebug(leadRender ? leadRender.y : cam.target.y, camera.position.y);
+  film.update();                                        // film: the playhead
   editor.update();                                      // stage edit: name tags follow their machines
   watchFrozen();                                        // re-check a slice of the frozen still parts (mergestatic.js)
   if (xr.presenting) xrRender();                        // XR: straight to the headset (no composer; ACES still applies)
@@ -2053,7 +2082,7 @@ sel.addEventListener('change', () => {
   buildWorld(sel.value);
   audio.primeSamples();                                 // change event is a gesture: unlock new bank
   audio.showState();
-  shareEl.hidden = !DYNAMIC.has(sel.value) && !editor.custom;   // (a re-mapped / re-placed song can be shared too)
+  shareEl.hidden = !DYNAMIC.has(sel.value) && !editor.custom && !film.custom;   // (a re-mapped / re-placed song can be shared too)
   if (!DYNAMIC.has(sel.value)){                         // address bar = the song on screen (drops a stale #s=)
     const u = new URL(location.href), d = u.searchParams.has('debug') ? DEFAULT_SONG : defaultSongKey();
     if (isRuntimeSong(sel.value) || sel.value === d) u.searchParams.delete('song'); else u.searchParams.set('song', sel.value);
@@ -2072,7 +2101,7 @@ function registerSong(key, song){
   shareEl.hidden = false;
 }
 shareEl.addEventListener('click', async () => {
-  const url = `${location.origin}${location.pathname}#s=${await encodeSong(editor.shareable(sel.value))}`;   // (+ the map + stage layout)
+  const url = `${location.origin}${location.pathname}#s=${await encodeSong(film.shareable(editor.shareable(sel.value)))}`;   // (+ the map + stage layout)
   history.replaceState(null, '', url);
   try { await navigator.clipboard.writeText(url); shareEl.textContent = 'COPIED'; }
   catch(e){ shareEl.textContent = 'LINK IN URL BAR'; }

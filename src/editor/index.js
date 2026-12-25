@@ -211,7 +211,7 @@ export function makeEditor({ THREE, scene, cam, dom, songs, machines, host }){
                    strain: strain.map(w => `${labels[w.key] || w.key} is straining: ${w.msg}`),
                    strained: id => strained.has(machineOf(m[id])) });
   }
-  function openPanel(v = !panel.open){ if (v && stage?.on) stage.toggle(false); panel.show(v); status = ''; renderPanel(); syncButtons(); }
+  function openPanel(v = !panel.open){ if (v && stage?.on) stage.toggle(false); if (v) host.onTool?.(); panel.show(v); status = ''; renderPanel(); syncButtons(); }
   const veilUp = () => { const o = document.getElementById('overlay'); return !!o && !o.classList.contains('gone'); };
 
   /* ---- stage edit ---- */
@@ -243,7 +243,7 @@ export function makeEditor({ THREE, scene, cam, dom, songs, machines, host }){
     leave(){ host.directorNow?.(); },
     // one tool at a time: the MAP panel covered a third of the 3/4 view (desktop) and sat on the height dock
     // (a phone's bottom sheet) — entering stage edit closes it; opening it leaves stage edit (openPanel)
-    enter(){ if (panel.open) openPanel(false); },
+    enter(){ if (panel.open) openPanel(false); host.onTool?.(); },
     /* HEIGHT (the handle — height.js): a gesture opens ONE undo step (liftBegin: the layout as it was),
        writes as it goes (liftWrite — cheap: the machine already moved live, only the stored layout
        follows) and settles once, at its end (liftSettle: the kit rebuilt at its deck, the room
@@ -323,7 +323,7 @@ export function makeEditor({ THREE, scene, cam, dom, songs, machines, host }){
     mapBtn.classList.toggle('custom', cm); editBtn.classList.toggle('custom', cs);
     mapBtn.title = cm ? 'instrument map — re-mapped (AUTO in the panel puts it back)' : 'instrument map — who plays what';
     editBtn.title = cs ? 'move, turn and raise the machines (E) — this song’s stage is hand-placed' : 'move, turn and raise the machines (E)';
-    if (share) share.hidden = !(curKey === 'imported' || curKey === 'shared' || cm || cs);
+    if (share) share.hidden = !(curKey === 'imported' || curKey === 'shared' || cm || cs || host.filmed?.());
     stage.syncUndo(history.size(curId), history.redoSize(curId));
   }
   addEventListener('keydown', e => {
@@ -376,6 +376,7 @@ export function makeEditor({ THREE, scene, cam, dom, songs, machines, host }){
       const S = song(key), L = layout();
       return Object.keys(L).length ? { ...S, stage: encodeLayout(L) } : S;
     },
+    syncButtons,
     openMap: openPanel, toggleEdit: v => stage.toggle(v), undo, redo,
     get stage(){ return stage; }, get panel(){ return panel; },
     get id(){ return curId; },
