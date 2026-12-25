@@ -51,13 +51,13 @@ from the cues; the other `hive-*.js` files only draw it.
   Each of the 769 sixteenths lights the cell of its own pitch, and that cell keeps some honey. The tune is nearly all
   semitones, so the light crawls. The drum turns (at most .42 rad/s) to keep the live cell within .75 rad of the middle.
 - **The bumblebee** visits the machine that has the line (`world.line`). She sleeps on the flag comb until `WAKE`.
-- **The swarm** is 1500 bees on her path, some beats behind. From about `HIGH` they are one giant bee, which bursts on the
-  second swat.
+- **The swarm** is 1500 bees on her path, some beats behind. Over beats 162-169 they gather into one giant bee, which
+  bursts on the second swat.
 - **The swatter** rides the brass spine. Its head is flat on the comb exactly at 116, 184 and 210, and she is elsewhere.
-  In the empty bar nothing moves on purpose; at 118.75 ("bzz?") she is sitting on it.
+  In the empty bar only crumbs fall and she slips back; at 118.75 ("bzz?") she is sitting on it.
 - **Bee vision**: over `HUM` the light is ultraviolet and a ring opens from each note of the marble's tune.
 - **For the camera** (x, y, z): the sleeping bee (-51.5, 18.5, -56.7); the swats at x -52.5, z -56.7, heights 19, 55, 40;
-  the giant's body about (0, 48, -42), then (-40, 55, -41) by 184; the honey rope falls at (50, -43); the crown is overhead
+  the giant's body about (0, 46, -44), then (-40, 55, -41) by 184; the honey rope falls at (50, -43); the crown is overhead
   at y 180. The wall is best from (0, 14, 66) looking at (-6, 26, -40), fov 58.
 - The machines stand by hand (`stage`). Nothing is within 7 units of the marble's pad, or 11 of its drain.
 
