@@ -86,6 +86,32 @@ Where things are (x right, z to the audience, floor −5.5):
 | spine | (−15, −70), to y 170 |
 | the sun | azimuth 8.6° right of straight behind the loom, 48° up, 39° at the chord |
 
+## The film
+
+47 shots, one a line in `FILM` (the track file), `filmCarry` on. Two rules, the same as the eye's: an entry is a cut to its
+colour, and between entries the camera goes to see the roof grow. Every cut lies .05 beat before its beat.
+
+| beats | what is seen |
+|---|---|
+| to 0 | one shot: the marble falls from its port, lands, is thrown to its magnet; the camera goes on up to the loom as the first shuttle slides to its note |
+| 0–20 | one thread: the crimson shuttle, the harp column, the belt |
+| 20–46 | green: the first sight of the whole mill, the grand, two threads in the cloth, the two machines talking |
+| 46–66 | amber: horns, marimba, then along the rails until the blue shuttle starts |
+| 66–84 | blue: organ, pogo bass; the stairs |
+| 84–100 | the rod goes over: the first roof. The gold marble. The horns' false start |
+| 100–128 | the soprano takes it, the old entries light again; mallets, kalimba; from under the new roof |
+| 128–160 | the sun through the glasses, the amber shuttle takes the subject, the belt, the score on the floor, the fill |
+| 160–198 | the vault in full sun, pipes, trill, the marble's tune on both sets of bells, the rod under the sky, hammers |
+| 198–228 | the bow wheel, the bass, the harp; outside over the roof in cloud; six marbles very near |
+| 228–250 | the tenor's climb, then one rise up the cloth and back; the roll |
+| 250–269 | the pedal from the floor, four shuttles, the belt, the rod on the last rib |
+| 269 – end | the whole roof; the magnet lets go, the marble drops through the floor, the cloth and the day are let go |
+
+- **In the count-in the picture stands still.** The film's clock holds at beat −5.03 until songTime 0 (`filmBeat` in main.js), so
+  the opening camera is placed there and sees the whole fall. The entry at −9.4 is the same pose.
+- **Render it to its end**: `album-shoot film --from -2.2` alone is one loop long and stops 2.2 s early (beat 278, before the fade).
+  Add `--secs 151`. The camera is already above the drain at 277.6, so both ends work.
+
 ## Choices
 
 - **The marble's tune** sits over the pedal's cadence into B flat at bar 44, beat 4. It needs no change to any of the

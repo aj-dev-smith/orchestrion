@@ -434,7 +434,7 @@ const thread = v => V[v].map(e => [r4(beatOf(e.q)), e.n, r4((e.q === 67 * 16 ? E
 
 // ---- the film (src/film): [beat, cut | glide, eye, aim, lens]. 47 shots, one a line; each cut lies a hair before its beat ----------
 const FILM = [
-  [-9.4, 'c', 13, 3.5, 6.5, 9.1, 11, -6.2, 48], [-6.6, 'g', 12.6, 3.6, 6, 9.1, 10, -6.3, 48], [-4.4, 'g', 12, 4.2, 5, 9.1, 6, -7.4, 50], [-2.4, 'g', 14, 12, 1, 9.4, 14, -12, 52], [-.06, 'g', 17, 28, -17, 9, 25.4, -37, 46],   // the marble falls from its port, lands, is thrown to its magnet; the camera goes on up to the loom, as the first shuttle slides to its note
+  [-9.4, 'c', 13.4, 4.2, 7.6, 9.4, 8.9, -6.6, 54], [-5.03, 'g', 13.4, 4.2, 7.6, 9.4, 8.9, -6.6, 54], [-2.3, 'g', 14.6, 10.5, 2, 9.4, 13.4, -12, 54], [-.06, 'g', 17, 28, -17, 9, 25.4, -37, 46],   // the marble falls from its port, lands, is thrown to its magnet; the camera goes on up to the loom, as the first shuttle slides to its note
   [-.05, 'c', -2, 30, -25, 9, 27, -38, 42], [7.94, 'g', 5, 27.5, -28, 13, 26.5, -38, 42],   // 1st entry, crimson: one thread
   [7.95, 'c', 8.6, 1.6, 2.8, 16.1, 1, -4, 45], [13.94, 'g', 11.5, 3, 3, 16.1, 1, -4, 45],   // the harp column
   [13.95, 'c', 6, 3.5, 2, 1.5, 6.5, -9.5, 46], [19.94, 'g', 3, 8, 1, 1.2, 7, -9.5, 46],   // the marbles take the semiquavers
@@ -480,7 +480,7 @@ const FILM = [
   [259.95, 'c', 3, 3, 0, .5, 7, -9.5, 52], [263.94, 'g', -3, 7, 0, 1, 7.5, -9.5, 52],   // the marbles, for the last time
   [263.95, 'c', 12, 56, 262, 0, 76, 150, 60], [268.94, 'g', 6, 64, 254, 0, 82, 150, 60],   // the ritardando: the rod reaches the last rib
   [268.95, 'c', -6, -1, 150, 0, 56, 20, 62], [271.64, 'g', -4, 2, 140, 0, 58, 20, 62],   // G major: the building has a roof
-  [271.65, 'c', 5.8, -2.4, 6.4, 4.5, 3.4, -12, 68], [274, 'g', 6, -2.8, 5, 4.5, 1.8, -11, 66], [278.6, 'g', 7.8, -3.3, -2.2, 4.5, -4.6, -7, 56], [282.4, 'g', 6.9, -3, -4, 4.5, -5.3, -6.6, 50],   // the magnet lets go; it drops through the floor. The cloth is let go, and the day
+  [271.65, 'c', 5.8, -2.4, 6.4, 4.5, 3.4, -12, 68], [273.9, 'g', 6, -2.8, 4.8, 4.5, 1.6, -11, 66], [277.6, 'g', 7.6, -3.1, -2.8, 4.5, -4.9, -6.8, 54], [282.4, 'g', 6.8, -2.9, -4.2, 4.5, -5.3, -6.6, 48],   // the magnet lets go; it drops through the floor. The cloth is let go, and the day
 ];
 // ---- end of the film ----
 
