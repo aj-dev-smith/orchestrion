@@ -65,7 +65,7 @@ const lead = [
   ...dyn(DIESTUNE, 1, .8),
   ...dyn(tr(DIESTUNE.slice(0, 18), -12), .5, .28), ['C4', 2, .27], ['D4', 1.5, .3], ['D4', .5, .22],
   ['D4', 2, .28], ['D4', 6, .22], ['G4', 3, .3], ['G4', 1, .24], ['G4', 2, .28], ['G4', 2, .24], ['F4', 3, .28], ['F4', 1, .22], ['F4', 2, .26], ['F4', 2, .22],
-  ['A#4', 3.5, .24], ['A#4', .5, .16], ['A#4', 1, .22], ['A#4', 3, .18], ['A#3', 3.5, .2], ['A#3', .5, .14], ['A#3', 1, .18], ['A#3', 3, .15],   // "Quan-tus tre-mor" (the second time an octave down: the bell needs the room)
+  ['A#4', 3.5, .24], ['A#4', .5, .16], ['A#4', 1, .22], ['A#4', 3, .18], ['A#3', 3.5, .13], ['A#3', .5, .08], ['A#3', 1, .11], ['A#3', 3, .09],   // "Quan-tus tre-mor" (the second time an octave down: the bell needs the room)
   ['F5', 8, .3],                                                                                                      // the moon's first note
 ];
 const alto = [
@@ -91,7 +91,7 @@ const bassline = [
   ...dyn([['E3', 2], ['E3', 3], ['E3', 2], ['E3', 1]], .85, .95),
   ['G#3', 1, .9], ['G#2', 1, .85], ['F3', 1, .95], ['F#3', 1, .95], ...Array.from({ length: 3 }, () => [['G3', 1, 1], ['D#3', 1, .95], ['F3', 1, .97], ['F#3', 1, .97]]).flat(),
   ['G3', 1, 1], ['A#2', 1, 1], ['C3', 1, 1], ['D#3', 1, 1], ['F#3', 1.25, 1], ['A2', 1.25, 1], ['C3', 1.25, 1], ['D3', 1.25, 1], ['G2', 3, 1],
-  ...dyn([...Array.from({ length: 8 }, () => ['G3', 2]), ...Array.from({ length: 6 }, () => ['D3', 2]), ['G2', 2], ['G2', 2]], .95, .78),
+  ...dyn(Array.from({ length: 8 }, () => ['G3', 2]), .56, .5), ...dyn([...Array.from({ length: 6 }, () => ['D3', 2]), ['G2', 2], ['G2', 2]], .86, .78),
   ...dyn([['F3', 2], ['D#3', 1], ['D3', 1], ['F3', 2], ['D#3', 2], ['D3', 2], ['C3', 1], ['B2', 1], ['D3', 2], ['C3', 2],
           ['C3', 2], ['A#2', 1], ['A2', 1], ['C3', 2], ['A#2', 2], ['A2', 2], ['G2', 1], ['F#2', 1], ['G2', 2], ['G2', 2]], .46, .24),
   ...dyn([['F3', 2], ['D#3', 1], ['D3', 1], ['F3', 2], ['D#3', 2], ['D3', 2], ['C3', 1], ['B2', 1], ['C3', 4], ['C3', 2], ['A#2', 1], ['A2', 1], ['A#2', 4]], .28, .24),
@@ -109,7 +109,7 @@ for (const m of [2, 12]){                                                       
   har(M(m + 1, 3), .9, ['A3', 'D4', 'F#4'], ['F#3', 'A3', 'D4'], ['F#4', 'A4']);
 }
 for (const m of [4, 14]) for (let i = 0; i < 4; i += 2) har(M(m + i), 7.7, i ? [] : ['G3'], ['G2', 'D3', 'G3'], ['G4', 'G5']);   // the held G under and over the fall: no chord, on purpose
-for (const m of [20, 21]){ har(M(m), .9, ['A3', 'D4', 'F4'], ['D3', 'F3', 'A3']); har(M(m, 1), 1.9, ['A3', 'D4', 'F4'], ['D3', 'A3', 'D4'], ['F4', 'A4', 'D5']); har(M(m, 3), .9, ['A3', 'C4', 'E4'], ['C3', 'A3', 'E4'], ['A4', 'E5']); }
+for (const m of [20, 21]){ har(M(m), .9, ['A3', 'D4', 'F4'], ['D3', 'F3', 'A3']); har(M(m, 1), 1.9, ['A3', 'D4', 'F4'], ['D3', 'A3', 'D4'], ['F4', 'A4', 'D5']); har(M(m, 3), .9, ['A3', 'C4', 'E4'], ['C3', 'A3', 'E4'], ['A4', 'C5']); }
 har(M(22), .9, ['A3', 'D4', 'F4'], ['D3', 'A3', 'F4']); har(M(22, 1), .9, ['A3', 'C4', 'E4'], ['C3', 'A3', 'E4']); har(M(22, 2), .9, ['A#3', 'D4', 'G3'], ['G2', 'A#3', 'D4']); har(M(22, 3), .9, ['G3', 'A#3', 'D4', 'E4'], ['E3', 'G3', 'D4']);
 har(M(23), 3.7, ['A3', 'C#4', 'E4'], ['A2', 'E3', 'A3', 'C#4'], ['E4', 'A4', 'C#5']);
 har(M(24), 7.6, ['C4', 'D4'], [], []);                                                      // two notes a tone apart, and nothing else
@@ -119,7 +119,7 @@ har(M(28), 1.9, ['A3', 'C4', 'F#4'], ['D#3', 'F#3', 'A3', 'C4'], ['F#4', 'A4']);
 har(M(29), 3.6, ['A#3', 'C#4', 'F4'], ['A#2', 'F3', 'A#3'], ['C#4', 'F4', 'A#4']);
 har(M(30), 1.9, ['G3', 'A#3', 'E4'], ['C#3', 'E3', 'G3', 'A#3'], ['E4', 'G4']); har(M(30, 2), .9, ['G3', 'A#3', 'D#4'], ['D#3', 'G3', 'A#3'], ['D#4', 'G4']); har(M(30, 3), .9, ['G3', 'A#3', 'C#4'], ['E3', 'G3', 'A#3'], ['C#4', 'G4']);
 har(M(31), 3.6, ['G#3', 'B3', 'D#4'], ['G#2', 'D#3', 'G#3'], ['B3', 'D#4', 'G#4']);
-har(M(32), 4.8, ['G#3', 'B3', 'E4'], ['E2', 'B2', 'E3', 'G#3'], ['B3', 'E4', 'G#4']); har(M(33, 1), 1.9, ['G#3', 'B3', 'E4'], ['E2', 'E3', 'G#3'], ['B4', 'E5']); har(M(33, 3), .9, ['G#3', 'B3', 'E4'], ['E2', 'E3', 'G#3'], ['B4', 'E5']);
+har(M(32), 4.8, ['G#3', 'B3', 'E4'], ['E2', 'B2', 'E3', 'G#3'], ['B3', 'E4', 'G#4']); har(M(33, 1), 1.9, ['G#3', 'B3', 'E4'], ['E2', 'E3', 'G#3'], ['G#4', 'B4']); har(M(33, 3), .9, ['G#3', 'B3', 'E4'], ['E2', 'E3', 'G#3'], ['G#4', 'B4']);
 har(M(34), 1.8, ['G#3', 'C4', 'D#4'], ['G#2', 'D#3', 'C4'], ['D#4', 'G#4']);
 // the hammers: each quarter its own chord, bass in contrary motion
 const WALK = { b: ['G2', ['D4', 'G4', 'B4']], c: ['D#2', ['D#4', 'G4', 'C5']], db: ['F2', ['F4', 'G#4', 'C#5']], c2: ['F#2', ['D#4', 'G#4', 'C5']] };
@@ -134,9 +134,11 @@ const TEN = [['F4', 2], ['D#4', 1], ['D4', 1], ['F4', 2], ['D#4', 2], ['D4', 2],
 const ALT = [['B3', 4], ['B3', 2], ['C4', 2], ['G3', 4], ['B3', 2], ['C4', 2], ['F#4', 4], ['F#4', 2], ['G3', 2], ['D4', 4], ['F4', 2], ['F4', 2]];
 put('bowwheel', pin(TEN, DIES, .85, .72, .92)); put('bowwheel', pin(ALT, DIES, .7, .6, .92));
 put('bowwheel', pin(TEN, EBB, .42, .2, .92)); put('bowwheel', pin(ALT.slice(0, -2), EBB, .34, .18, .92));
-for (const [at, v] of [[DIES, 1], [EBB, .32]]) for (const [m, d, org, ch] of [[0, 7.7, ['G2', 'D3', 'G3'], ['B4', 'D5']], [2, 7.7, ['G2', 'D3', 'G3'], ['G4', 'B4']], [4, 7.7, ['D2', 'A2', 'D3'], ['F#4', 'C5']], [6, 3.7, ['D2', 'A2', 'D3'], ['D4', 'F#4']], [7, 3.6, ['G2', 'D3', 'F3'], ['F4', 'B4']]]){
-  put('organ', chord(at + 4 * m, v < 1 ? org.slice(0, 2) : org, .92 * v * (1 - .03 * m), d));
-  put('organ', chord(at + 4 * m, (v < 1 ? ch.map(n => up(n, -12)) : ch).map(n => n + '|choir'), .9 * v * (1 - .03 * m), d)); }
+for (const [at, v] of [[DIES, 1], [EBB, .32]]){
+  for (const [m, d, org] of [[0, 7.7, ['G2', 'D3']], [2, 7.7, ['G2', 'D3']], [4, 7.7, ['D2', 'A2', 'D3']], [6, 3.7, ['D2', 'A2', 'D3']], [7, 3.6, ['G2', 'D3', 'F3']]]) put('organ', chord(at + 4 * m, v < 1 ? org.slice(0, 2) : org, .92 * v * (1 - .03 * m), d));
+  // the choir: a chord that leans for six beats and gives way for two (his bars 47, 49, 51)
+  for (const [b, d, ch] of [[0, 5.9, ['B4', 'D5']], [6, 1.8, ['C5', 'D#5']], [8, 5.9, ['G4', 'B4']], [14, 1.8, ['G4', 'C5']], [16, 5.9, ['F#4', 'C5']], [22, 1.8, ['G4', 'A#4']], [24, 3.7, ['D4', 'F#4']], [28, 1.9, ['F4', 'C5']], [30, 1.7, ['F4', 'B4']]])
+    put('organ', chord(at + b, (v < 1 ? ch.map(n => up(n, -12)) : ch).map(n => n + '|choir'), .9 * v * (1 - .0075 * b), d)); }
 // the embers: Verdi's own circle, G C F B flat, everybody whispering
 har(EMBERS, 3.6, ['B3', 'F4', 'G#3'], ['G2', 'D3'], []); har(M(58), 3.6, ['C4', 'D#4', 'G3'], ['G2', 'D3'], []);
 har(M(59), 1.9, ['B3', 'D4', 'F4'], ['G2', 'D3'], ['G4']); har(M(59, 2), .95, ['C4', 'D#4'], [], []); har(M(59, 3), .95, ['B3', 'D4'], [], []);
@@ -152,12 +154,13 @@ for (const [at, d, bow, org, ch] of H){ const v = loud(at);
 const D = {};
 const hit = (l, b, v, ...c) => (D[l] ||= []).push([r4(b), v2(v), ...c]);
 for (const [at, v] of [[HAM1, .95], [HAM2, 1]]) for (let i = 0; i < 4; i++){ const b = at + 2 * i;
-  put('riff', chord(b, ['G2', 'D3', 'G3', 'A#3'], v, .85)); put('horns', chord(b, ['G3', 'A#3', 'D4', 'G4'], v, .7));
-  put('organ', chord(b, ['G2', 'D3', 'G3', 'A#3', 'D4', 'G4'], v, .7)); put('dulcimer', chord(b, ['G2', 'D3', 'G3', 'A#3', 'D4', 'G4'], v, .9));
-  put('bowwheel', chord(b, ['G3', 'A#3', 'D4'], v, .8)); put('bass', [[b, 'G2', v, 1]]); put('pogo', [[b, 'G1', v, .9]]);
-  put('chimes', [[b, i % 2 ? 'D4' : 'G4', v2(v * .9), 2]]); put('marimba', chord(b, ['G3', 'A#3', 'D4', 'G4'], v, .3)); put('staircase', chord(b, ['D6', 'G6'], v * .85, .5));
-  hit('kick', b, v); hit('snare', b, v * .9); hit('crash', b, v, .9); hit('floorHigh', b, v);
-  if (at === HAM2){ hit('kick', b + 1, 1); hit('floorHigh', b + 1, .95); put('pogo', [[b + 1, 'G1', .95, .6]]); put('bass', [[b + 1, 'D2', .85, .8]]); }   // the great drum, on the wrong beat
+  const big = at === HAM2, low = big ? .6 : 1;                                                       // (the second time the chords are short and lean below: the depth belongs to the drum)
+  put('riff', chord(b, ['G2', 'D3', 'G3', 'A#3'], v, big ? .5 : .85)); put('horns', chord(b, ['G3', 'A#3', 'D4', 'G4'], v, .7));
+  put('organ', chord(b, ['G2', 'D3', 'A#3', 'D4', 'G4', 'D5'], v, big ? .5 : .7)); put('dulcimer', chord(b, ['G2', 'D3', 'A#3', 'D4', 'G4', 'D5', 'G5'], v, .9));
+  put('bowwheel', chord(b, ['A#3', 'D4'], v, .8)); put('bass', [[b, 'G2', v * low, big ? .5 : 1]]); put('pogo', [[b, 'G1', v * low, big ? .45 : .9]]);
+  put('chimes', [[b, i % 2 ? 'D4' : 'G4', v2(v * .9), 2]]); put('marimba', chord(b, ['A#3', 'D4', 'G4', 'D5'], v, .3)); put('staircase', chord(b, ['D6', 'G6'], v * .85, .5));
+  hit('kick', b, v * (big ? .55 : 1)); hit('snare', b, v * .9); hit('crash', b, v, .9); hit('floorHigh', b, v * (big ? .6 : 1));
+  if (big){ hit('kick', b + 1, 1); hit('floorHigh', b + 1, 1); put('pogo', [[b + 1, 'G1', 1, .7]]); put('bass', [[b + 1, 'G2', 1, .9]]); }   // the great drum, on the wrong beat
 }
 
 // ---- UP THE STAIR (m 2–3, 12–13): the violins rain down while the voices climb ------------------------------
@@ -192,13 +195,13 @@ for (const [at, v, two] of [[WAIL1, .85, false], [WAIL2, 1, true]]){
   put('horns', [[at, 'G3', v, 5.5], [at, 'G4', v, 5.5], [at + 8, 'G3', v2(v * .9), 5.5], [at + 8, 'G4', v2(v * .85), 5.5]]);
   put('bowwheel', pin(tr(WAIL.slice(1, 7), -12), at + 2, v * .85, v * .8, .9));                                   // the fall again, an octave under
   for (let m = 0; m < 4; m++){ const b = at + 4 * m, w = v * (1 - .05 * m);
-    put('chimes', [[b, m % 2 ? 'D4' : 'G4', v2(w * .8), 4]]); put('bass', [[b, 'G2', w, 2], [b + 2, 'G2', v2(w * .8), 1.6]]);
+    put('chimes', [[b, m % 2 ? 'D4' : 'G4', v2(w * .8), 4]]); put('bass', two ? [[b + 1, 'G2', w, .9], [b + 3, 'G2', w, .9]] : [[b, 'G2', w, 2], [b + 2, 'G2', v2(w * .8), 1.6]]);
     put('riff', chord(b, ['G2', 'D3', 'G3'], w, two ? .45 : 3.4));
     if (two){ for (const o of [.5, 1.5, 2, 2.5, 3.5]) put('riff', [[b + o, 'G2', v2(w * .72), .25]]); for (const o of [1, 3]) put('riff', chord(b + o, ['G2', 'D3'], w * .95, .45)); }
-    for (let i = 0; i < 8; i++) put('pogo', [[b + i * .5, 'G1', v2(w * (i % 2 ? .62 : .85)), .4]]);
-    // the contrattempo: orchestra on one and three, the great drum on two and four
+    for (let i = 0; i < 8; i++) put('pogo', [[b + i * .5, 'G1', v2(w * (two ? (i % 4 === 2 ? 1 : .42) : i % 2 ? .62 : .85)), two && i % 4 === 2 ? .48 : .36]]);
+    // the contrattempo: orchestra on one and three, the great drum on two and four. Only the second time: the first wail is still square
     for (const o of [0, 2]){ hit('snare', b + o, w * (two ? .8 : .5)); hit(two ? 'china' : 'crash', b + o, w * (o ? .5 : .8), 1.5); }
-    for (const o of [1, 3]){ hit('kick', b + o, w); if (two) hit('floorHigh', b + o, w * .9); }
+    if (two) for (const o of [1, 3]){ hit('kick', b + o, 1); hit('floorHigh', b + o, w); } else for (const o of [0, 2]) hit('kick', b + o, w * (o ? .7 : .9));
     for (let i = 0; i < 8; i++) if (!two || i % 4 !== 2) hit('tomLow', b + i * .5, w * (i % 2 ? .3 : .42)); }
 }
 
@@ -217,21 +220,21 @@ for (const [at, v] of [[FALL1, .82], [FALL2, .95]]){
 for (const [m, v] of [[20, .78], [21, .84]]){
   run([[M(m, .5), 'D4', v * .8], [M(m, .75), 'F4', v * .8], ...seq(M(m, 1), .25, ['A4', 'D5', 'F5', 'A5'], v * .85, v), [M(m, 2), 'D6', v]], { st: 0 });
   put('horns', [...chord(M(m), ['D4', 'F4'], v, .8), ...chord(M(m, 1), ['D4', 'F4'], v * 1.05, 1.8), ...chord(M(m, 3), ['C4', 'E4'], v, .9)]);
-  put('riff', [...chord(M(m), ['D3', 'A3', 'D4'], v, .8), ...chord(M(m, 1), ['D3', 'A3', 'D4'], v * 1.05, 1.8), ...chord(M(m, 3), ['A2', 'E3', 'A3'], v, .9)]);
+  put('riff', [...chord(M(m), ['D3', 'D4'], v, .8), ...chord(M(m, 1), ['D3', 'D4'], v * 1.05, 1.8), ...chord(M(m, 3), ['A2', 'E3'], v, .9)]);
   put('pogo', [[M(m), 'D2', v, .9], [M(m, 1), 'D2', v, 1.8], [M(m, 3), 'C2', v, .9]]); put('bass', [[M(m), 'D2', v, 1], [M(m, 3), 'C2', v, 1]]);
   hit('kick', M(m), v); hit('snare', M(m, 1), v); hit('kick', M(m, 1), v); hit('kick', M(m, 3), v * .9); hit('snare', M(m, 3), v * .8); hit('crash', M(m, 1), v * .75); hit('floorHigh', M(m, 2), v * .5); hit('floorHigh', M(m, 2.5), v * .55);
 }
-[['D3', 'A3', 'D4'], ['A2', 'E3', 'A3'], ['G2', 'D3', 'G3'], ['E2', 'A#2', 'E3']].forEach((c, i) => { put('riff', chord(M(22, i), c, .86, .85)); hit('kick', M(22, i), .86); hit('snare', M(22, i), .62 + .06 * i); hit('floorHigh', M(22, i), .8); });
+[['D3', 'D4'], ['A2', 'E3'], ['G2', 'D3'], ['E2', 'A#2', 'E3']].forEach((c, i) => { put('riff', chord(M(22, i), c, .86, .85)); hit('kick', M(22, i), .86); hit('snare', M(22, i), .62 + .06 * i); hit('floorHigh', M(22, i), .8); });
 put('horns', [...chord(M(22), ['D4', 'F4'], .84, .85), ...chord(M(22, 1), ['C4', 'E4'], .84, .85), ...chord(M(22, 2), ['A#3', 'D4'], .84, .85), ...chord(M(22, 3), ['A#3', 'D4', 'E4'], .88, .85), ...chord(M(23), ['C#4', 'E4'], .9, 3.4)]);
 put('pogo', [[M(22), 'D2', .86, .9], [M(22, 1), 'C2', .86, .9], [M(22, 2), 'G1', .86, .9], [M(22, 3), 'E2', .86, .9], ...[0, .5, 1, 1.5, 2, 2.5, 3].map(o => [M(23, o), 'A1', v2(.7 + .06 * o), .4])]);
-put('bass', [[M(22), 'D2', .86, 1], [M(22, 2), 'G2', .86, 1], [M(22, 3), 'E2', .86, 1]]); put('riff', chord(M(23), ['A2', 'E3', 'A3', 'C#4'], .92, 3.2)); put('chimes', [[M(20), 'D4', .7, 4], [M(22), 'D4', .7, 3]]);
+put('bass', [[M(22), 'D2', .86, 1], [M(22, 2), 'G2', .86, 1], [M(22, 3), 'E2', .86, 1]]); put('riff', chord(M(23), ['A2', 'E3', 'C#4'], .92, 3.2)); put('chimes', [[M(20), 'D4', .7, 4], [M(22), 'D4', .7, 3]]);
 run([['A4', .5], ['B4', .6667], ['C#5', .8333], ['E5', 1], ['E5', 1.5], ['F#5', 1.6667], ['G#5', 1.8333], ['A5', 2], ['A5', 2.5], ['B5', 2.6667], ['C#6', 2.8333], ['E6', 3]].map(([n, o]) => [M(23, o), n, .74 + .07 * o]), { every: 2 });
 hit('kick', M(23), .9); hit('crash', M(23), .8); for (let i = 0; i < 12; i++) hit('snare', M(23) + .25 * i, .16 + .05 * i); hit('kick', M(23, 3), .95); hit('snare', M(23, 3), .95); hit('china', M(23, 3), .8, .7);
 
 // ---- THE SWELL (m 24–25): the floor drops out: basses, bow wheel, a drum far down ------------------------------
-put('horns', pin([['C4', 2], ['A#3', 2], ['G#3', 2], ['G3', 2]], SWELL, .3, .6, .9)); put('bass', [[SWELL, 'C2', .5, 3], [SWELL + 4, 'C2', .62, 3]]);
+put('horns', [[SWELL, 'C4', .32, 3.8], [SWELL + 4, 'C4', .56, 3.6]]); put('bass', [[SWELL, 'C2', .5, 3]]);   // (the tenors' note, held)
 for (let i = 0; i < 32; i++) hit('floorHigh', SWELL + .25 * i, (.10 + .5 * (i / 32) ** 1.7) * (i % 4 ? .8 : 1));
-for (const o of [1, 3, 5, 7]) hit('kick', SWELL + o, .34 + .05 * o); put('pogo', pin([['C2', 4], ['C2', 4]], SWELL, .4, .55)); put('chimes', [[SWELL, 'C4', .4, 6]]);
+for (const o of [1, 3, 5, 7]) hit('kick', SWELL + o, .34 + .05 * o); put('pogo', pin([['C2', 2], ['A#1', 1], ['A1', 1], ['G#1', 2], ['G1', 1], ['F#1', 1]], SWELL, .42, .66, .95)); put('chimes', [[SWELL, 'C4', .4, 6]]);
 
 // ---- THE BREAK (m 26–33): blow and answer, then a chromatic flight; a tone lower each time -------------------------
 const LINKS = [ // [bar, bass quarters, off-beat chords, the arrival's power chord, flight from, falling accents]
@@ -249,24 +252,29 @@ LINKS.forEach(([m, lows, offs, pow, from, root, cascade, hc], k) => { const v = 
   cascade.forEach((n, i) => { put('pogo', [[M(arr, 1 + i * .5), num(n) > 55 ? up(n, -12) : n, v2(v * (i % 2 ? .75 : .95)), .4]]); hit(['tomHigh', 'tomHiMid', 'tomMid', 'tomLow', 'floorHigh', 'floorHigh'][i], M(arr, 1 + i * .5), v * (i % 2 ? .65 : .88)); });
   run(Array.from({ length: 14 }, (_, i) => [M(arr, .5 + i * .25), up(from, i), v * (.62 + .025 * i)]), { gr: .8, st: .9, last: 13 });
 });
+const beatOf = i => sum(lead.slice(0, i)), L0 = lead.findIndex((_, i) => beatOf(i) > BREAK - .01), L1 = lead.findIndex((_, i) => beatOf(i) > HAMMERS - .01);
+put('chimes', [FLASH, M(33, 1)].flatMap(b => [[b, 'E4', .9, 3], [b, 'B4', .82, 3]])); put('staircase', [0, 1, 2, 3, 4, 5, 7].map(o => [FLASH + o, 'E6', .9, .5]));
+put('theremin', [...pin([[null, 1], ['F5', 2], ['E5', 1], [null, 1], ['F5', 2], ['E5', 1], ['F5', 1], ['E5', 1], ['D5', 1], ['E5', 1], ['E5', 3], ['A5', 1]], SOLVET, .82, .95, 1),      // the sopranos, where they sing alone over it all
+  ...pin(lead.slice(L0, L1), BREAK, .84, .95, 1)]);
 put('dulcimer', [[FLASH, 'E5', .85, .5]]); run(seq(FLASH + 1, .5, ['G#4', 'B4', 'E5', 'G#5', 'B5', 'E6', 'G#6'], .87, 1)); put('marimba', [[FLASH, 'E5', .85, .2]]);
-put('riff', [...chord(FLASH, ['E2', 'B2', 'E3'], .95, .45), ...[1, 1.5, 2, 2.5, 3, 3.5].map(o => [FLASH + o, 'E2', v2(.7 + .05 * o), .25]), ...chord(M(33), ['E2', 'B2', 'E3'], .95, .8), ...chord(M(33, 1), ['E2', 'B2', 'E3', 'G#3'], 1, 1.8), ...chord(M(33, 3), ['E2', 'B2', 'E3', 'G#3'], 1, .9)]);
+put('riff', [...[0, .5, 1, 1.5, 2, 2.5, 3, 3.5].flatMap(o => chord(FLASH + o, ['E2', 'B2', 'E3', 'G#3'], o ? .8 + .05 * o : 1, .42)), ...chord(M(33), ['E2', 'B2', 'E3'], .95, .8), ...chord(M(33, 1), ['E2', 'B2', 'E3', 'G#3'], 1, 1.8), ...chord(M(33, 3), ['E2', 'B2', 'E3', 'G#3'], 1, .9)]);
 put('horns', [...chord(FLASH, ['B3', 'E4'], .92, 3.4), ...chord(M(33, 1), ['G#3', 'B3', 'E4'], .98, 1.8), ...chord(M(33, 3), ['G#3', 'B3', 'E4'], .98, .9)]);
 for (let i = 0; i < 9; i++) put('pogo', [[FLASH + i * .5, 'E1', v2(.7 + .03 * i), .4]]); put('pogo', [[M(33, 1), 'E1', 1, 1.6], [M(33, 3), 'E1', 1, .9]]); put('bass', [[FLASH, 'E2', .95, 2], [M(33, 1), 'E2', 1, 1.6], [M(33, 3), 'E2', .95, 1]]);
-for (let i = 0; i < 9; i++) hit('snare', FLASH + .5 * i, .3 + .06 * i); hit('kick', FLASH, .95); hit('crash', FLASH, .9); for (const o of [0, 1, 3]){ hit('kick', M(33, o), .96); hit('floorHigh', M(33, o), .9); } hit('crash', M(33, 1), .95, 1.8); hit('china', M(33, 3), .9, .8); hit('snare', M(33, 1), .9); hit('snare', M(33, 3), .9);
+for (let i = 0; i < 9; i++) hit('snare', FLASH + .5 * i, .3 + .06 * i); hit('kick', FLASH, .95); hit('crash', FLASH, .9); for (const o of [0, 1, 3]){ hit('kick', M(33, o), .96); hit('floorHigh', M(33, o), .9); } hit('crash', M(33, 1), 1, 3); hit('china', M(33, 3), .9, .8); hit('snare', M(33, 1), .9); hit('snare', M(33, 3), .9);
 
 // ---- THE HAMMERS WALK (m 34–39): every quarter a blow --------------------------------------------------------------
 put('riff', chord(HAMMERS, ['G#2', 'D#3', 'G#3'], .95, 1.6)); put('horns', chord(HAMMERS, ['G#3', 'C4', 'D#4'], .95, 1.4)); put('pogo', [[HAMMERS, 'G#1', .95, 1.6]]); hit('kick', HAMMERS, .95); hit('crash', HAMMERS, .9, 1.4); hit('snare', HAMMERS, .85);
 for (const [o, v] of [[.5, .5], [.75, .55], [1, .65], [1.5, .7]]) hit('snare', HAMMERS + o, v);
-STEPS.forEach(([b, lo, tri, d], i) => { const v = v2(.88 + .008 * i), low = up(lo, num(lo) < 40 ? 12 : 0), fifth = up(low, 7);
+// (blows with air between them: half a beat of sound, half of ring; one more machine a bar; and in the stentato each is let ring)
+STEPS.forEach(([b, lo, tri, d], i) => { const v = v2(.74 + .26 * Math.min(1, i / 18)), g = b < STENT ? .36 : 1.2, low = up(lo, num(lo) < 40 ? 12 : 0), fifth = up(low, 7);
   const POW = { 'D#2': ['D#3', 'G3', 'C4'], 'F2': ['F2', 'C#3', 'F3'], 'F#2': ['F#2', 'C3', 'F#3'], 'A#1': ['A#2', 'F3', 'A#3'], 'C2': b >= STENT ? ['C3', 'G3', 'C4'] : ['C3', 'G#3', 'C4'], 'A1': ['A2', 'F3', 'A3'], 'D2': ['D3', 'F#3', 'C4'], 'G2': ['G2', 'D3', 'G3'] };
   if (lo === 'F#2' && b === STENT) POW['F#2'] = ['F#2', 'C#3', 'F#3']; if (lo === 'D#2' && b >= M(38)) POW['D#2'] = ['D#3', 'A#3', 'D#4'];
-  put('riff', chord(b, POW[lo] || [low, fifth], v, .9 * d));
-  put('horns', chord(b, tri.map(n => num(n) > 67 ? up(n, -12) : n).filter(n => n !== 'A3' && n !== 'F#3'), v, .85 * d));
-  put('organ', chord(b, [up(lo, num(lo) < 36 ? 12 : 0), ...tri], v * .95, .86 * d)); put('bowwheel', chord(b, tri.map(n => num(n) > 66 ? up(n, -12) : num(n) < 55 ? up(n, 12) : n), v, .8 * d));
-  put('pogo', [[b, up(lo, num(lo) > 40 ? -12 : 0), v, .8 * d]]); if (['G2', 'D#2', 'F2', 'F#2', 'C2', 'D2'].includes(lo)) put('bass', [[b, lo, v, d]]);
-  put('marimba', chord(b, b < STENT ? [tri[0], tri[2], up(tri[2], 12)] : [tri[2], up(tri[2], 12)], v * .9, .3)); if (GRAND.has(tri[2])) put('dulcimer', [[b, tri[2], v, .9]]); if (i % 4 === 2 && b < STENT) put('chimes', [[b, 'G4', v2(.8 + .01 * i), 3]]);
-  hit('kick', b, v); hit('floorHigh', b, v * .95); hit('snare', b, v * (i % 2 ? .6 : .8)); if (i % 2 === 0 || b >= STENT) hit('china', b, v * .85, .8 * d); if (b < STENT) hit('kick', b + .5, v * .45); });
+  put('riff', chord(b, POW[lo] || [low, fifth], v, g));
+  put('horns', chord(b, tri.map(n => num(n) > 67 ? up(n, -12) : n).filter(n => n !== 'A3' && n !== 'F#3'), v, g));
+  if (i >= 6) put('organ', chord(b, [up(lo, num(lo) < 36 ? 12 : 0), ...tri], v * .95, g)); if (i >= 10) put('bowwheel', chord(b, tri.map(n => num(n) > 66 ? up(n, -12) : num(n) < 55 ? up(n, 12) : n), v, g));
+  put('pogo', [[b, up(lo, num(lo) > 40 ? -12 : 0), v, g]]); if (['G2', 'D#2', 'F2', 'F#2', 'C2', 'D2'].includes(lo)) put('bass', [[b, lo, v, g]]);
+  if (i >= 10) put('marimba', chord(b, b < STENT ? [tri[0], tri[2], up(tri[2], 12)] : [tri[2], up(tri[2], 12)], v * .9, .3)); if (GRAND.has(tri[2])) put('dulcimer', [[b, tri[2], v, g]]); if (i % 4 === 2 && b < STENT) put('chimes', [[b, 'G4', v2(.8 + .01 * i), 3]]);
+  hit('kick', b, v); hit('floorHigh', b, v * (b < STENT ? .55 : 1)); hit('snare', b, v * (i % 2 ? .6 : .8)); if (i >= 14) hit('china', b, v * .85, g); });
 // G major for one bar: the crucible tips
 run(['G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F#5', 'G5', 'A5', 'B5', 'C6', 'D6', 'E6', 'F#6'].map((n, i) => [FLARE + .1875 * (i + 1), n, .66 + .024 * i]), { mar: .95, gr: 1, last: 12 }); put('dulcimer', [[FLARE + 2.8125, 'G6', 1, .5]]);
 put('riff', chord(FLARE, ['G2', 'D3', 'G3', 'B3'], 1, 2.7)); put('horns', chord(FLARE, ['G3', 'B3', 'D4', 'G4'], 1, 1.4)); put('pogo', [[FLARE, 'G1', 1, 1.5]]); put('bass', [[FLARE, 'G2', 1, 2]]); put('chimes', [[FLARE, 'B4', .9, 3], [FLARE, 'G4', .9, 3]]);
@@ -284,10 +292,10 @@ for (const [at, v, s] of [[DIES, .82, 12], [EBB, .32, 0]]) { const w = b => v * 
 put('theremin', pin(DIESTUNE, DIES, .95, .75, 1));
 put('horns', pin(TEN.map(([n, d]) => [n === 'A3' ? null : n, d]), DIES, .92, .74, .92)); for (const [b, n] of [[7, 'G4'], [15, 'G4'], [23, 'D4']]) put('horns', [[DIES + b - .12, up(n, -1), .7, .1], [DIES + b, n, .95, .9]]);   // (his grace note and accent)
 for (let m = 0; m < 8; m++){ const b = DIES + 4 * m, w = 1 - .035 * m, lo = m < 4 || m === 7 ? 'G' : 'D', R = lo === 'G' ? 'G2' : 'D3', c = lo === 'G' ? ['G2', 'D3', 'G3'] : ['D3', 'A3', 'D4'];
-  put('riff', chord(b, c, w, 1.8)); put('riff', chord(b + 2, c.slice(0, 2), w * .9, .9)); for (const o of [2.5, 3, 3.5]) if (m < 6) put('riff', [[b + o, R, v2(w * .68), .25]]);
-  for (let i = 0; i < 8; i++) put('pogo', [[b + i * .5, lo === 'G' ? 'G1' : 'D2', v2(w * (i % 2 ? .6 : .85)), .4]]); put('bass', [[b, lo + '2', w, 2], [b + 2, lo + '2', v2(w * .8), 1.6]]);
+  put('riff', chord(b, m < 4 ? c.slice(0, 2) : c, w, 1.8)); put('riff', chord(b + 2, c.slice(0, 2), w * .9, .9)); for (const o of [2.5, 3, 3.5]) if (m < 6) put('riff', [[b + o, R, v2(w * .68), .25]]);
+  for (let i = 0; i < 8; i++) put('pogo', [[b + i * .5, lo === 'G' ? 'G1' : 'D2', v2(w * (i % 4 === 2 ? 1 : .42)), i % 4 === 2 ? .48 : .36]]); put('bass', [[b + 1, lo + '2', w, .9], [b + 3, lo + '2', w, .9]]);
   if (m % 2 === 0) put('chimes', [[b, lo + '4', v2(w * .85), 4]]);
-  for (const o of [0, 2]){ hit('snare', b + o, w * .82); hit(m % 2 || o ? 'china' : 'crash', b + o, w * (o ? .5 : .85), 1.7); } for (const o of [1, 3]){ hit('kick', b + o, w); hit('floorHigh', b + o, w * .9); }
+  for (const o of [0, 2]){ hit('snare', b + o, w * .82); hit(m % 2 || o ? 'china' : 'crash', b + o, w * (o ? .5 : .85), 1.7); } for (const o of [1, 3]){ hit('kick', b + o, v2(.5 + .5 * w)); hit('floorHigh', b + o, w); }
   for (const o of [.5, 1.5, 2.5, 3.5]) hit('tomLow', b + o, w * .4); }
 for (let m = 0; m < 8; m++){ const b = EBB + 4 * m, w = .42 - .03 * m, lo = m < 4 || m === 7 ? 'G' : 'D';                       // the drum goes on alone, further and further off
   for (const o of [1, 3]) hit('kick', b + o, w * (o === 1 ? 1 : .8)); put('bass', [[b, lo + '2', v2(w), 3]]); if (m < 6) put('pogo', [[b + 1, lo === 'G' ? 'G1' : 'D2', v2(w * .8), .8], [b + 3, lo === 'G' ? 'G1' : 'D2', v2(w * .7), .8]]); }
@@ -306,12 +314,14 @@ for (let m = 57; m < 63; m++){ hit('kick', M(m, 1), .19); hit('kick', M(m, 3), .
 
 // ---- QUANTUS TREMOR and THE MARBLE'S TUNE (m 63–68) ------------------------------------------------------------------
 for (let m = 63; m < 67; m++){ const w = 1 - .12 * (m - 63);                                                              // B flat, B flat: a pulse, and the bass going down in the gaps
-  for (const o of [0, 2]) put('dulcimer', [[M(m, o), 'A#3', v2(.26 * w), .5]]); for (const o of [1, 3]) hit('kick', M(m, o), (o === 1 ? .2 : .15) * w); hit('floorHigh', M(m), .1 * w); }
-put('pogo', [[M(63), 'G#1', .34, .4], [M(63, 2), 'F#1', .32, .4], [M(63, 3), 'F1', .3, .4], [M(64), 'G#1', .3, .4], [M(64, 2), 'F#1', .28, .4]]);
+  for (const o of [0, 2]) put('dulcimer', [[M(m, o), 'A#3', v2((m < 65 ? .26 : .17) * w), .5]]); for (const o of [1, 3]) hit('kick', M(m, o), (o === 1 ? .2 : .15) * w); hit('floorHigh', M(m), .1 * w); }
+put('pogo', [[M(63), 'G#1', .2, .3], [M(63, 2), 'F#1', .19, .3], [M(63, 3), 'F1', .18, .3], [M(64), 'G#1', .18, .3], [M(64, 2), 'F#1', .16, .3]]);
+for (const m of [63, 64]) for (const o of [1, 3]) put('marimba', [[M(m, o) - .12, 'A4', .16, .1], [M(m, o), 'A#4', m === 63 ? .27 : .23, .3]]);   // his high B flat with its grace note, off the beat: the great drum's idea, shrunk to a heartbeat
 // 5 1' 7 5 | 6 3 in B flat minor: i, VI. The one bell in the album that is not a warning
 put('chimes', [[TUNE, 'F4', .66, 1.5], [TUNE + 1.5, 'A#4', .56, .5], [TUNE + 2, 'A4', .62, 1], [TUNE + 3, 'F4', .55, 1], [TUNE + 4, 'F#4', .66, 3], [TUNE + 7, 'C#4', .56, 1]]);
-put('bowls', [[TUNE, 'A#3', .34, 3.8], [TUNE + 4, 'F#3', .34, 3.8], [LAST, 'C#3', .34, 8], [LAST, 'G#3', .3, 8], [LAST + 1, 'C#4', .28, 7]]);
-put('organ', [...chord(TUNE, ['A#2|choir', 'F3|choir', 'C#4|choir'], .24, 3.9), ...chord(TUNE + 4, ['F#2|choir', 'C#3|choir', 'A#3|choir'], .24, 3.9), ...chord(LAST, ['C#3|choir', 'G#3|choir', 'F4|choir'], .24, 7.4)]);   // VI, then D flat: next door is the moon
+put('bowls', [[TUNE, 'A#3', .34, 3.8], [TUNE + 4, 'F#3', .34, 3.8], [LAST, 'C#3', .2, 4.5]]);
+put('organ', [...chord(TUNE, ['A#2|choir', 'F3|choir', 'C#4|choir'], .24, 3.9), ...chord(TUNE + 4, ['F#2|choir', 'C#3|choir', 'A#3|choir'], .24, 3.9), ...chord(LAST, ['C#3|choir', 'G#3|choir', 'F4|choir'], .24, 5.6)]);
+put('theremin', [[LAST, 'F4', .24, 4], [LAST + 4, 'F4', .13, 3]]); put('chimes', [[LAST, 'F4', .42, 6]]);   // VI, then D flat: next door is the moon
 hit('kick', LAST, .16);
 
 // ---- tidy: one strike per note per instant (the louder one is played) ----------------------------------------------------
@@ -326,57 +336,64 @@ const sung = (line, who) => { let b = 0; return line.map(([n, d, v = 1]) => { co
 const inSec = (b, a, z) => b >= a - 1e-6 && b < z - 1e-6, inRun = b => inSec(b, FALL1, HAM2) || inSec(b, FALL2, SOLVET);
 const tops = ev => { const m = new Map(); for (const e of ev){ const o = m.get(e[0]); if (!o || num(o[1]) < num(e[1])) m.set(e[0], e); } return [...m.values()]; };
 
+// the three chromatic flights: a light runs up both stairs, a step a note
+const FLIGHTS = [27, 29, 31].flatMap(m => Array.from({ length: 14 }, (_, i) => [M(m, .5 + i * .25), 67 + i, .3]));
 export const _form = { HAM1, IRAE1, WAIL1, FALL1, HAM2, IRAE2, WAIL2, FALL2, SOLVET, SWELL, BREAK, FLASH, HAMMERS, STENT, FLARE, DIES, EBB, EMBERS, QUANTUS, TUNE, LAST, END };
 
 // ---- THE CAMERAS ----------------------------------------------------------------------------------
 // one shot: from, to (beats), then its poses [eye, aim, lens], evenly spaced in time, or [beat, …pose] for a timed one
 const shot = (a, b, ...ps) => ps.map((p, i) => [p.length === 8 ? p[0] : r4(i === ps.length - 1 ? b - .01 : a + (b - a) * i / (ps.length - 1)), i ? 'g' : 'c', ...p.slice(-7)]);
+// the air between the hammers: from the third blow to the stentato the whole mix breathes out 2.4 dB on each half-beat
+const AIR = STEPS.map(e => e[0]).filter(b => b < STENT).flatMap(b => { const g = -2.6 + (b - HAMMERS) / (FLARE - HAMMERS); return [[b + .4, g], [b + .52, g - 2.4], [b + .92, g - 2.4], [b + .985, g]]; });
 const FILM = [
   // the shaft: the marble falls out of its port, onto the pad, up to its magnet; the work, black, waiting
   // (main holds the picture of songTime 0, beat -6.93, through the count-in: that pose has the port, the pad and the magnet in it)
-  shot(-14, -5.4, [-14, 15.8,2.1,15.4, 8.3,7.6,0, 54], [-6.9, 14,2.9,13.4, 8.3,8.2,0, 53], [-5.41, 13.3,3.2,12.7, 7.9,9.6,-3, 52]),
+  shot(-14, -5.4, [-14, -3.2,.6,19.4, 7.6,7.6,0, 52], [-6.9, 1,1.2,17, 8.2,8.2,0, 56], [-5.41, 2.4,1.7,16, 8.4,9.2,-1, 54]),
   shot(-5.4, 0, [21,40,-60, 1,63,-112, 47], [13,47,-55, 0,66,-112, 50]),
   // HAM1: four blows open the shell, a quarter each, and light the hall we are in
   shot(0, 8, [0,30,6, 0,60,-112, 48], [0,24,40, 0,54,-90, 48], [0,13,84, 0,47,-60, 47]),
-  shot(8, 16, [6,2.5,16.5, 0,8,-6, 58], [-4,5,15.5, 0,10,-8, 55]),
+  shot(8, 12, [15,5,13, -2,8,-5, 48], [13.4,4,14.4, -1,8,-5, 46]),
+  shot(12, 16, [-13,3.5,9, 2,7.5,-6, 52], [-11,2.6,11.4, 2,8.5,-6, 50]),
   // the wail falls: the voice, then the basins it runs down; the unison run
-  shot(16, 24, [-21,-.5,43.5, -9,16,-60, 44], [-12.5,-1.5,44, -9,21,-60, 40]),
+  shot(16, 24, [-22.5,-.9,44, -9,24,-60, 57], [-14,-1.5,44.5, -8,27,-60, 54]),
   shot(24, 32, [-42,42,-32, -62,46,-72, 52], [-40,24,-24, -60,24,-60, 52], [-38,8,-14, -58,8,-42, 54]),
   shot(32, 36, [27.5,5.5,17, 35,0,9, 58], [29.5,2.2,20, 35,-.5,9.5, 52]),
   shot(36, 39.5, [-52,48,-64, -60,16,-36, 60], [-50,24,-36, -56,-2,-6, 62]),
   // HAM2: a cut a chord, each just before it, so the blow and its answer are both seen
   shot(39.5, 41.5, [-42,58,-46, -8,96,-112, 50], [-37,62,-54, -8,99,-112, 48]),
   shot(41.5, 43.5, [24,.8,15.5, 17,20,-60, 60], [21.5,.4,12.5, 18,17,-60, 60]),
-  shot(43.5, 45.5, [-27,3.6,7, -19.5,-.5,-20, 54], [-25,2.8,5.4, -19.5,-1,-20, 50]),
+  shot(43.5, 45.5, [-28,-1.5,3, -12,24,-60, 66], [-26.4,-1.6,2, -11,26,-60, 64]),
   shot(45.5, 48, [0,20,30, 0,74,-112, 52], [0,21,8, 0,74,-112, 56]),
   shot(48, 56, [13.5,5,-14, 25,2.5,-22, 46], [18.5,6.4,-11, 25,2,-22, 42]),
-  shot(56, 63.5, [-50,44,-190, 0,36,-30, 56], [-70,55,-161, 0,38,-44, 58]),
+  shot(56, 63.5, [-50,34,-190, -4,70,-70, 66], [-68,46,-164, -4,72,-84, 66]),
   shot(63.5, 72, [-6.2,.6,40.5, -13,-.8,34, 44], [-8.4,-.6,42, -14,1,26, 42]),
   shot(72, 76, [-19,9.5,36, -27,-1,25, 46], [-23,7.5,37.5, -26.5,-1.4,25, 42]),
-  shot(76, 80, [52,50,-66, 60,18,-38, 60], [50,24,-36, 56,-2,-6, 62]),
+  shot(76, 80, [38,16,-16, 60,28,-62, 56], [42,8,-8, 58,26,-58, 58]),
   // SOLVET: wheel, brass. Then the floor drops out
   shot(80, 87.5, [-10.5,.4,21, -14,1,11, 50], [-4.5,-2.6,17, -15,5,6, 56]),
   shot(87.5, 96, [35,2,-8.5, 16,10,-60, 57], [30.5,2.4,-9.2, 16,11,-60, 52]),
   shot(96, 104, [0,-3,82, 0,42,-90, 41], [0,-2,70, 0,44,-90, 41]),
   // BREAK: blow, answer, and up
   shot(104, 108.4, [-17,3.6,5.4, -21.5,-1,-8, 50], [-19.5,2,4, -21.5,-.6,-8, 46]),
-  shot(108.4, 116, [-36,4,-44, -2,42,-112, 60], [-42,46,-46, 0,66,-112, 58]),
+  shot(108.4, 116, [-40,84,-76, 2,80,-114, 58], [-37,66,-74, 6,68,-113, 56], [-30,50,-78, 8,60,-112, 58]),
   shot(116, 122, [-36,-3,-7, -11,24,-70, 62], [-32,-2,-6, -11,24,-70, 58]),
-  shot(122, 128, [-70,4,-34, -24,62,-112, 66], [-72,22,-42, -20,66,-112, 62]),
-  shot(128, 135.5, [-50,20,-26, 20,56,-112, 60], [-59,38,-54, 10,59,-112, 60]),
+  shot(122, 128, [-92,54,-40, -30,38,-92, 60], [-82,44,-46, -32,44,-96, 58]),
+  shot(128, 131.5, [20,30,-60, 120,46,-60, 62], [16,32,-54, 118,54,-104, 60]),
+  shot(131.5, 135.5, [-34,16,-188, 60,70,-70, 66], [-24,24,-192, 60,68,-70, 64]),
   // HAMMERS: every quarter a blow
   shot(135.5, 139.5, [21.5,3,6.5, 19.5,.4,-3, 46], [18.5,2,5.4, 19.5,.6,-3, 40]),
   shot(139.5, 143.5, [50,66,-46, 6,92,-112, 52], [44,74,-52, 4,94,-112, 48]),
-  shot(143.5, 147.5, [-20.5,2.2,7, -20,.4,-6, 50], [-18.5,1,5, -21,-.2,-6, 44]),
+  shot(143.5, 147.5, [-58,58,-66, -28,82,-107, 58], [-46,60,-62, -20,88,-107, 60]),
   shot(147.5, 151.5, [-64,98,-68, -10,80,-112, 56], [-56,88,-72, -8,84,-112, 52]),
   shot(151.5, 155.5, [32,3.4,-12, 22,3,-22, 50], [28,3,-12.5, 22,3.4,-22, 44]),
   shot(155.5, 161, [2,20,-52, 0,75,-112, 70], [0,24,24, 0,62,-112, 58]),
   // the pour, and the metal running out to every machine
-  shot(161, 165.9, [0,64,78, 0,40,-60, 62], [0,56,56, 0,38,-60, 58]),
+  shot(161, 163, [-46,36,-46, -64,56,-86, 52], [-43,43,-55, -65,53,-88, 53]),
+  shot(163, 165.9, [26,32,68, -10,33,-70, 58], [20,26,58, -9,32,-70, 58]),
   shot(165.9, 172, [-72,50,-78, -6,8,-20, 52], [-42,37,-32, 1,-2,5, 54]),
-  shot(172, 178, [-20,.2,46, -9,8,0, 48], [-15,-.4,44, -11,8,0, 48]),
-  shot(178, 184, [19,7,39, 27,-1,27, 50], [22,4,39.5, 27,0,26, 46]),
-  shot(184, 190, [-3,-1,21, 0,24,-60, 62], [3,3.5,20, 0,28,-60, 58]),
+  shot(172, 178, [-26,66,-52, 2,99,-112, 54], [-18,62,-46, 2,98,-112, 52]),
+  shot(178, 184, [31,4.6,40, 26.6,0,26, 48], [25,3,41, 27,.4,25, 46]),
+  shot(184, 190, [-8,2,8, 2,8,-5, 60], [-5.4,3,8.6, 3,8.6,-5, 56]),
   // it goes out, in one take; and turns, and is a moon
   shot(190, 204, [0,28,24, 0,54,-90, 56], [0,20,58, 0,48,-70, 50], [0,13,82, 0,45,-60, 46]),
   shot(204, 210, [-30,2.2,41, 4,28,-60, 54], [-26,3.2,38, 2,31,-60, 52]),
@@ -385,7 +402,8 @@ const FILM = [
   shot(240, 252, [-16,38,2, 0,60,-112, 33], [12,45,-14, 0,60.5,-112, 36]),
   shot(252, 260, [26,1.6,17.5, 16,21,-60, 60], [22.5,.6,13.5, 17.5,18,-60, 58]),
   // the marble's tune: six bells, six colours; silver
-  shot(260, 264, [2,2.4,33.5, -4.5,5.4,10, 60], [5.5,3.2,36, -4,6.8,8, 57]),
+  shot(260, 261.8, [-15,-1.6,31, -4,12,-20, 58], [-16.4,-1.2,32, -4,13,-20, 56]),
+  shot(261.8, 264, [-24,1,33, -4,17,-20, 46], [-23,2.2,31, -5,19,-24, 42]),
   shot(264, 268, [0,39,2, 0,61,-112, 35], [0,30,46, 0,56,-112, 36]),
   shot(268, 279.3, [268, 7.6,3.2,12.5, 4.6,7.6,0, 50], [271.2, 7,4.6,11.6, 4.5,9.2,0, 47], [273, 6.6,2.2,10.4, 4.5,4.4,.6, 46], [274.7, 6,-1.4,8.6, 4.5,-4.6,2, 45], [279.3, 4.7,-1.7,4.4, 4.5,-5.5,2.15, 40]),
 ].flat();
@@ -401,15 +419,15 @@ export default {
   mix: {
     horns: [[HAM1, .41], [IRAE1, .38], [HAM2, .41], [SWELL, .64], [BREAK, .38], [HAMMERS, .38], [EBB, .75]],
     organ: [[HAM1, .32], [WAIL1, .27], [HAM2, .34], [WAIL2, .27], [SOLVET, .32], [BREAK, .3], [HAMMERS, .34], [DIES, .32], [EBB, .52], [EMBERS, .6], [TUNE, .75]],
-    chimes: 1, bowwheel: [[HAM1, .6], [EBB, .75]], theremin: [[HAM1, .51], [EBB, .68]],
+    chimes: 1, bowwheel: [[HAM1, .6], [EBB, .75]], theremin: [[HAM1, .51], [SOLVET, .6], [BREAK, .6], [DIES, .6], [EBB, .68], [LAST, .5]],
     staircase: [[HAM1, .41], [IRAE1, .38], [FALL1, .46], [HAM2, .41], [IRAE2, .38], [FALL2, .46], [SOLVET, .6]],
-    marimba: [[HAM1, .24], [IRAE1, .34], [WAIL1, .17], [FALL1, .38], [HAM2, .24], [IRAE2, .34], [WAIL2, .17], [FALL2, .39], [SOLVET, .41], [HAMMERS, .29], [FLARE, .45], [DIES, .26], [EBB, .3], [EMBERS, .27]],
+    marimba: [[HAM1, .24], [IRAE1, .34], [WAIL1, .17], [FALL1, .38], [HAM2, .24], [IRAE2, .34], [WAIL2, .17], [FALL2, .39], [SOLVET, .41], [HAMMERS, .29], [FLARE, .45], [DIES, .26], [EBB, .3], [EMBERS, .27], [QUANTUS, .8]],
     dulcimer: [[HAM1, .41], [IRAE1, .6], [FALL1, .75], [HAM2, .41], [IRAE2, .6], [FALL2, .75]],
-    bass: [[HAM1, .49], [EBB, .75]], pogo: .72, riff: 1, bowls: .85,
+    bass: [[HAM1, .75], [EBB, .75]], pogo: [[HAM1, .85], [EBB, .72]], riff: [[HAM1, 1], [SOLVET, .8], [BREAK, 1]], bowls: .85,
   },
   master: { near: .25, trim: .55,
-    gain: [[0, -3], [WAIL1 - .1, -3.3], [WAIL1, -3.6], [FALL1, -4], [HAM2 - .3, -4.5], [HAM2, -2], [WAIL2, -2.3], [FALL2, -3.6], [SOLVET, -4], [SWELL - .1, -2.6], [SWELL, -5], [BREAK - .1, -3.6], [BREAK, -3.8],
-           [HAMMERS, -2.6], [FLARE, -1.6], [DIES, 0], [EBB - 4, -1.2], [EBB, 0], [EMBERS, -1.5], [QUANTUS, 0], [TUNE, 1.2], [END, 1.2]] },
+    gain: [[0, -3], [WAIL1 - .1, -3.3], [WAIL1, -3.6], [FALL1, -4], [HAM2 - .3, -4.5], [HAM2, -2], [WAIL2, -2.3], [FALL2, -3.6], [SOLVET, -4], [SWELL - .1, -2.6], [SWELL, -5], [BREAK - .1, -3.6], [BREAK, -3.8], [FLASH - .1, -3.4], [FLASH, -2],
+           [HAMMERS, -2.6], ...AIR, [FLARE, -1.6], [DIES, 0], [EBB - 4, -1.2], [EBB, 0], [EMBERS, -1.5], [QUANTUS, 0], [TUNE, 1.2], [END, 1.2]] },
   filmCarry: true,
   film: FILM,
   // where the machines stand (x, z, yaw, lift): tall ones at the back on either side, a window in the middle for the
@@ -423,17 +441,20 @@ export default {
   world: {
     form: _form,
     blows: [HAM1, HAM2].flatMap(b => [0, 2, 4, 6].map(o => [b + o, 1])),                       // the four hammer chords, twice
-    answers: [...[0, 2, 4, 6].map(o => [HAM2 + 1 + o, 1]), ...[WAIL1, WAIL2, DIES].flatMap((b, i) => Array.from({ length: i === 2 ? 16 : 8 }, (_, k) => [b + 1 + 2 * k, i ? .95 : .8]))],   // the great drum, off the beat
+    answers: [...[0, 2, 4, 6].map(o => [HAM2 + 1 + o, 1]), ...[WAIL2, DIES].flatMap((b, i) => Array.from({ length: i ? 16 : 8 }, (_, k) => [b + 1 + 2 * k, .95]))],   // the great drum, off the beat
+    crown: [[WAIL1, .6], [WAIL1 + 4, .55], [WAIL1 + 8, .52], [WAIL1 + 12, .5], [FALL1, .75], [IRAE2, .8], [IRAE2 + 4, .8], [FALL2, .85], [M(20, 1), .8], [M(21, 1), .8], [M(23), .85], [M(23, 3), .88],
+      [BREAK, .85], [M(27), .9], [M(28), .86], [M(29), .92], [M(30), .9], [M(31), .95], [FLASH, 1, 'all'], [M(33, 1), 1], [M(33, 3), .95], [HAMMERS, 1], [FLARE, 1, 'all'], [DIES, 1]],   // the rams' other strokes: every crash and the wail's square downbeats
+    pulse: D.kick.filter(([b]) => b >= EBB && b < TUNE).map(([b, v]) => [b, v]),               // the drum, once there is nothing left to hit
     walk: STEPS.map(([b, , , d]) => [r4(b), d]),                                               // the hammers' march, every quarter
-    falls: [[FALL1, 8], [FALL2, 8]], pour: [FLARE, 3], sparks: [27, 29, 31].map(m => [M(m, .5), 3.5]),
+    falls: [[FALL1, 8], [FALL2, 8]], pour: [FLARE, 3], flash: [[FLASH, 4.6, 1], [M(33, 1), 1.7, 1], [M(33, 3), .8, 1]],                          // E major: every furnace on the wall thrown open
     heat: [[0, .8], [WAIL1, .85], [FALL1, .7], [HAM2 - .1, .66], [HAM2, .9], [WAIL2, .95], [SOLVET, .76], [SWELL - .1, .7], [SWELL + 1, .42], [BREAK - .1, .46], [BREAK, .85], [FLASH, 1], [HAMMERS, .96], [FLARE, 1.12], [DIES, 1], [EBB - .1, .95],
            [EBB + 1, .7], [M(53), .46], [EMBERS, .26], [QUANTUS, .10], [TUNE, .05], [LAST, 0], [END, 0]],
     cold: [[M(51), 0], [M(54), .25], [M(59), .8], [QUANTUS, 1], [END, 1]], face: [[M(50), M(62)]],     // the cold light, and when the ball turns its face to us
     tune: [0, 1.5, 2, 3, 4, 7].map(o => TUNE + o),                                               // six bells, six temper colours: straw, bronze, purple, peacock, pale blue, silver
     choir: [...sung(lead, 's'), ...sung(alto, 'a'), ...sung(bassline, 'b'), ...P.horns.map(([b, n, v, d]) => [b, num(n), d, v, 'h']), ...P.organ.map(([b, n, v, d]) => [b, num(n.split('|')[0]), d, v, 'o'])],
     // the two stairs: the tune's own line, and whoever goes down under it (the wail an octave lower, the horns in the Dies)
-    falls1: sung(lead, 's').filter(([b]) => b >= IRAE1 && b < QUANTUS && !inRun(b)).map(e => e.slice(0, 3)),
-    falls2: [...P.bowwheel.filter(([b, , , d]) => (inSec(b, WAIL1, FALL1) || inSec(b, WAIL2, FALL2)) && d < 4), ...tops(P.horns.filter(([b]) => inSec(b, DIES, EMBERS) || inSec(b, IRAE1, WAIL1) || inSec(b, IRAE2, WAIL2) || inSec(b, SOLVET, HAMMERS)))].map(([b, n, , d]) => [b, num(n), d]),
+    falls1: FLIGHTS.concat(sung(lead, 's').filter(([b]) => b >= IRAE1 && b < QUANTUS && !inRun(b) && !inSec(b, FLARE, DIES) && ![27, 29, 31].some(m => inSec(b, M(m), M(m + 1)))).map(e => e.slice(0, 3))),
+    falls2: [...P.bowwheel.filter(([b, , , d]) => (inSec(b, WAIL1, FALL1) || inSec(b, WAIL2, FALL2)) && d < 4), ...tops(P.horns.filter(([b]) => inSec(b, DIES, EMBERS) || inSec(b, IRAE1, WAIL1) || inSec(b, IRAE2, WAIL2) || inSec(b, SOLVET, SWELL) || inSec(b, BREAK, HAMMERS)))].filter(([b]) => !inSec(b, FLARE, DIES)).map(([b, n, , d]) => [b, num(n), d]).concat(sung(bassline, 'b').filter(([b]) => inSec(b, SWELL, BREAK)).map(e => e.slice(0, 3)), FLIGHTS),
   },
   melody: seat(lead, .16, .32), alto: { delay: 0, notes: seat(alto, .11, .18) }, bass: { delay: 0, notes: seat(bassline, .13, .22) },   // (the lead over its own choir)
   parts: P, drums: D,

@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
 import { CROWD, CROWD2, CUES, planOf, buildRoom } from './helpers/room-contract.js';   // (first: it installs the fake DOM rooms build under)
 import { disposeTree, STAGE } from '../src/rooms/common.js';
 import room, { SPINE_AT } from '../src/rooms/furnace.js';
-import { solveFurnace, choirTable, stairAt, qrot, hammerDir, FACE, SUN, MAUL, MAX_HITS, PARK, ROWS, STEPS, STEP_TOP } from '../src/rooms/furnace-score.js';
+import { solveFurnace, choirTable, stairAt, qrot, hammerDir, FACE, SUN, MAUL, MAX_HITS, PARK, ROWS, STEPS, STEP_TOP, MAX_SPIN } from '../src/rooms/furnace-score.js';
 import { WELL } from '../src/rooms/furnace-floor.js';
 import { SONGS } from '../src/songs/index.js';
 import song from '../src/album/tracks/furnace.js';
@@ -18,11 +19,26 @@ void SONGS;
 describe('The Furnace: the song forges the moon', () => {
   it('every directed blow is a hit, on its beat', () => {
     expect(G.hits.length).toBeGreaterThan(40); expect(G.all.length).toBeLessThanOrEqual(MAX_HITS);
-    for (const [b] of [...W.blows, ...W.answers, ...W.walk]) expect(Math.min(...G.hits.map(h => Math.abs(h.t - at(b)))), `beat ${b}`).toBeLessThan(1e-6);
+    for (const [b] of [...W.blows, ...W.answers, ...W.walk, ...W.crown]) expect(Math.min(...G.hits.map(h => Math.abs(h.t - at(b)))), `beat ${b}`).toBeLessThan(1e-6);
     for (let i = 1; i < G.hits.length; i++) expect(G.hits[i].t).toBeGreaterThan(G.hits[i - 1].t);
   });
   it('the ball is turned so that each crater lies under its hammer when the blow lands', () => {
     for (const h of G.hits){ const w = qrot(G.q(h.t), h.p), d = hammerDir(h.h); expect(len(h.p)).toBeCloseTo(1, 5); expect(dot(w, d) / len(d), `t ${h.t}`).toBeGreaterThan(.99999); }
+  });
+  it('every loud crash of the hot sections is a stroke on the ball', () => {
+    const loud = song.drums.crash.map(c => Array.isArray(c) ? c : [c, 1]).filter(([b, v = 1]) => v >= .8 && G.heat(at(b)) > .3); expect(loud.length).toBeGreaterThan(10);
+    for (const [b] of loud) expect(Math.min(...G.hits.map(h => Math.abs(h.t - at(b)))), `crash ${b}`).toBeLessThan(.01);
+  });
+  it('the ball never spins faster than a thing that size may', () => {
+    let q = G.q(0).slice(), top = 0; for (let t = .01; t < G.P; t += .01){ const k = G.q(t).slice(); top = Math.max(top, 2 * Math.acos(Math.min(1, Math.abs(q.reduce((s, v, i) => s + v * k[i], 0)))) / .01); q = k; } expect(top).toBeLessThan(MAX_SPIN);
+  });
+  it('the pour runs down the stair: the last basin is dark at first and full by the wail', () => {
+    const o = new Float32Array(STEPS * 4), lv = (w, b, s) => { stairAt(G, w, at(b), o); return o[s * 4]; };
+    for (const w of [0, 1]){ expect(lv(w, 161.5, STEPS - 1)).toBeLessThan(.2); expect(lv(w, 162.2, 2)).toBeGreaterThan(.8); expect(lv(w, 162.2, STEPS - 1)).toBeLessThan(.2); expect(lv(w, 164, STEPS - 1)).toBeGreaterThan(.8); }
+    expect(G.pour(at(160.9))).toBe(0); expect(G.pour(at(163))).toBeGreaterThan(.9);
+  });
+  it('the sparks and the spray are drawn from both sides (a streak faces whichever way it flies)', () => {
+    const { b } = buildRoom(room), S = []; b.group.traverse(o => { if (o.geometry?.isInstancedBufferGeometry && /gl_Position = vec4\(s \/ uPx/.test(o.material?.vertexShader || '')) S.push(o.material); }); expect(S.length).toBeGreaterThan(1); for (const m of S) expect(m.side).toBe(THREE.DoubleSide); disposeTree(b.group); b.dispose();
   });
   it('a hammer touches the metal on its blows, and never goes through it', () => {
     for (const h of G.hits) expect(Math.abs(G.gap(h.h, h.t)), `t ${h.t}`).toBeLessThan(1e-3);

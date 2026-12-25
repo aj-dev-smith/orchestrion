@@ -17,7 +17,10 @@
        heat(t) 0..1         temper(t) 0..1 the cold light coming      tune [t × 6]
        notes  [{ t, end, row, v, voice }]   the choir, for the wall     wails [[{ t, end, step }], [...]]
      }
-   Data (song.world, all in beats): blows, answers, walk, falls, pour, heat, cold, choir [[beat, midi, beats,
+       pulse(t)             the great drum once the hammers are done: a heartbeat in what is left of the glow
+       tilt(t) pourAt(w, s) the pour: how far the crucibles are over; when the metal reaches basin s
+   Data (song.world, all in beats): blows [beat, force], crown [beat, force, 'all'?] (the other strokes of the rams),
+   answers, walk, pulse [beat, v], falls, pour, heat, cold, choir [[beat, midi, beats,
    vel, voice]…], falls1 / falls2 [[beat, midi, beats]…], tune [beat × 6]. A song that says nothing is
    beaten by its own drums.
    ============================================================ */
@@ -27,7 +30,10 @@ export const SUN = { x: 0, y: 60, z: -112, R: 33 };
 export const TILT = 17 * D2R, CROWN = [128, 52, 170, 10, 90].map(a => a * D2R);   // 0..3 the rams (upper left, upper right, left, right) · 4 the Maul
 export const MAUL = 4, HAMMERS = 5;
 export const ROWS = 48, ROW0 = 36, STEPS = 14, STEP_TOP = 80;       // the wall: a terrace a semitone from C2 · the stairs: G#5 down to G4
-export const MAX_HITS = 84;
+export const MAX_HITS = 112;
+/** the ball is still for a moment after a blow and just before the next; in between it turns, and never faster than MAX_SPIN (rad/s) */
+export const HOLD = .1, STILL = .09, MAX_SPIN = 3.5;
+const turnT = g => Math.max(.02, Math.min(g - Math.min(HOLD, g * .25) - Math.min(STILL, g * .22), 1.7));
 export const PARK = 25, REST = 13;                                    // a hammer withdrawn · at rest over the work
 
 export const hammerDir = h => { const a = CROWN[h], c = Math.cos(TILT), s = Math.sin(TILT); return [Math.cos(a), Math.sin(a) * c, Math.sin(a) * s]; };
@@ -66,27 +72,28 @@ export const FACE = (() => { const down = axis([1, 0, 0], -10 * D2R), roll = axi
 function forge(blows){
   const R = rng(1874), pool = [...SEAS.map(s => ({ p: geo(s[0], s[1]), r: s[2] * D2R, sea: 1, rays: 0 })), ...CRATERS.map(s => ({ p: geo(s[0], s[1]), r: s[2] * D2R, sea: 0, rays: s[3] || 0, named: 1 }))];
   const last = { p: geo(TYCHO[0], TYCHO[1]), r: TYCHO[2] * D2R, sea: 0, rays: 1.5 };
-  for (let k = 0; k < 900 && pool.length < 150; k++){                                                    // the rest of the highlands, mostly south and east
+  for (let k = 0; k < 3000 && pool.length < 230; k++){                                                    // the rest of the highlands, mostly south and east
     const lat = -78 + 140 * R(), lon = -78 + 156 * R(), r = (1.1 + 2.3 * R() * R()) * D2R, p = geo(lat, lon); if (R() > (lat < -12 ? 1 : lon > 5 ? .35 : .15)) continue;
     if ([...pool, last].every(o => Math.acos(clamp(dot(o.p, p), -1, 1)) > (o.r + r) * (o.sea ? .85 : 1.05))) pool.push({ p, r, sea: 0, rays: 0 });
   }
-  const seas = Math.min(SEAS.length, blows.filter(b => b.great).length), n = blows.length;
+  // (the seas go to the great blows, or to any heavy blow with the time to bring one round)
+  const n = blows.length, NS = SEAS.length, broad = b => b.great || b.f >= .8;
+  const SEA_WORTH = 1.6, pick = (c, P) => { const near = c.slice(0, 5); for (let i = 5, k = 0; i < c.length && k < 3; i++) if (c[i][1] >= 0 && P[c[i][1]].sea){ near.push(c[i]); k++; } return near; };
   // whole beams: { q, used, cost, path }
   let beam = []; const d0 = blows[0] ? hammerDir(blows[0].h) : [0, 1, 0];
-  pool.forEach((s, i) => { if (!!s.sea !== !!blows[0]?.great) return; for (let k = 0; k < 24; k++){ const q = qmul(axis(d0, k / 24 * Math.PI * 2), between(s.p, d0)), N = qrot(q, [0, 0, 1]); beam.push({ q, used: [i], cost: 2.2 * Math.max(0, N[2] - .72) + 1.2 * Math.max(0, .25 - N[1]), path: [q] }); } });
-  beam.sort((a, b) => a.cost - b.cost); beam = beam.slice(0, 260); let left = seas - (blows[0]?.great ? 1 : 0);
+  pool.forEach((s, i) => { if (!!s.sea !== !!(blows[0] && broad(blows[0]))) return; for (let k = 0; k < 24; k++){ const q = qmul(axis(d0, k / 24 * Math.PI * 2), between(s.p, d0)), N = qrot(q, [0, 0, 1]); beam.push({ q, used: [i], cost: 2.2 * Math.max(0, N[2] - .72) + 1.2 * Math.max(0, .25 - N[1]), path: [q] }); } });
+  beam.sort((a, b) => a.cost - b.cost); beam = beam.slice(0, 260);
   for (let j = 1; j < n; j++){
-    const b = blows[j], d = hammerDir(b.h), gap = Math.max(.12, b.t - blows[j - 1].t), next = [], end = j === n - 1;
+    const b = blows[j], d = hammerDir(b.h), gap = Math.max(.12, b.t - blows[j - 1].t), T = turnT(gap), next = [], end = j === n - 1;
     for (const s of beam){ const pd = qrot(qinv(s.q), d), used = new Set(s.used);
       const cand = []; if (end) cand.push([Math.acos(clamp(dot(last.p, pd), -1, 1)), -1]);
-      else pool.forEach((o, i) => { if (used.has(i) || (o.sea ? !b.great : b.great && left > 0)) return; const a = Math.acos(clamp(dot(o.p, pd), -1, 1)); if (a < 1.3) cand.push([a, i]); });
+      else pool.forEach((o, i) => { if (used.has(i) || (o.sea && !broad(b))) return; const a = Math.acos(clamp(dot(o.p, pd), -1, 1)); if (a < 1.3) cand.push([a, i]); });
       cand.sort((x, y) => x[0] - y[0]);
-      for (const [a, i] of cand.slice(0, 5)){ const o = i < 0 ? last : pool[i], q = qmul(between(qrot(s.q, o.p), d), s.q), N = qrot(q, [0, 0, 1]);
-        next.push({ q, used: [...s.used, i], path: [...s.path, q], cost: s.cost + (a / Math.min(1, gap)) ** 2 - (o.rays ? .3 : o.named ? .1 : 0) + 1.6 * Math.max(0, N[2] - .8) + .8 * Math.max(0, .15 - N[1]) }); }
+      for (const [a, i] of pick(cand, pool)){ const o = i < 0 ? last : pool[i], q = qmul(between(qrot(s.q, o.p), d), s.q), N = qrot(q, [0, 0, 1]);
+        next.push({ q, used: [...s.used, i], path: [...s.path, q], cost: s.cost + (a / Math.min(1, gap)) ** 2 + 60 * Math.max(0, 1.5 * a / T - .9 * MAX_SPIN) ** 2 - (o.sea ? SEA_WORTH * (b.great ? 1 : .8) : 0) - (o.rays ? .3 : o.named ? .1 : 0) + 1.6 * Math.max(0, N[2] - .8) + .8 * Math.max(0, .15 - N[1]) }); }
     }
-    if (b.great && left > 0) left--;
     if (!next.length){ for (const s of beam) next.push({ q: s.q, used: [...s.used, -2], path: [...s.path, s.q], cost: s.cost }); }
-    next.sort((a, b) => a.cost - b.cost); beam = next.slice(0, 40);
+    next.sort((a, b) => a.cost - b.cost); beam = next.slice(0, 48);
   }
   const best = beam[0]; if (!best) return [];
   return blows.map((b, j) => { const i = best.used[j], o = i === -1 ? last : i === -2 ? { p: qrot(qinv(best.path[j]), hammerDir(b.h)), r: 1.4 * D2R, sea: 0, rays: 0 } : pool[i]; return { ...b, dir: hammerDir(b.h), p: o.p, r: o.r, sea: o.sea, rays: o.rays, q: best.path[j] }; });
@@ -104,9 +111,10 @@ export function solveFurnace(cues){
   const raw = [], directed = list(W.blows).length || list(W.answers).length;
   const blowL = directed ? list(W.blows) : lane('crash'), ansL = directed ? list(W.answers) : lane('kick').filter(h => h[0] % 2 === 0), walkL = list(W.walk);
   blowL.forEach(([b, f], i) => raw.push({ t: at(b), f, h: i % 4, great: 1, all: i % 4 === 3 }));
+  (Array.isArray(W.crown) ? W.crown.filter(e => Array.isArray(e) && Number.isFinite(e[0]) && Number.isFinite(e[1])) : []).forEach(([b, f, k], i) => raw.push({ t: at(b), f, h: [1, 2, 0, 3][i % 4], great: 0, all: k === 'all' }));
   ansL.forEach(([b, f], i) => raw.push({ t: at(b), f: f * .9, h: MAUL, great: i < 4 ? 1 : 0 }));
   walkL.forEach(([b, d], i) => raw.push({ t: at(b), f: .8 + .2 * i / walkL.length, h: [2, 0, 1, 3][i % 4], great: d > 1 && i < walkL.length - 1 ? 1 : 0, all: d > 1 }));
-  raw.sort((a, b) => a.t - b.t); const blows = raw.filter((b, i) => b.t > 0 && b.t < P && (!i || b.t - raw[i - 1].t > .02)).slice(0, MAX_HITS - 12);
+  raw.sort((a, b) => a.t - b.t); const blows = raw.filter((b, i) => b.t > 0 && b.t < P && (!i || b.t - raw[i - 1].t > .02)).slice(0, MAX_HITS - 24);
   const hits = forge(blows);
   // a chord for the whole crown: the other three rams land with it, wherever the ball lies
   const extra = []; for (const b of hits) if (b.all) for (let h = 0; h < 4; h++) if (h !== b.h && hits.length + extra.length < MAX_HITS) extra.push({ ...b, h, dir: hammerDir(h), p: qrot(qinv(b.q), hammerDir(h)), r: (2.2 + .9 * h) * D2R * .8, sea: 0, rays: 0, great: 0, extra: 1 });
@@ -119,14 +127,13 @@ export function solveFurnace(cues){
     let l = 0; for (let i = 0; i < 4; i++){ out[i] = a[i] * k0 + b[i] * k1 * g; l += out[i] * out[i]; } l = Math.sqrt(l); for (let i = 0; i < 4; i++) out[i] /= l; return out; };
   const prevHit = t => { let lo = 0, hi = n; while (lo < hi){ const m = (lo + hi) >> 1; if (hits[m].t <= t) lo = m + 1; else hi = m; } return lo - 1; };
   const wrap = t => t < 0 ? t : t % P;
-  const HOLD = .1, STILL = .09;                              // (still for a moment after the blow, and just before the next)
   function q(t, out = [0, 0, 0, 1]){ const u = wrap(t), i = prevHit(u); if (!n){ for (let k = 0; k < 4; k++) out[k] = FACE[k]; return out; }
     if (i < 0) return t >= P ? slerp(FACE, hits[0].q, smooth(u / Math.max(.1, Math.min(2.2, hits[0].t - .1))), out) : slerp(hits[0].q, hits[0].q, 0, out);   // (a new lap: from the face, back to work)
     if (i === n - 1) return slerp(hits[i].q, FACE, smooth((u - faceT[0]) / (faceT[1] - faceT[0])), out);
-    const a = hits[i], b = hits[i + 1], g = b.t - a.t, T = Math.min(g - Math.min(HOLD, g * .25) - Math.min(STILL, g * .22), 1.7), t0 = b.t - Math.min(STILL, g * .22) - T;
+    const a = hits[i], b = hits[i + 1], g = b.t - a.t, T = turnT(g), t0 = b.t - Math.min(STILL, g * .22) - T;
     return slerp(a.q, b.q, smooth((u - t0) / T), out); }
   function turned(t){ const u = wrap(t), i = prevHit(u); if (i < 0 || !n) return 0; if (i === n - 1) return cum[i] + angleOf(hits[i].q, FACE) * smooth((u - faceT[0]) / (faceT[1] - faceT[0]));
-    const a = hits[i], b = hits[i + 1], g = b.t - a.t, T = Math.min(g - Math.min(HOLD, g * .25) - Math.min(STILL, g * .22), 1.7), t0 = b.t - Math.min(STILL, g * .22) - T; return cum[i] + turnTo[i + 1] * smooth((u - t0) / T); }
+    const a = hits[i], b = hits[i + 1], g = b.t - a.t, T = turnT(g), t0 = b.t - Math.min(STILL, g * .22) - T; return cum[i] + turnTo[i + 1] * smooth((u - t0) / T); }
 
   /* the hammers. A stroke is as long as its wait (rhythm as height); steam drives it down, so it is faster than a
      fall; it stays a moment in the dent, then is drawn back. After its last blow it withdraws, one a bar. */
@@ -164,26 +171,41 @@ export function solveFurnace(cues){
   const kick = t => { const u = wrap(t); let s = 0; for (let i = prevHit(u), k = 0; i >= 0 && k < 6; i--, k++) s = Math.max(s, hits[i].f * Math.exp(-(u - hits[i].t) / .42)); return s; };
   const tune = (Array.isArray(W.tune) ? W.tune.filter(Number.isFinite) : []).slice(0, 6).map(at); while (tune.length < 6) tune.push(P - 3 + tune.length * .3);
 
+  const pT0 = pourB ? at(pourB[0]) : 0, pT1 = pourB ? at(pourB[0] + pourB[1]) : 0, flashes = list(W.flash).map(([b, d, f]) => [at(b), at(b + d), f]), beats = list(W.pulse).map(([b, v]) => [at(b), v]).sort((a, b) => a[0] - b[0]);
   const G = { P, at, beat, rollT, hits, all, wails, notes: choir, tune, lastT, q, turned, gap, kick, prevHit, wrap,
     first: hits[0]?.t ?? at(0),
     heat: t => heatE(Math.max(0, wrap(t))) * (t < P ? 1 : smooth(((t % P) - .15) / 1.9)),
     cold: t => list(W.cold).length ? cold(Math.max(0, wrap(t))) : smooth((wrap(t) - P * .82) / (P * .1)),
     /** last lap's moon, going out while the next lap's black shell comes up under it (0 on a first lap) */
     carry: t => t < P ? 0 : 1 - smooth(((t % P) - .1) / 1.5),
-    pour: t => { if (!pourB) return 0; const u = wrap(t); return smooth((u - at(pourB[0]) + .25) / .3) * (1 - smooth((u - at(pourB[0] + pourB[1])) / 1.6)); } };
+    pulse: t => { const u = wrap(t); let v = 0; for (let i = beats.length - 1, k = 0; i >= 0 && k < 4; i--){ const s = u - beats[i][0]; if (s < 0) continue; k++; v = Math.max(v, beats[i][1] * Math.min(1, s / .03) * Math.exp(-s / .38)); } return v; },
+    /** THE POUR. The crucibles go over in the bar before it: the first metal passes the lip ON the beat, and runs down
+        the stairs a basin at a time, to reach the foot as the bar ends */
+    tilt: t => { if (!pourB) return 0; const u = wrap(t); return smooth((u - pT0 + 1.5 * beat) / (1.9 * beat)) * (1 - smooth((u - pT1 - .3) / 2.4)); },
+    pourAt: s => pourB ? pT0 + (pT1 - pT0) * (.12 + .80 * s / (STEPS - 1)) : 1e9,
+    /** the flash: every furnace on the wall thrown open on a great chord (song.world.flash), 0..1 */
+    flash: t => { const u = wrap(t); let v = 0; for (const [a, z, f] of flashes){ if (u < a - .03 || u > z + 1.2) continue; v = Math.max(v, f * clamp((u - a + .03) / .05) * (.62 + .38 * Math.exp(-Math.max(0, u - a) / .35)) * (u > z ? Math.exp(-(u - z) / .28) : 1)); } return v; },
+    /** before the first blow the furnaces are banked: a few embers behind their shutters */
+    bank: t => clamp(1 - (t - (hits[0]?.t ?? at(0))) / .5) * (t < P ? 1 : 0),
+    /** each crucible's stream: [head, tail] 0..1 down its fall */
+    potHead: t => pourB ? clamp((wrap(t) - pT0) / Math.max(.05, G.pourAt(0) - pT0)) : 0, potTail: t => pourB ? clamp((wrap(t) - pT1 - .55) / .3) : 0,
+    pour: t => { if (!pourB) return 0; const u = wrap(t); return u < pT0 ? 0 : 1 - smooth((u - pT1 - .4) / 1.6); } };
   if (key) cache.set(key, G);
   return G;
 }
 
 /** the choir at time t → table (ROWS × 24 bays × RGBA bytes): R how far its mouths stand open, G the glow they leave.
     A voice sings from its own bays: the leads right of the ball, the altos left, basses and horns outside them, the
-    organ all round, and the same again behind us (the wall is a ring) */
+    organ here and there, and the same again behind us (the wall is a ring). The tune has the most mouths and the
+    hottest, from one side of the ball to the other: you can point at it as it climbs */
 export const BAYS = 24;
-const SECTOR = [[2, 3, 4, 13, 14], [19, 20, 21, 9, 10], [0, 1, 22, 23, 11, 12], [5, 6, 17, 18, 7, 16], Array.from({ length: 24 }, (_, i) => i)];
+const SECTOR = [[0, 1, 2, 3, 20, 21, 22, 23, 12, 13, 14], [18, 19, 5, 9, 10], [4, 19, 11, 12], [6, 17, 7, 16], [1, 5, 8, 11, 13, 16, 19, 23]], LOUD = [1, .56, .56, .50, .32];
 export function choirTable(G, t, out){
-  out.fill(0); const u = G.wrap(t), N = G.notes;
+  out.fill(0); const u = G.wrap(t), N = G.notes, bank = G.bank(t), fl = G.flash(t);
+  if (bank > 0) for (let i = 0; i < ROWS * BAYS; i++) out[i * 4] = 46 * bank;
+  if (fl > 0) for (let r = 0; r < ROWS; r++){ const pc = (r + ROW0) % 12, k = pc === 4 || pc === 8 || pc === 11 ? 1 : .62; for (let b = 0; b < BAYS; b++){ out[(r * BAYS + b) * 4] = 255 * fl * k; out[(r * BAYS + b) * 4 + 1] = 255 * fl * fl * k; } }   // (E G# B: the chord's own terraces hottest)
   for (let i = 0; i < N.length; i++){ const n = N[i]; if (n.t > u + .06) break; const since = u - n.end; if (since > 3) continue;
-    const on = clamp((u - n.t + .06) / .06), off = since > -.04 ? Math.exp(-(since + .04) / .12) : 1, k = n.voice === 4 ? .62 : 1, o = k * (.35 + .65 * n.v) * on * off, g = k * n.v * on * (since > 0 ? Math.exp(-since / .8) : 1);
+    const on = clamp((u - n.t + .06) / .06), off = since > -.04 ? Math.exp(-(since + .04) / .12) : 1, k = LOUD[n.voice], o = (n.voice ? k * (.45 + .55 * n.v) : 1) * on * off, g = (n.voice ? k * n.v : .75 + .25 * n.v) * on * (since > 0 ? Math.exp(-since / .8) : 1);
     for (const b of SECTOR[n.voice]){ const j = (n.row * BAYS + b) * 4; out[j] = Math.max(out[j], o * 255); out[j + 1] = Math.max(out[j + 1], g * 255); } }
   return out;
 }
@@ -197,7 +219,9 @@ export function stairAt(G, w, t, out){
     const m = n.step - p.step, T = Math.min(.42, Math.max(.1, (n.t - p.t) * .7)) , x = (u - (n.t - T)) / T * m, y = (u - n.t - .12) / T * m; if (x <= 0 || y >= m) continue;
     for (let k = 0; k < m; k++){ const s = (p.step + k) * 4, h = clamp(x - k), tl = clamp(y - k); if (h > tl){ out[s + 1] = Math.max(out[s + 1], h); out[s + 2] = tl; if (k) out[s + 3] = Math.max(out[s + 3], h * .8); } }
   }
-  if (pour > 0) for (let s = 0; s < STEPS; s++){ out[s * 4] = Math.max(out[s * 4], pour); out[s * 4 + 3] = Math.max(out[s * 4 + 3], pour); if (s < STEPS - 1){ out[s * 4 + 1] = Math.max(out[s * 4 + 1], clamp(pour * 3 - s * .1)); out[s * 4 + 2] = 0; } }
+  if (pour > 0) for (let s = 0; s < STEPS; s++){ const f = u - G.pourAt(s), nx = s < STEPS - 1 ? G.pourAt(s + 1) - G.pourAt(s) : .2; if (f < 0) continue;      // (the front: a basin fills, then runs over)
+    const l = clamp(f / .07) * pour; out[s * 4] = Math.max(out[s * 4], l); out[s * 4 + 3] = Math.max(out[s * 4 + 3], l);
+    const h = clamp(f / nx); if (pour > .5 && h >= out[s * 4 + 1]){ out[s * 4 + 1] = h; out[s * 4 + 2] = 0; } }
   return out;
 }
 /** heat (0 cold iron … 1.2 white) → [r, g, b], the same ramp as the shaders' */
