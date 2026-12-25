@@ -911,6 +911,7 @@ function buildWorld(keyName){
   // 'night'|'dawn'], …] — the room reads them as pure fns of songTime (a room may ignore them)
   rooms.cue({ storm: Array.isArray(S.storm) ? S.storm.filter(Number.isFinite) : null,
               sky: Array.isArray(S.sky) ? S.sky.filter(c => Array.isArray(c) && Number.isFinite(c[0]) && typeof c[1] === 'string') : null,
+              globe: S.globe && typeof S.globe === 'object' ? S.globe : null,   // (the Snow Globe room's weather: rooms/snowglobe-score.js)
               rollT: ROLL_T, beat: BEAT, P: ROLL_T + LOOP_T,
               drums: S.drums || null, melody: S.melody, loopBeats, start: ARM_AT });   // (the arena solves its pyro cues from these)
   curBuild = { S, view: stageView, wallW, P0, buildKit, kitMerge };
@@ -2252,7 +2253,7 @@ if (new URLSearchParams(location.search).has('debug')){
   document.body.appendChild(box);
   // dev handle for driving the scene from DevTools (look at a station, scrub, slow-mo)
   window.__dev = {
-    look(px, py, pz, tx, ty, tz){ cam.camera.position.set(px, py, pz); cam.target.set(tx, ty, tz); cam.orbit.target.set(tx, ty, tz); cam.orbit.update(); },
+    look(px, py, pz, tx, ty, tz){ cam.orbit.maxDistance = Math.max(cam.orbit.maxDistance, 1.1 * Math.hypot(px - tx, py - ty, pz - tz)); cam.camera.position.set(px, py, pz); cam.target.set(tx, ty, tz); cam.orbit.target.set(tx, ty, tz); cam.orbit.update(); },
     get t(){ return songTime; }, set t(v){ songTime = v; skipStrikes = true; },
     set rate(r){ playRate = r; },
     transport: () => ({ playing, songTime, ready: !!jplan?.solved, from: jplan?.from ?? null, spin: { ...jugSpin } }),

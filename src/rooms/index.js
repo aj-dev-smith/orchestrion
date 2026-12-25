@@ -35,6 +35,7 @@ import starship from './starship.js';
                                                      //   the kit's DEFAULT_STYLE
            update?(dt, songTime, camera, energy, cues),   // pure-ish ambience; no allocation.
                                                      // cues = the song's weather (see cue())
+           far?,                                     // the camera's far plane in this room (default 200)
            resize?(w, h, pixelRatio),                // render-target rooms (the studio mirror)
            xr?(on),                                  // WebXR headset variant (lighter / comfier)
            dispose() } }
@@ -94,6 +95,7 @@ export function makeRoomHost({ scene, envMap, renderer, lights = {}, initial }){
   const { ambient, hemi } = lights;
   // the bare look ('off') = whatever main set up before the host took over
   const BASE = {
+    far: 200,                                                   // (camera.js's own far plane)
     fogColor: scene.fog ? scene.fog.color.clone() : new THREE.Color(0x07060e),
     fogDensity: scene.fog ? scene.fog.density : .026,
     background: scene.background,
@@ -309,6 +311,9 @@ export function makeRoomHost({ scene, envMap, renderer, lights = {}, initial }){
     xr(on){ xrOn = !!on; if (cur && cur.xrOn !== xrOn){ cur.xr?.(xrOn); cur.xrOn = xrOn; } },
     update(dt, songTime, camera, energy){
       foot().update(songTime);                                 // the reactive edge (uniforms only)
+      // a room bigger than the stage (the snow globe's table and lights) brings its own far plane
+      const far = cur?.far || BASE.far;
+      if (camera && camera.far !== far){ camera.far = far; camera.updateProjectionMatrix(); }
       if (cur && cur.update) cur.update(dt, songTime, camera, energy, weather);
     },
     resize(w, h, pr){ for (const b of Object.values(built)) b.resize?.(w, h, pr); },

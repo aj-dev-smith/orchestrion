@@ -317,6 +317,13 @@ export default {
   bpm: 168, barBeats: 3,
   scale: ['G', 'A', 'A#', 'B', 'C', 'D', 'E', 'F#'],
   room: 'snowglobe',
+  // the globe's own weather (rooms/snowglobe-score.js)
+  globe: {
+    snow: [[0, .12], [N(30), .22], [N(39), .4], [S2, .95], [N(48), .85], [N(64), 1], [N(68), .9], [N(72), .1], [N(104), .1], [N(110), .45], [N(111), .06], [S3 - .1, .06], [S3, .8], [N(136), 1], [CO, .9], [LAST, .35], [END, .12]],
+    aurora: [[SN - 6, 0], [SN + 24, .55], [N(100), .7], [N(110), .15], [S3, .5], [N(132), 1], [LAST, 1], [END, .15]],
+    star: LAST, midnight: S3,
+    shake: [[S2, 1], [N(56), .7], [N(64), .6], [N(68), .8], [S3, 1], [N(124), .5], [N(136), .7], [CO, .9], [LAST, .7]],
+  },
   melody: lead, alto,
   parts: P,
   drums: D,
