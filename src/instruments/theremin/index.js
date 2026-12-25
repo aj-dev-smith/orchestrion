@@ -27,9 +27,10 @@ function wave(color){
     vertexShader: `uniform vec3 uA, uB; uniform float uAmp, uCyc, uPh; varying float vS, vE;
       void main(){ float s = position.x, e = sin(3.14159 * s);
         vec3 p = mix(uA, uB, s); p.y += uAmp * .42 * e * sin(6.28318 * uCyc * s) * cos(uPh) + position.y * .045;
-        vS = position.y; vE = .25 + .75 * e; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+        vS = position.y; vE = (.25 + .75 * e) * min(1., .4 + .6 * distance(uA, uB) / (uCyc * .5)); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
     fragmentShader: `uniform vec3 uCol; uniform float uAmp; varying float vS, vE;
-      void main(){ float c = 1.0 - vS * vS; gl_FragColor = vec4(uCol * 1.5, c * c * vE * uAmp * .8); }` }));
+      void main(){ float c = max(0.0, 1.0 - vS * vS);   // (max: seen from far off the ribbon is thinner than a pixel, vS is extrapolated past ±1 there, and squared it blew up)
+        gl_FragColor = vec4(uCol * 1.5, c * c * vE * uAmp * .8); }` }));
   m.frustumCulled = false;
   return { m, U };
 }

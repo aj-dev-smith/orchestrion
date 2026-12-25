@@ -88,8 +88,8 @@ export function makeTree(floor, dot){
   const gm = new THREE.ShaderMaterial({ uniforms: { uMap: { value: dot }, uT: { value: -9 }, uOut: { value: 1 }, uDim: { value: 1 }, uPx: { value: 360 } },
     vertexShader: `attribute vec3 aC; attribute vec2 aT; uniform float uT, uOut, uPx, uDim; varying vec3 vC; varying float vHot;
       void main(){ float d = uT - aT.x, on = step(0., d), hot = on * exp(-max(d, 0.) * 2.6), pre = (1. - on) * smoothstep(.35, 0., -d);
-        vHot = hot; vC = mix(aC, vec3(1., .96, .88), .75 * hot) * (.022 + uOut * (.78 * on + 5. * hot * aT.y) + .3 * pre) * uDim;
-        vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = clamp((2.4 + 6. * hot) * projectionMatrix[1][1] * uPx / -mv.z, uPx * .006, uPx * .24); gl_Position = projectionMatrix * mv; }`,
+        vHot = hot; vC = mix(aC, vec3(1., .96, .88), .75 * hot) * (.022 + uOut * (.78 * on + 2.4 * hot * aT.y) + .3 * pre) * uDim;
+        vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = clamp((2.4 + 3.6 * hot) * projectionMatrix[1][1] * uPx / -mv.z, uPx * .006, uPx * .24); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform sampler2D uMap; varying vec3 vC; varying float vHot;
       void main(){ vec2 q = gl_PointCoord - .5; float r = length(q) * 2., k = 1. + 3.2 * vHot, core = smoothstep(.5 / k, .3 / k, r), a = texture2D(uMap, gl_PointCoord).a;
         gl_FragColor = vec4(vC * (core * 1.7 + a * .55), 1.); }`,

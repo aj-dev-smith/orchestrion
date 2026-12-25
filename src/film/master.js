@@ -39,7 +39,7 @@ export function addWinding([L, R], sr, [t0, every, turns]){
 }
 
 /** ch = [L, R] of the whole loop · secsAt(beat) → its second. ceiling: nothing leaves above it. */
-export function masterFilm(ch, sr, m, secsAt, ceiling = .84){
+export function masterFilm(ch, sr, m, secsAt, ceiling = .77){
   const [L, R] = ch, n = L.length, b0 = secsAt(0), per = secsAt(1) - b0, H = 256;
   const a = 1 - Math.exp(-2 * Math.PI * 200 / sr); let low = 0;
   const G = x => db(curveAt(m.gain, x)), W = x => db(curveAt(m.width, x));

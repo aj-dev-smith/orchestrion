@@ -424,6 +424,6 @@ export default {
   },
   melody: soft(lead, .74), alto: { delay: alto.delay, notes: soft(alto.notes, .7) },
   parts: P,
-  drums: Object.fromEntries(Object.entries(D).map(([l, h]) => [l, h.map(([b, v, ...c]) => [b, v2(v * (b >= S2 && b < SN ? .7 : .8)), ...c])])),   // (the kit: a band in a room, not on top of it)
+  drums: Object.fromEntries(Object.entries(D).map(([l, h]) => [l, h.map(([b, v, ...c]) => [b, v2(v * (b >= S3 ? .92 : b >= S2 && b < SN ? .7 : .8)), ...c])])),   // (the kit: a band in a room, not on top of it)
 };
 export const _globe = { S1, S2, SN, BLD, S3, CO, LAST, WD, END, HARM };

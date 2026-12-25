@@ -17,7 +17,7 @@ describe('the master', () => {
   });
   it('nothing to say = nothing done; the ceiling holds whatever the curve asks for', () => {
     const [L] = masterFilm(tone(2), SR, {}, at); expect(peak(L, 0, 2)).toBeCloseTo(.3, 4);
-    const [A, B] = masterFilm(tone(2, .8, .1), SR, { gain: [[0, 9]], width: [[0, 6]] }, at); expect(Math.max(peak(A, 0, 2), peak(B, 0, 2))).toBeLessThanOrEqual(.8401);
+    const [A, B] = masterFilm(tone(2, .8, .1), SR, { gain: [[0, 9]], width: [[0, 6]] }, at); expect(Math.max(peak(A, 0, 2), peak(B, 0, 2))).toBelessThanOrEqual(.7701);
   });
   it('the key is heard before the first note, and only then', () => {
     const [L] = masterFilm(tone(4, 0), SR, { wind: [.1, .06, 4] }, at);
