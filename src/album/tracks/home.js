@@ -325,19 +325,48 @@ for (const l of Object.keys(D)){ const best = new Map(); for (const e of D[l]){ 
 for (const k of Object.keys(P)){ const best = new Map(); for (const e of P[k]){ const id = e[0] + e[1], o = best.get(id); if (!o || o[2] < e[2]) best.set(id, e); }
   P[k] = [...best.values()].sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1])); }
 
+// ---- THE STAGE: track 1's own places (it is the same clock), and the three newcomers in the gaps ------------------------------------
+const STAGE = {
+  belt: [0, -10, 0], organ: [-22, -26, .35], bells: [22, -27, -.35], staircase: [-35, -16, .9, 3], harpcolumn: [34, -19, -.8, 2],
+  bowwheel: [-20, -9, .45], drums: [24, -9, -.3], horns: [-32.5, -1, .95], marimba: [-20.5, 7, .6], bass: [31.5, 5, -1], musicbox: [18.5, 8, -.55],
+  dulcimer: [-30, 20, .8], kalimba: [-14, 19, .4], handbells: [28, 20, -.8], riff: [13.5, 21, -.4], theremin: [-20, 32, .55], glassharp: [20, 33, -.55],
+};
+
+// ---- THE WORLD (src/rooms/clocktower.js, and clocktower-home*.js for what only this song has) ------------------------------------------
+/** the notes that quote a world: [beat, midi, velocity, voice] from [machine, from, to, gain, voice]…; the belt is 'lead' / 'alto' */
+const quote = (...src) => src.flatMap(([k, a, b, g = 1, v = 0]) => {
+  const l = k === 'lead' || k === 'alto' ? (() => { let x = k === 'lead' ? 0 : alto.delay; return (k === 'lead' ? lead : alto.notes).map(([n, d, u = 1]) => { const e = [x, n, u]; x += d; return e; }); })() : k === 'drum' ? D.floorHigh.map(([x, u]) => [x, 'C2', u]) : P[k];
+  return l.filter(e => e[0] >= a - 1e-6 && e[0] < b - 1e-6).map(e => [r4(e[0]), num(/^[A-G]#?\d/.exec(e[1])[0]), v2((e[2] ?? 1) * g), v]); }).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+const WORLD = {
+  day: [[0, .82], [ARAB, 1], [EMPTY + 4, 1], [LAST - 1, 0], [END, 0]], reset: .1,            // the clock's own hour of light; at the end back to before dawn: track 1's first
+  grain: [[ALONE, 2], [CHORALE, 1], [ARAB, .5], [SEA, 2], [FORGE, .5], [MOON, 4], [HYMN, 1], [HOME, .125], [EMPTY, 2]], stop: LAST + 2,
+  rate: [[0, 1], [ARAB, 2], [SEA, 1], [FORGE, 3], [MOON, 1], [HYMN, 2], [HOME, 5], [EMPTY, 1]], clock: { six: ALONE, beats: 4 },
+  pendulum: { release: 0, catch: 256, period: 32 },
+  bass: [...Array(12).keys()].map(i => HOME + 4 * i), waves: [[BEE, .6], [FORGE, 1], [FORGE + 3, .8], [HOME, 1.4], [B(56), .9], [CODA, .8], [EMPTY, 1.4]],
+  wheels: [[0, 'belt'], [CHORALE, 'organ', 'bells'], [24, 'bowwheel'], [32, 'horns', 'bass', 'handbells', 'musicbox'], [ARAB, 'harpcolumn', 'kalimba', 'drums'], [BEE, 'marimba', 'staircase'], [FUGUE, 'dulcimer'], [SEA, 'glassharp'], [FORGE, 'riff', 'theremin']],
+  drain: [-1.5, -5.38], drop: 276,
+  tick: [...new Set(D.hat.map(h => h[0]).filter(b => b % 2 === 0 && !(b >= FORGE && b < HYMN)))],
+  home: { full: HOME, noon: EMPTY, eclipse: [MOON - 8, MOON + 2, HYMN - 3, HYMN + 4], back: [EMPTY + 4, 2], hours: [6.275, 5.508],
+    worlds: [
+      { key: 'arabesque', at: ARAB, notes: quote(['harpcolumn', ARAB, BEE], ['kalimba', ARAB, BEE], ['kalimba', B(55), B(56)], ['harpcolumn', EMPTY, LAST], ['kalimba', EMPTY, LAST]) },
+      { key: 'bumblebee', at: BEE, notes: quote(['marimba', BEE, FUGUE], ['marimba', B(53), B(54)], ['marimba', B(55), B(56)], ['marimba', B(57), B(58)]) },
+      { key: 'little-fugue', at: FUGUE, notes: quote(['dulcimer', FUGUE, B(22)], ['organ', B(22), B(24), 1, 1], ['organ', B(24), RAG, 1, 2], ['lead', FUGUE, RAG, 1, 3], ['dulcimer', B(53), B(54)], ['bass', B(54), CODA, .7, 2], ['horns', B(56), CODA, .8, 1]) },
+      { key: 'maple-leaf', at: RAG, notes: quote(['dulcimer', RAG, SEA], ['dulcimer', B(54), B(59), .6], ['dulcimer', B(59), CLIMB]) },
+      { key: 'aquarium', at: SEA, notes: quote(['glassharp', SEA, FORGE], ['kalimba', SEA, FORGE, .9, 1], ['musicbox', SEA, FORGE, .8, 1], ['harpcolumn', HOME, CLIMB, .5, 1], ['glassharp', EMPTY, LAST]) },
+      { key: 'furnace', at: FORGE, notes: quote(['riff', FORGE, MOON], ['drum', FORGE, MOON, 1, 1], ['riff', HOME, EMPTY + 1, .9]) },
+      { key: 'clair-de-lune', at: MOON, notes: quote(['dulcimer', MOON, HYMN], ['theremin', MOON, HYMN, 1, 1], ['bells', HOME, EMPTY + 1, .8]) },
+      { key: 'jupiter', at: HYMN, notes: quote(['theremin', HYMN - 2, HOME], ['horns', HYMN - 2, HOME, .8, 1], ['theremin', HOME, EMPTY + 1], ['horns', HOME, CODA, .8, 1]) },
+    ] },
+};
+
 export default {
   label: 'Home', sub: 'the marble\'s tune, with every world it came through',
   bpm: 120, barBeats: 4,
   scale: ['D', 'E', 'F#', 'G', 'A', 'B', 'C#', 'A#'],
   room: 'clocktower',
   album: { n: 10, note: 'D4' },
-  // for the room: the light, the escapement's beats, and who passes through ([beat, album track])
-  world: {
-    day: [[0, .82], [CHORALE, .9], [ARAB, 1], [SEA, .8], [FORGE, .55], [MOON, .3], [HYMN, .5], [HOME - 1, .8], [HOME, 1], [EMPTY, 1], [LAST, .85], [END, .82]],
-    tick: [...new Set(D.hat.map(h => h[0]).filter(b => b % 2 === 0 && !(b >= FORGE && b < HYMN)))],
-    guests: [[ALONE, 'wind-the-key'], [ARAB, 'arabesque'], [BEE, 'bumblebee'], [FUGUE, 'little-fugue'], [RAG, 'maple-leaf'], [SEA, 'aquarium'], [FORGE, 'furnace'], [MOON, 'clair-de-lune'], [HYMN - 2, 'jupiter'], [HOME, 'home']],
-    strokes: [], mesh: 0,
-  },
+  stage: STAGE,
+  world: WORLD,
   mix: {                                                                              // (measured machine by machine, section by section: docs/album/home.md)
     organ: [[0, .7], [BEE, .45], [FUGUE, .75], [SEA, .75], [FORGE, .32], [MOON, .75], [HYMN, .38], [HOME, .22], [EMPTY, .4], [EMPTY + 3, .8]],
     bowwheel: [[0, 1], [ARAB, .75], [SEA, .85], [FORGE, .55], [MOON, .9], [HYMN, .7], [HOME, .5], [EMPTY, .6], [EMPTY + 3, 1]],
