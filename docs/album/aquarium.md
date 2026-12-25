@@ -79,7 +79,7 @@ gives any point of it at any time.
 
 ## The film
 
-31 shots, 72 cameras (`FILM` in the track file, `filmCarry: true`), one unbroken list from beat -9 to 162. Nothing is static, most
+31 shots, 71 cameras (`FILM` in the track file, `filmCarry: true`), one unbroken list from beat -9 to 162. Nothing is static, most
 cuts fall on phrases. The gold marble only plays at 33-48, 49-61, 81-95 and 137-156 (between those it hangs on its magnet), so the
 close shots of the belt are there.
 
