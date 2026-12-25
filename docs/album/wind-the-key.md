@@ -79,8 +79,8 @@ Big pictures: 0, 8, 24, 56, 84, 118 (stillness), 120 (the sun), 152, 184 (stilln
 - Known: `filmBeat` in `src/main.js` holds the film at beat -5.2 while songTime is below 0, so the opening 2.2 s are one still frame. The first shot is composed for that.
 
 ## The mix
-Integrated -16.1 LUFS, LRA 12.3, true peak -2.5 dBFS. RMS by beats (dB): 24-32 -24.8 · 32-40 -23.3 · 40-48 -22.7 · 48-56 -22.6 · 56-72 -21.1 · 72-88 -19.6 · 88-104 -18.7 ·
-112-118 -19.0 · **120-124 -15.7** · 120-136 -16.5 · 136-152 -15.3 · 152-168 -18.3 · 168-184 -14.9. The sun is 3.3 dB over the bars before it, 5.1 dB in 30-120 Hz.
+Integrated -16.0 LUFS, LRA 12.3, true peak -2.3 dBFS. RMS by beats (dB): 24-32 -24.8 · 32-40 -23.3 · 40-48 -22.4 · 48-56 -21.2 · 56-72 -20.9 · 72-88 -19.5 · 88-104 -18.7 ·
+112-118 -18.7 · **120-124 -15.7** · 120-136 -16.5 · 136-152 -15.3 · 152-168 -18.3 · 168-184 -14.9. The sun is 3.0 dB over the bars before it, 5.4 dB in 30-120 Hz (renders differ by about .3 dB).
 The tune (belt + horns + hand bells) against the full mix through SUNRISE: 0.4 to 2.5 dB under at 500-1000 Hz, 1.3 to 4.9 at 250-500 (the most at 152-168, where the horns leave the tune).
 `master.gain` closes at 203.35 because the next lap's pad note (A4, `src/album/hero.js`) sounds at 203.5 inside the film. `master.wind` is the key being wound, between the marble's landing on the pad and the
 first tick. `album-shoot sound` renders P seconds from -2.2 and so loses the last 2.2 s: pass `--secs 108`.
