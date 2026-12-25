@@ -111,7 +111,7 @@ export function solveSea(cues){
       const st = a < .07 ? a / .07 : a < .13 ? .25 : a < .2 ? .95 : a < .25 ? .4 : 1; return st * (1 + .9 * Math.exp(-a / .3)) * smooth((P - x) / .5); },
     ember: t => { const x = tau(t); return smooth((x - lastT) / 2.6) * smooth((P - x + .05) / .25); },
     eye: t => clamp(eEnv(bt(t))),
-    whale(t, out){ if (!wh) return false; const x = tau(t), n = nose(x); if (n < 40 || n - L * S1 > path.len - 60 || x < 0) return false;
+    whale(t, out){ if (!wh) return false; const x = tau(t), n = nose(x); if (n < 40 || n - L * S1 > path.sPass + 270 || x < 0) return false;
       for (let k = 0; k < STN; k++){ const u = S0 + (S1 - S0) * k / (STN - 1), s = n - u * L; path.at(s, p0); path.at(s + 3, p1); path.at(s - 3, p2); let tx = p1[0] - p2[0], ty = p1[1] - p2[1], tz = p1[2] - p2[2]; let l = Math.hypot(tx, ty, tz); tx /= l; ty /= l; tz /= l;
         // it leans into its turn (how fast the heading changes), and its up is what is left of the world's
         path.at(s + 30, p1); path.at(s - 30, p2); const turn = clamp(((p1[0] - p0[0]) * (p0[2] - p2[2]) - (p1[2] - p0[2]) * (p0[0] - p2[0])) / 900, -1, 1) * .34;

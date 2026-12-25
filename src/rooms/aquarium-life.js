@@ -57,7 +57,7 @@ export function makeLife(U){
       vertexShader: `attribute vec4 aF; uniform vec4 uRun; varying vec3 vP, vN; varying float vFl, vB, vXx; ${SEA}
         // the shoal's line: a slow ring behind the stage, rising on one side
         vec3 line(float a){ return vec3(45. * sin(a), 25. + 8. * sin(a * 2. + 1.) + 4. * cos(a), -66. + 27. * cos(a)); }
-        void main(){ float a = aF.x * 1.15 + uT * .085, pour = uRun.w * -uRun.y; vec3 c = line(a), t = normalize(line(a + .05) - c), sd = normalize(cross(t, vec3(0., 1., 0.))), up = cross(sd, t); float thick = 1. - .45 * abs(aF.x);
+        void main(){ float a = aF.x * 1.15 + uT * .062, pour = uRun.w * -uRun.y; vec3 c = line(a), t = normalize(line(a + .05) - c), sd = normalize(cross(t, vec3(0., 1., 0.))), up = cross(sd, t); float thick = 1. - .45 * abs(aF.x);
           vec3 o = c + sd * aF.y * 8.5 * thick + up * aF.z * 8. * thick; o += vec3(sin(uT * .8 + aF.w * 40.), cos(uT * .9 + aF.w * 63.), sin(uT * .7 + aF.w * 51.)) * .55; o.y -= pour * (5. + 5. * aF.w); o.y = max(o.y, 8.);
           for (int i = 0; i < ${WPTS}; i++){ if (uWOn < .5) break; vec3 e = o - uWh[i].xyz; float d = length(e), R = uWh[i].w + 13.; if (d < R) o += e / d * (R - d) * .85; } { vec2 e = o.xz - vec2(37., -49.); float d = length(e); if (d < 9.) o.xz += e / d * (9. - d); }
           float s = clamp(.5 + .5 * (o.x / 46. * .55 + (o.y - 25.) / 13. * .6), 0., 1.), at = uRun.y < 0. ? 1. - uRun.x : uRun.x, x = s - at; vFl = uRun.z * exp(-x * x * 190.) + uRun.z * .22 * smoothstep(.0, .5, (uRun.y < 0. ? x : -x)) * step(0., uRun.y < 0. ? x : -x) ;

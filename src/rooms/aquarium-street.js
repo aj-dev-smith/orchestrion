@@ -55,7 +55,7 @@ export function makeStreet(U){
       vec3 L = lampPools(vP); float dark = 1.;
       for (int i = 0; i < ${MAX_PAD}; i++){ if (i >= uN) break; vec2 d = p - uPad[i].xy; float R = uPad[i].z, k = dot(d, d) / (R * R); L += uPadC[i] * exp(-k * 1.1); dark *= 1. - .42 * exp(-k * k * 1.6); }
       { vec2 w = p + 1.6 * vec2(fbm(p * .16 + uT * .05), fbm(p * .16 + 40. - uT * .05)); float rg = 0.; for (int i = 0; i < ${RINGS}; i++){ vec4 q = uRing[i]; if (q.z <= 0.) continue; float x = distance(w, q.xy + .8) - 1.5 - q.w * 10.5, k = .35 + q.w * .42; rg += q.z * exp(-x * x / (k * k)); } L += vec3(.80, 1., .82) * rg * (.35 + .65 * uLight) * whaleShade(vP) * 1.15; }
-      ao *= dark; E = A * L * (.55 + .45 * g.z + .3 * g.y); float dr = distance(p, uDrain.xy); E += vec3(1., .20, .03) * uDrain.z * (exp(-dr * dr * .16) * .9 * A + exp(-dr * dr * 1.6) * .35); }` }), 'floor');
+      ao *= dark; E = A * L * (.55 + .45 * g.z + .3 * g.y); float dr = distance(p, uDrain.xy); E += vec3(1., .20, .03) * uDrain.z * ((exp(-dr * dr * .035) * 2.2 + exp(-dr * dr * .22) * 9.) * A + exp(-dr * dr * 1.1) * .9); }` }), 'floor');
 
   // ---- THE BLOCKS ------------------------------------------------------------------------------------
   const wall = new Kit(), trim = new Kit(), wins = [], winLit = [], awn = [], esc = [];

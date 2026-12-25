@@ -50,3 +50,29 @@ only bar added to the piece.
 - On the staircase his three equal falls are one long one: five steps to the beat, each beat starting a step lower.
 - The harp's ripples skip or replace a few notes that its eighteen strings lack; some beats leave the sixth sixteenth empty.
 - The bars of rolled chords use the notes each machine has, and a few inner octaves are missing.
+
+## The room: the drowned street
+
+Track 5's street, under the sea. Straight up, the neon city is still there, bent round the rim of the one round
+window the light comes through (Snell's window). `src/rooms/aquarium.js`; its score is `aquarium-score.js` (pure).
+
+| what you hear | what moves |
+|---|---|
+| every note of the tune | lets go a bubble; 16 beats later it meets the surface and opens a ring there. The newest notes also send bright lines over the sand |
+| the falling / rising accompaniment | the two wave trains the caustics are made of |
+| the glasses | the jellies: one per pitch, a push on its note, home for the next |
+| the fast runs | a band of silver through the shoal, then the shoal pours |
+| the falling tens | the kelp's bladders |
+| every bar | strikes one more street lamp, near to far: 40 by the end |
+| C, 112-136 | the whale: out of the haze past the dead station, an eye on the marble (a blink at 122.8), over the belt at 124, away. Its shadow puts out the sand's light |
+| the kalimba's scale in C (112.5, 116.5, 124.5, 128.5) | runs side to side over the whale's pleats |
+| the guest's six notes | light the six dead letters on the station roof: MARBLE |
+| after the last note | the drain he leaves by shows red |
+
+The machines stand on lifted kerbstones (`aquarium-footing.js`). The spine is at (37, -49): green with weed below,
+brass from the tide line up. The surface is at y 66.
+
+**The whale's nose** (x, y, z), by beat: 116 (23, 34, -79) · 118 (8, 31, -62) · 120 (-2, 32, -45) · 122 (-9, 34, -24) ·
+124 (-10, 38, -5) · 126 (-9, 40, 18). **Its left eye**: 120 (17, 30, -60) · 122 (5.5, 28.7, -43) · 124 (-1, 31, -26).
+It looks best from the side and below. From the front wide it hides behind the belt until about 121. `G.body(t, x, y, z, out)`
+gives any point of it at any time.

@@ -35,7 +35,7 @@ export const SEA_GLSL = /* glsl */`
   float focus(vec2 x, float s){ vec2 g; vec3 H; vec2 p = x; waves(p, s, g, H); p = x - g; waves(p, s, g, H); p = x - g; waves(p, s, g, H);
     float d = (1. + H.x) * (1. + H.z) - H.y * H.y; return 1. / (abs(d) + .16); }
   float caustic(vec2 x){ float a = focus(x, .62), b = focus(x * mat2(.8, .6, -.6, .8) + 31., 1.18); return a * (.45 + .5 * b) * .62; }
-  float whaleShade(vec3 P){ if (uWOn < .5) return 1.; float m = 1.; for (int i = 0; i < ${WPTS - 1}; i++){ vec4 a = uWh[i], b = uWh[i + 1]; float up = (a.y + b.y) * .5 - P.y; if (up < 0.) continue; vec2 q = P.xz + LD.xz / LD.y * up, ab = b.xz - a.xz; float u = clamp(dot(q - a.xz, ab) / dot(ab, ab), 0., 1.), r = mix(a.w, b.w, u), soft = 1.5 + up * .12; m = min(m, smoothstep(r - soft * .5, r + soft, distance(q, a.xz + ab * u))); } return mix(.10, 1., m); }
+  float whaleShade(vec3 P){ if (uWOn < .5) return 1.; float m = 1.; for (int i = 0; i < ${WPTS - 1}; i++){ vec4 a = uWh[i], b = uWh[i + 1]; float up = (a.y + b.y) * .5 - P.y; if (up < 0.) continue; vec2 q = P.xz + LD.xz / LD.y * up, ab = b.xz - a.xz; float u = clamp(dot(q - a.xz, ab) / dot(ab, ab), 0., 1.), r = mix(a.w, b.w, u), soft = 1.5 + up * .12; m = min(m, mix(1., smoothstep(r - soft * .5, r + soft, distance(q, a.xz + ab * u)), smoothstep(0., 7., up))); } return mix(.10, 1., m); }
   // what the open water looks like in a direction: bright above, the avenue glowing far down the street, ink below
   vec3 seaCol(vec3 d){ float y = d.y; vec3 c = mix(vec3(.0050, .0265, .0370), vec3(.066, .215, .160), smoothstep(-.05, .85, y)); c = mix(c, vec3(.004, .010, .024), smoothstep(.08, -.45, y));
     float down = max(0., dot(normalize(vec3(d.x, d.y * 1.5 - .10, d.z)), vec3(0., 0., -1.))); c += vec3(.070, .175, .125) * pow(down, 6.) * .60 + vec3(.36, .42, .22) * pow(down, 40.) * .30;
@@ -71,7 +71,7 @@ export function seaMat(U, { name = 'sea', color = 0xffffff, decl = '', vdecl = '
         vP = w.xyz; vN = n; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `varying vec3 vP, vN, vC; varying vec2 vUv; uniform vec3 uColor; ${SEA_GLSL} ${decl} ${fdecl}
       void main(){ vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 V = normalize(cameraPosition - vP), A = uColor * vC, E = vec3(0.); float gloss = .15, ao = 1., alpha = 1.; ${f}
-        vec3 c = seaFogK(seaLit(vP, N, V, A, gloss) * ao + E, vP, ${haze.toFixed(2)}); gl_FragColor = vec4(c, alpha);
+        vec3 c = seaFogK(seaLit(vP, N, V, A, gloss) * ao + E, vP, ${typeof haze === 'number' ? haze.toFixed(2) : haze}); gl_FragColor = vec4(c, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
