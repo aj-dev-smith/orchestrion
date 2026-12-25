@@ -105,7 +105,7 @@ export const STONE_FRAG = /* glsl */`
     // wet at the water: a dark tide band, and one bright hair where the lake touches it
     float wet = 1. - smoothstep(.5, 3.4, hy); col *= 1. - .5 * wet; col += silver * uLight * .28 * smoothstep(.05 + dist * .0035, .0, abs(hy - .06)) * (.6 + .8 * vn(vec3(vW.xz * .6, uMoon.y * .1)));
     // a voiced column: the note climbs it from the water
-    float top = 46. * vK.y + 1.5, climb = vK.x * (1. - smoothstep(top - 2., top + 2., hy)) * (.42 + .9 * exp(-abs(hy - top) * .13)); col += vK.z * alb * silver * (.10 + .5 * exp(-max(hy, 0.) / 9.)) * uLight; col += climb * (.35 + 1.2 * alb.g) * mix(vec3(.72, .88, 1.), ivory, .35) * 2.6 * (.55 + .45 * smoothstep(.1, .5, jn));
+    float top = 46. * vK.y + 1.5, climb = vK.x * (1. - smoothstep(top - 2., top + 2., hy)) * (.42 + .9 * exp(-abs(hy - top) * .13)); col += vK.z * alb * silver * (.10 + .5 * exp(-max(hy, 0.) / 9.)) * uLight * (1. - .4 * uNight); col += climb * (.35 + 1.2 * alb.g) * mix(vec3(.72, .88, 1.), ivory, .35) * 2.6 * (.55 + .45 * smoothstep(.1, .5, jn));
     // a stone of the roof that has been played
     float face = hang * capf; col += face * mix(vec3(.62, .82, 1.), vec3(1., .66, .22), vS.z) * (vS.x * (.13 + .10 * uNight) + vS.y * 1.3);
     vec2 toI = normalize(vec2(uMoon.x, uMoon.z) - cameraPosition.xz), look = normalize(vW.xz - cameraPosition.xz); float ahead = pow(max(0., dot(toI, look)), 7.);

@@ -22,6 +22,6 @@ export function makeBoat({ envMap }){
   const mast = [new THREE.CylinderGeometry(.03, .04, 1.5, 8).translate(0, 1.05, -2.55), new THREE.TorusGeometry(.15, .018, 6, 20).translate(0, 1.72, -2.4), new THREE.CylinderGeometry(.13, .17, .05, 12).translate(0, 1.3, -2.4), new THREE.ConeGeometry(.17, .14, 12).translate(0, 1.68, -2.4), new THREE.CylinderGeometry(.12, .12, .3, 12, 1, true).translate(0, 1.47, -2.4)].map(g => g.toNonIndexed()), iron = mergeGeometries(mast); mast.forEach(g => g.dispose());
   const group = new THREE.Group(); group.name = 'moonpool:boat';
   const M = (g, o, n) => { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ envMap, ...o })); m.name = 'moonpool:boat-' + n; m.userData.boxes = []; group.add(m); return m; };
-  M(hull, { color: 0x7d7468, roughness: .62, side: THREE.DoubleSide, envMapIntensity: .5 }, 'hull'); M(wood, { color: 0xa08f78, roughness: .55, envMapIntensity: .5 }, 'wood'); M(iron, { color: 0x8a7a58, roughness: .4, metalness: .8 }, 'lantern');
+  M(hull, { color: 0x3d362f, roughness: .5, side: THREE.DoubleSide, envMapIntensity: .9 }, 'hull'); M(wood, { color: 0x6e5b43, roughness: .45, envMapIntensity: .9 }, 'wood'); M(iron, { color: 0x8a7a58, roughness: .4, metalness: .8 }, 'lantern');
   return group;
 }

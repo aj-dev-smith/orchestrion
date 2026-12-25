@@ -69,8 +69,9 @@ export function solvePool(cues){
   const veil = (t, out) => { let x = tau(t); if (x - P >= tIn) x -= P; if (!M){ out[0] = out[1] = out[3] = out[4] = 0; out[2] = 1e4; out[5] = 0; return out; }
     out[0] = M.pad[0]; out[1] = M.pad[1]; out[2] = x < tIn ? 0 : 6 * (x - tIn) + 26 * (x - tIn) ** 2; out[3] = M.drain[0]; out[4] = M.drain[1]; out[5] = x < tOut ? 0 : 5 * (x - tOut) + 20 * (x - tOut) ** 2; return out; };
 
-  /** how dark the hall has gone: 0 until the calm, 1 for the return and the last page (the moon keeps to itself, and the roof is a sky) */
-  const nA = S('calm', .573), nB = S('return', .666), night = t => { const x = tau(t); return S3((x - nA) / (nB - nA)) * (1 - S3((x - last) / Math.max(.5, P - 1 - last))); };
+  /** how dark the hall is (0 as bright as it gets … 1). The moonrise is dusk: the lake is the lamp and the far stone barely there. The great
+      chords half open it, the moon's own rise opens it all the way; then 1 for the return and the last page (the moon keeps to itself, and the roof is a sky) */
+  const DUSK = .85, dark = ease([[S('climb', .232), DUSK], [crest + 3, .42], [tide, .42], [peak, 0], [S('calm', .573), 0], [S('return', .666), 1], [last, 1], [P - 1, DUSK]]), night = t => dark(tau(t));
 
   // ---- loudness (0..1), and the slow swell it raises
   const L0 = w.loud?.length > 1 ? line(w.loud.map(([b, v]) => [at(b), v])) : () => .5;
@@ -111,7 +112,7 @@ export function solveRings(Q, srcs = {}, cueOf = {}){
   for (const t of Q.tune) { const g = ev.find(e => Math.abs(e.t - t) < .02); if (g) g.gold = 1; }
   ev.sort((a, b) => a.t - b.t); if (ev.length > 6000) ev.length = 6000;
   ev.forEach((e, i) => { e.life = Math.min(e.life, (ev[i + RINGS] ?? { t: ev[(i + RINGS) % ev.length]?.t + Q.P }).t - e.t || e.life); });
-  const M = Q.marble, own = M ? [{ t: Q.tIn, x: M.pad[0], z: M.pad[1], amp: .13, lam: 6, sp: 15, life: 5, gold: 1 }, { t: Q.tOut, x: M.drain[0], z: M.drain[1], amp: .22, lam: 7.5, sp: 17, life: Math.max(1, Q.P - Q.tOut - .1), gold: 1 }] : [];
+  const M = Q.marble, own = M ? [{ t: Q.tIn, x: M.pad[0], z: M.pad[1], amp: .13, lam: 6, sp: 15, life: 5, gold: 1 }, { t: Q.tOut, x: M.drain[0], z: M.drain[1], amp: .12, lam: 7.5, sp: 17, life: Math.max(1, Q.P - Q.tOut - .1), gold: 1 }] : [];
   /** A[4i..] = x, z, age (−1: none), slope · B[4i..] = wavelength, speed, gold, 0..1 left. Slots 0..RINGS−1 the music's, then the marble's two */
   return { ev, own, at(t, A, B){
     const n = RINGS + 2; for (let i = 0; i < n; i++){ A[4 * i + 2] = -1; A[4 * i + 3] = 0; B[4 * i] = B[4 * i + 1] = 1; B[4 * i + 2] = B[4 * i + 3] = A[4 * i] = A[4 * i + 1] = 0; }

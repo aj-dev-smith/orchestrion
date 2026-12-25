@@ -208,6 +208,47 @@ for (const k of Object.keys(P)){ const best = new Map(); for (const e of P[k]){ 
 const alto = chain(UNDER, .56);
 const SECTIONS = [['moonrise', at(1, 1)], ['descent', at(5)], ['rubato', at(15)], ['climb', at(19)], ['crest', at(25)], ['water', at(27)], ['tide', at(37)], ['peak', at(41)],
                   ['calm', at(43)], ['return', at(51)], ['cadence', at(63)], ['tune', at(66)], ['farewell', at(69)], ['last', at(72)], ['end', T]];
+// ---- THE FILM (src/film/cameras.js): [beat, cut | glide, eye, aim, lens]. 37 slow shots, one move each; cuts on his bars -------------
+const FILM = [
+  [-6.5, 'c', -3, 5, 6, -7.5, 4.5, -17, 58], [5, 'g', 1, 8.4, 28, -4.6, 2.4, -17.6, 52], [18.49, 'g', 14, 16, 64, -4, 2, -20, 48],   // it falls out of its port in the dark; its first ring uncovers the moon in the lake; back and up until the whole pool is there
+  [18.5, 'c', -13, -3.6, 5, 1, -3, -3.5, 36], [27.49, 'g', -11, -3.9, 3, 1, -3.4, -3, 34],   // the thirds: each note a drop that meets its reflection
+  [27.5, 'c', 15.21, -2.6, 12.34, 23, -3.2, 10, 40], [35.89, 'g', 19.04, -2.9, 14.75, 24.35, -3.2, 10.65, 38],   // the glass harp holds what they leave
+  [35.9, 'c', 26.6, -1.4, -7.86, 32.81, -3, -13.06, 46], [50.69, 'g', 32.46, -.2, -5.84, 33.19, -3.1, -12.94, 43],   // DESCENT: a bowl a step
+  [50.7, 'c', -1.19, 1.2, 23.34, -.35, -1.4, 13.19, 44], [62.39, 'g', 2.62, 1.6, 21.14, .53, -1.4, 12.71, 42],   // the pianist, four voices walking down
+  [62.4, 'c', -50.5, 2.6, 54, -46, -6, 31, 46], [72.89, 'g', -49.5, 3.4, 56, -45.5, -5.6, 31, 44],   // bar 8: the boat, lying on the moon
+  [72.9, 'c', -15.81, -2.7, 13.3, -23, -.4, 9, 46], [81.39, 'g', -17.71, -3.1, 14.44, -23, .1, 9, 46],   // RUBATO: the notes inside the octaves
+  [81.4, 'c', 14, 44, 18, 12, -5, -6, 50], [90.29, 'g', 16, 54, 20, 10, -5, -6, 50],   // one drop, struck ten times: from the roof
+  [90.3, 'c', 12.95, -1, -25.43, 22, 2, -31, 50], [98.29, 'g', 16.14, 1.5, -23.91, 22, 3, -31, 46],   // CLIMB: the bow comes down on the wheel
+  [98.3, 'c', -26.36, 2.5, -10.22, -35, -1, -14, 46], [105.99, 'g', -29.11, 1.5, -8.94, -35, -1.2, -14, 44],   // the great A
+  [106, 'c', -36, -4, 30, -4, -.5, 2, 50], [121.19, 'g', -46, 8, 40, -2, 3, -6, 48],   // up from the water with the crescendo
+  [121.2, 'c', 14, 15, 62, -4, 3, -20, 48], [131.19, 'g', 4, 20, 70, -4, 4, -20, 50],   // CREST: the great chords, all of it
+  [131.2, 'c', 7.92, 2.7, 16.65, -.24, -1, 12.56, 44], [142.29, 'g', 3.8, 3.2, 19.13, -.77, -1, 12.85, 44],   // … and the last two of them, string by string
+  [142.3, 'c', -3.75, -.9, 20.74, -1.04, -1.8, 15.28, 36], [149.59, 'g', .3, -.8, 18.76, 2.04, -1.8, 13.6, 36],   // WATER: the arpeggio is marbles
+  [149.6, 'c', -6.2, 3, -7, -.4, 7.5, -18, 44], [163.39, 'g', .6, 4.2, -6.6, .2, 7.9, -18, 42],   // the tune among its plates
+  [163.4, 'c', 14, -3, 26, -2, 16, -30, 56], [170.69, 'g', 12, -2, 30, 0, 52, -70, 62],   // the first stones light
+  [170.7, 'c', -20.95, 1.5, 16.01, -23, -.5, 9, 43], [178.09, 'g', -18.61, 2.1, 14.87, -23, -.6, 9, 42],   // the harp over the moon, still drowned
+  [178.1, 'c', -14.5, -4, 3, -20.5, 4, -60, 50], [191.59, 'g', -18.5, -3, 1, -21, 11, -60, 48],   // TIDE: it breaks the surface
+  [191.6, 'c', 20.43, -2.5, -15.78, 21.04, 2.6, -31.3, 44], [198.59, 'g', 22.79, -1.2, -16.63, 21.04, 3, -31.3, 44],   // the wheel before it
+  [198.6, 'c', 4.6, 5.4, -4.2, 2, 8.2, -18, 42], [206.09, 'g', 2.6, 5.8, -4.6, 1.6, 8.4, -18, 41],   // the marble before it
+  [206.1, 'c', 18, 9, 72, -4, 11, -20, 40], [213.69, 'g', 15, 14, 80, -4, 11, -20, 40],   // PEAK: clear of the lake
+  [213.7, 'c', 8, 62, 36, 2, -5, -10, 52], [223.59, 'g', 2, 76, 40, 0, -5, -12, 54],   // two streams run down: from the roof
+  [223.6, 'c', -42, -2.6, 45, -35, 10, -40, 54], [232.29, 'g', -39, -1.8, 47, -34, 11, -40, 54],   // CALM
+  [232.3, 'c', 22.66, -3.4, 17.61, 22.1, -2.4, 9.57, 40], [240.49, 'g', 20.86, -3, 16.74, 22.1, -2.2, 9.57, 38],   // long glass notes
+  [240.5, 'c', -20.5, -4, 18.5, -23, 3.4, 5, 54], [248.99, 'g', -22.6, -3.4, 19.5, -23.4, 4, 5, 54],   // the moon through the strings
+  [249, 'c', 10, 2, 40, 0, 12, -40, 56], [259.59, 'g', 4, 6, 48, 0, 56, -70, 62],   // the hall goes dark, and the roof is a sky
+  [259.6, 'c', 6.6, 6.4, -4.4, 4, 9.6, -18, 42], [278.29, 'g', 4.6, 6.8, -5.6, 3.3, 9.4, -18, 38],   // RETURN: the marble sings, on the moon's own face
+  [278.3, 'c', -7.74, 3, 9.25, 0, -1.2, 13, 46], [287.39, 'g', -8.06, 2.4, 12.85, 0, -1.2, 13, 44],   // an arpeggio, left to ring
+  [287.4, 'c', 0, 20, 30, -2, -5, 8, 50], [297.49, 'g', 0, 30, 34, -3, -5, 4, 54],   // the sky in the lake
+  [297.5, 'c', -32.96, 2, -5.7, -35, -1, -14, 44], [303.49, 'g', -34.28, 1.6, -5.16, -35, -1, -14, 43],   // CADENCE
+  [303.5, 'c', 18, -3.8, 34, 0, 6, -20, 50], [326.59, 'g', 4, 2, 12, 0, 8, -20, 50],   // three steps up, and in
+  [326.6, 'c', 7, 12, -9, 2, 7, -18, 40], [335.59, 'g', 6, 11, -10, 2, 7.4, -18, 36],   // THE MARBLE'S TUNE
+  [335.6, 'c', 8, -2, 40, -3, 26, -90, 46], [344.99, 'g', 7, -1, 46, -6, 50, -130, 46],   // … and its six stones, gold in the roof
+  [345, 'c', -18.5, -3, 1, -21, 10, -60, 50], [355.99, 'g', -15, -4, 4, -20.5, 3, -60, 52],   // FAREWELL: the moonrise, backwards
+  [356, 'c', -44, -2, 46, -30, 6, -20, 50], [365.69, 'g', -46, -1, 50, -28, 10, -20, 50],   // the boat again; only the gold is left
+  [365.7, 'c', -3.03, .4, 22.06, -1.28, -1.5, 14.84, 40], [377.29, 'g', 4.43, 1.4, 19.01, 1.88, -1.4, 13.11, 44],   // the last arpeggio, four octaves
+  [377.3, 'c', 11.5, 3, 0, 4.4, 4.6, -18, 50], [380.6, 'g', 10, 2.2, -1, 4.5, 2.9, -17, 59], [383.7, 'g', 7.4, .4, -6.6, 4.5, -3.6, -15.8, 54], [392.89, 'g', 5, -2.2, -12.8, 4.5, -5.5, -15.4, 44],   // the last chord: it lets go, meets its reflection, and puts the light out
+];
+
 export default {
   label: 'Clair de lune', sub: 'Debussy · the moon pool',
   bpm: 150, barBeats: 9,
@@ -215,13 +256,13 @@ export default {
   room: 'moonpool',
   album: { n: 8, note: 'G#4' },
   mix: {},
-  master: { near: .2, trim: 1.1, fade: 1.6,                                                        // (the shape of the whole, over the limiter)
+  master: { near: .2, trim: 1.1, fade: 2.2,                                                        // (the shape of the whole, over the limiter)
     gain: [[0, 0], [at(8), 0], [at(15), -1], [at(20), -.6], [at(25), 0], [at(42), 0], [at(43), -.6], [at(47), -1.4], [at(49), -2.2], [at(50, 8), -1], [at(51, 3), 0], [at(63), 0], [at(64), -1], [at(66), -2], [at(69), -1.2], [at(71), -1.6], [T, -2.2]] },
   // the stage, by hand: rafts far apart on black water. The grand is alone in front; the belt far behind it, across the
   // open lane where the tune's drops land (rooms/moonpool-score.js LANE); the two tall ones at the back
   stage: { belt: [0, -20, 0], dulcimer: [0, 13, .5], harpcolumn: [-23, 9, .45], glassharp: [23, 10, -.45],
            bass: [-35, -14, .6], bowls: [33, -13, -.3], bowwheel: [22, -31, -.3] },
-  film: [],
+  film: FILM, filmCarry: true,
   melody: chain(LEAD, .78),
   alto: { delay: r4(WARP(UNDER[0].s)), notes: alto },
   parts: P,
