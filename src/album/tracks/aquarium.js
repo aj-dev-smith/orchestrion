@@ -273,8 +273,24 @@ export default {
   },
   master: { near: .25, trim: .55, gain: [[0, .6], [A2, .8], [E2, 0], [B, 1], [C, 0], [C + 12, -.6], [D, 0], [TREM, -.5], [Z, .3], [LAST, -1], [END, -2]] },
   film: [],
-  // what the room may read (cues.world): [from, to] or [at, …] in beats
+  // the stage, by hand: tall things at the back, the glasses front and centre, a clear aisle from the lens to the
+  // belt and nothing over the marble's pad and drain (they are on the belt's near side, x −8 … 2, z −7 … −5)
+  stage: {
+    belt: [0, -12, 0], organ: [-20, -19, .3], bowwheel: [20.5, -18, -.35], staircase: [-32, -8, .85, 3], musicbox: [33.5, -5, -.9, 3],
+    bass: [-24, 3.5, .45], tonguedrum: [20.5, 5.5, -.3, 1], theremin: [0, 5, 0], harpcolumn: [-12.5, 14.5, .3], dulcimer: [13.5, 14, -.35],
+    kalimba: [-25, 20, .5], handbells: [25.5, 19, -.5], glassharp: [0, 17.5, 0],
+  },
+  // what the room reads (cues.world: rooms/aquarium-score.js): [from, to], [at, …] or [[beat, value], …] in beats
   world: {
+    light: [[-3, .62], [0, .72], [8, .74], [16, .82], [32, .66], [40, .50], [47, .52], [49, .86], [64, .92], [80, .66], [88, .50], [95, .56], [98, 1], [110, 1.02], [116, .92], [136, .92], [140, .74], [144, .50], [148, .60], [156, 1.05], [160, .95], [161.6, .62]],
+    glass: P.glassharp.map(([b, n, v, d]) => [b, n, v, d]),
+    // the shoal: [beat, how long, +1 up | −1 down, how bright]
+    runs: [[5, 3.2, -1, .8], [13, 3.2, -1, .8], [33, 14.5, -1, .55], [53, 3.2, -1, .95], [61, 3.2, -1, .95], [81, 14.5, -1, .6], [101, 3.2, -1, .9], [109, 3.2, -1, 1],
+           [112.5, 1.6, 1, .8], [116.5, 1.6, 1, .8], [120, 4, 1, .7], [124.5, 1.6, 1, .8], [128.5, 1.6, 1, .8], [132, 4, 1, .7], [136, 8, -1, .8], [148, 7, 1, .5]],
+    // the whale's nose is over the belt at whale[0] + whalePass; its lids
+    whalePass: 12, eye: [[108, .55], [117, .7], [119, 1], [122.4, 1], [122.8, .0], [123.1, .0], [123.8, 1], [130, .85], [136, .6]],
+    guestNotes: [[148, 'E5'], [149.5, 'A5'], [150, 'G#5'], [151, 'E5'], [152, 'F#5'], [155, 'C#5']],
+    drain: [1.5, -5.9],
     sections: [[A, 'tune'], [E1, 'sink'], [A2, 'tune2'], [E2, 'sink2'], [B, 'light'], [C, 'whale'], [D, 'leaving'], [TREM, 'tremble'], [Z, 'air'], [LAST, 'last']],
     whale: [C, C + 24], call: [C, C + 4, C + 12, C + 16], gliss: [C + .5, C + 4.5, C + 12.5, C + 16.5], surge: [C + 3, C + 7, C + 8, C + 9, C + 10, C + 11, C + 15, C + 19, C + 20, C + 21, C + 22, C + 23],
     stairs: [A + 5, A + 13, A2 + 5, A2 + 13, B + 5, B + 13], guest: [Z, LAST],
