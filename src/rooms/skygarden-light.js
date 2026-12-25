@@ -3,11 +3,11 @@ import { SKYLIGHT, SUN } from './skygarden-house.js';
 /* ============================================================
    THE SUN IN THE HOUSE. While it is shut the sun gets in through a handful of clear panes: a few long warm shafts,
    each ending in a pool of light on the floor (the floor's shader reads the same list). A cloud (dusk) puts all but
-   two of them out: those two are for the song in the middle. When the petals lie back there is sun everywhere, and
+   three of them out: one falls on the marble's own pad, two are for the song in the middle. When the petals lie back there is sun everywhere, and
    the shafts are gone.
    ============================================================ */
 /** where each shaft lands: x, z, radius, how much of it a cloud leaves */
-export const SHAFTS = [[25.0, 13.5, 5.2, .95], [3.0, 3.6, 6.2, 0], [-12.0, 14.5, 5.4, 0], [-9.5, -4.0, 4.4, 0], [13.0, -1.5, 4.6, 0], [-22.5, -17.5, 4.8, 0], [1.5, 24.5, 5.2, 0], [22.0, -16.5, 4.4, 0], [-26.0, 4.5, 4.2, .0], [-3.5, 15.5, 3.4, .55]];
+export const SHAFTS = [[25.0, 13.5, 5.2, .95], [3.0, 3.6, 6.2, 0], [-12.0, 14.5, 5.4, 0], [-7.6, -9.4, 3.4, .92], [13.0, -1.5, 4.6, 0], [-22.5, -17.5, 4.8, 0], [1.5, 24.5, 5.2, 0], [22.0, -16.5, 4.4, 0], [-26.0, 4.5, 4.2, .0], [-3.5, 15.5, 3.4, .55]];
 const LONG = 92;
 
 export function makeShafts(floor, shared){

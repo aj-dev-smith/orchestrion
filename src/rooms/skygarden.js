@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { STAGE } from './common.js';
 import { makePulse } from './pulse.js';
 import { footingBoxes } from './footing.js';
-import { solveGarden, WHORL } from './skygarden-score.js';
+import { solveGarden, WHORL, HOUSE } from './skygarden-score.js';
 import { makeHouse } from './skygarden-house.js';
 import { makeSky } from './skygarden-sky.js';
 import { makeFloor, LOTUS, POOL } from './skygarden-floor.js';
@@ -35,6 +35,7 @@ export default {
     const house = makeHouse(), sky = makeSky(), sun = makeShafts(floor, house.shared), leaf = makeFloor(floor, house.shared, envMap, sun.power), vine = makeVine(floor, house.shared, envMap);
     const rain = makeRain(floor, house.shared, envMap, leaf.brass, leaf.iron), plants = makePlants(floor, house.shared, leaf.iron, leaf.brass), birds = makeBirds(floor, house.shared);
     const lotus = flowers(house.shared, 18, 'lotus'), pads = leaves(house.shared, 6 * 14, 'lotus-pads', leafGeometry(8, 4));
+    const inside = [vine.group, rain.group, plants.group, birds.group, sun.group, lotus.m, pads.m];
     group.add(sky.group, house.group, leaf.group, vine.group, rain.group, plants.group, birds.group, sun.group, lotus.m, pads.m);
     // the lotuses' leaves lie flat on the water, a rosette each
     pads.begin(); LOTUS.forEach(([x, z], i) => { for (let k = 0; k < 12; k++){ const a = k / 12 * Math.PI * 2 + i; pads.add(x + Math.cos(a) * .1, floor + .05 + .01 * (k % 2), z + Math.sin(a) * .1, 1.5 + .12 * (k % 3), Math.cos(a), .02, Math.sin(a), 0, .035, .125, .06, .02, .34, 2); } }); pads.end();
@@ -43,7 +44,7 @@ export default {
     function score(cues){ if (S && cues === seen) return; seen = cues; S = solveGarden(cues); vine.score(S); rain.score(S); birds.score(S);
       lotus.begin(); LOTUS.forEach(([x, z], i) => { const t = S.lotus[i]?.t ?? 1e9; lotus.add(x, floor + .1, z, 1.5, .02, 1, .05, t, .82, .22, .0, 1.5); lotus.add(x, floor + .22, z, 1.05, .0, 1, .02, t + .1, .95, .34, .01, 1.5); }); lotus.end(); }
 
-    return { group, ...STAGE, far: 2000, fog: new THREE.FogExp2(0x9fb0a4, .0022), background: new THREE.Color(0x4a6a86),
+    return { group, ...STAGE, far: 2000, fog: new THREE.FogExp2(0x9fb0a4, .0010), background: new THREE.Color(0x4a6a86),
       mood: { ambient: [0xb9cfc4, .75], hemi: [0xe4f0f0, 0x5a7a5a, 1.35] }, footing,
       place(anchors, plan){
         const P = new Map((plan?.pads || []).map(p => [p.key, p]));
@@ -54,7 +55,8 @@ export default {
         plants.place(lit.filter(a => !a.fixed), (x, z) => inPad(x, z, .3) || Math.hypot((x - POOL.x) / (POOL.a + 1), (z - POOL.z) / (POOL.b + 1)) < 1 || (belt && Math.abs(x - belt.x) < 11 && z > belt.z && z < belt.z + 9) || Math.abs(Math.abs(x) - RAINS.x) < 4.6 && Math.abs(z - RAINS.z) < 4.6);
       },
       update(dt, t, camera, energy, cues){
-        score(cues); const day = house.update(t, S), x = t < 0 ? -9 : S.tau(t); sun.update(day, S.mist(t), house.shared.uDusk.value); sky.update(t, S); const b = 1 + S.breath(t) * 2.2;
+        score(cues); const day = house.update(t, S); { const c = camera?.position, far = !!c && day === 0 && Math.hypot(c.x - HOUSE.x, c.z - HOUSE.z) > 108; for (const g of inside) g.visible = !far; }     // (shut, and seen from the sky, the glass hides them)
+        const x = t < 0 ? -9 : S.tau(t); sun.update(day, S.mist(t), house.shared.uDusk.value); sky.update(t, S); const b = 1 + S.breath(t) * 2.2;
         leaf.update(t, S, WHORL.inner.twist * b, WHORL.outer.twist * b); vine.update(t, S); plants.update(t, S); birds.update(t, S); rain.update(t < 0 ? t : S.tau(t));
         const L = S.land, la = L ? t - L.t : 99; leaf.u.uLand.value.set(L?.x ?? 0, L?.z ?? 0, la > 0 ? la : 99, L && la > 0 && la < 4 ? 1 : 0);
         for (let i = 0; i < 6; i++){ const l = S.lotus[i], a = l ? x - l.t : -1; leaf.u.uDrop.value[i].set(LOTUS[i][0], LOTUS[i][1], a > 0 && a < 6 ? a : 99); }

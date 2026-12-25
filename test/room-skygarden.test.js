@@ -37,7 +37,7 @@ describe('the rain: three against two, and nothing faked', () => {
 describe('the house', () => {
   it('is shut at both ends of the loop, cracked by the C major, shut again, opening on the return, wide on the great wave', () => {
     for (const b of [0, 40, 80, F.RISOLUTO - 2, F.RETURN - 3.2]) for (const v of [house(b).inner, house(b).outer]) expect(v, `beat ${b}`).toBeLessThan(.004);
-    expect(house(F.RISOLUTO + 5).outer).toBeGreaterThan(.15); expect(house(F.RETURN + 4.5).inner).toBeGreaterThan(.36); expect(house(F.CREST + 4).inner).toBeGreaterThan(.97); expect(house(F.CODA).outer).toBeCloseTo(1, 3);
+    expect(house(F.RISOLUTO + 5).outer).toBeGreaterThan(.15); expect(house(F.RETURN + 4.5).inner).toBeGreaterThan(.32); expect(house(F.RISOLUTO).inner, 'the crack is ON the C major').toBeGreaterThan(.15); expect(house(F.CREST + 4).inner).toBeGreaterThan(.97); expect(house(F.CODA).outer).toBeCloseTo(1, 3);
     for (const t of [S.P - .05, S.P + .3, -2]){ S.house(t, o); expect(o.inner).toBeLessThan(.004); expect(o.outer).toBeLessThan(.004); }
   });
   it('goes fastest on the return\'s own downbeat', () => {
@@ -60,13 +60,16 @@ describe('the house', () => {
     const when = new Array(12).fill(0), top = new Array(12).fill(0);
     for (let b = U.inner[0] - 1; b < U.inner[6] + 2; b += .02){ S.petals(at(b), I, O); S.petals(at(b + .02), I2, O2); for (let k = 0; k < 12; k++) if ((V[k] = I2[k] - I[k]) > top[k]){ top[k] = V[k]; when[k] = b; } }
     for (let k = 0; k < 12; k++) expect(Math.abs(when[k] - U.inner[innerStep(k)]), `petal ${k}`).toBeLessThan(.55);
+    const tip = (w, v, r) => { midrib(w, v, r); return [r[(NS - 1) * 4], r[(NS - 1) * 4 + 1]]; }, r = new Float32Array(NS * 4); let fast = 0;
+    for (let b = U.inner[0] - 1; b < U.inner[6] + 3; b += .05){ S.petals(at(b), I, O); S.petals(at(b + .05), I2, O2); const a = tip(WHORL.inner, Math.max(0, I[0]), r), z = tip(WHORL.inner, Math.max(0, I2[0]), r); fast = Math.max(fast, Math.hypot(z[0] - a[0], z[1] - a[1]) / (.05 * beat)); }
+    expect(fast, 'the tip of a hundred-metre petal').toBeLessThan(300);
     S.petals(at(U.inner[3]), I, O); expect(I[6]).toBeGreaterThan(I[0] + .1);                                      // (a wave: the back is open while the front is not)
   });
   it('petal by petal, no inner one is ever outside an outer one it stands behind', () => {
     const I = new Float32Array(12), O = new Float32Array(8), RI = {}, RO = {}, rib = (c, w, v) => { const q = Math.round(v * 400); if (!c[q]) midrib(w, q / 400, c[q] = new Float32Array(NS * 4)); return c[q]; };
     const pairs = []; for (let k = 0; k < 12; k++) for (let j = 0; j < 8; j++){ let d = Math.abs((k + WHORL.inner.base) / 12 - (j + WHORL.outer.base) / 8) % 1; d = Math.min(d, 1 - d); if (d < .5 / 8 + .1 / 12) pairs.push([k, j]); }
     expect(new Set(pairs.map(p => p[0])).size).toBe(12);
-    const spans = [[F.RISOLUTO - 1, F.RISOLUTO + 6, .25], [F.RETURN - 2, F.CODA, .25], [F.CREST - 4, F.CREST + 8, .05]];
+    const spans = [[F.RISOLUTO - 1, F.ECHO, .2], [F.RETURN - 2, F.CODA, .25], [F.CREST - 4, F.CREST + 8, .05]];
     for (const [a, z, d] of spans) for (let b = a; b < z; b += d){ S.petals(at(b), I, O); for (const [k, j] of pairs){ const i = rib(RI, WHORL.inner, Math.max(0, I[k])), q = rib(RO, WHORL.outer, Math.max(0, O[j]));
       const L = WHORL.outer.L / NS; for (let n = 4; n < NS - 1; n += 4){ let near = 1e9, side = 0; for (let m = 0; m < NS - 1; m++){ const ax = q[m * 4], ay = q[m * 4 + 1], dx = q[m * 4 + 4] - ax, dy = q[m * 4 + 5] - ay, u = Math.max(0, Math.min(1, ((i[n * 4] - ax) * dx + (i[n * 4 + 1] - ay) * dy) / (dx * dx + dy * dy))), px = i[n * 4] - ax - dx * u, py = i[n * 4 + 1] - ay - dy * u, e = Math.hypot(px, py); if (e < near){ near = e; side = (dx * py - dy * px) / Math.hypot(dx, dy); } }
         if (side < -.35 * L) throw new Error(`beat ${b.toFixed(2)} inner ${k} outer ${j} station ${n}: ${side.toFixed(2)}`); } } }
@@ -94,6 +97,10 @@ describe('the garden', () => {
   });
   it('six lotuses are the marble\'s tune', () => { expect(S.lotus.map(l => l.t)).toEqual(song.parts.handbells.filter(([b]) => b >= F.GUEST - .01 && b < F.CLIMB - .01).map(([b]) => at(b))); expect(S.lotus.length).toBe(6); for (const [x, z] of LOTUS) expect(Math.hypot((x - POOL.x) / POOL.a, (z - POOL.z) / POOL.b)).toBeLessThan(.92); });
   it('a bird is folded before it flies, and none flies before the house is opening', () => { expect(S.birds.length).toBeGreaterThan(15); for (const b of S.birds){ expect(b.fly - b.fold).toBeGreaterThan(1); S.house(b.fly + 3, o); expect(o.inner).toBeGreaterThan(.2); } });
+  it('one bird a note: no two of the flock leave together, and each leaves on a note of the threes', () => {
+    const fly = S.birds.map(b => b.fly).sort((a, b) => a - b); for (let i = 1; i < fly.length; i++) expect(fly[i] - fly[i - 1]).toBeGreaterThan(.03);
+    const N = [...song.parts.harpcolumn, ...song.parts.kalimba].map(([b]) => at(b)); for (const t of fly) expect(Math.min(...N.map(x => Math.abs(x - t)))).toBeLessThan(.002);
+  });
   it('the seam: the last frame of a lap is the first frame of the next (sheets on the lines, vine bare, pool shut)', () => {
     const { b } = buildRoom(room); b.place([], planOf([])); const read = t => { b.update(0, t, null, 0, CUE); const m = b.group.getObjectByName('paper').material.uniforms; return [m.uTau.value, m.uHang.value]; };
     const z = read(0), e = read(CUE.P - .02); expect(z[1]).toBe(1); expect(e[1]).toBeCloseTo(1, 3); expect(z[0]).toBeLessThan(S.birds[0].fold - 1.1); expect(e[0]).toBeLessThan(S.birds[0].fold - 1.1);

@@ -59,13 +59,16 @@ export function makePlants(floor, shared, ironM, brassM){
   const nl = lf.end(); fl.end(); group.add(lf.m, fl.m); void nl;
 
   // the beds: filled in place()
-  const uPulse = { value: new Float32Array(24) }, bed = flowers(shared, MAX_BED, 'beds', uPulse, blossomGeometry(6, 2, 4, 2, 5)), green = leaves(shared, MAX_BED * 2, 'bed-leaves'); group.add(bed.m, green.m); let live = [];
+  const uPulse = { value: new Float32Array(24) }, bed = flowers(shared, MAX_BED, 'beds', uPulse, blossomGeometry(6, 2, 4, 2, 5)), green = leaves(shared, MAX_BED * 5, 'bed-leaves'); group.add(bed.m, green.m); let live = [];
   return { group, leaves: lf, wisteria: fl, bed, green,
     /** list: { x, z, yaw, hw, hd, first, pulse, r, g, b }; blocked(x, z) → true where nothing may grow */
     place(list, blocked){ live = list.slice(0, 24); bed.begin(); green.begin(); live.forEach((a, i) => { const Q = rng(31 + i * 17), c = Math.cos(a.yaw), s = Math.sin(a.yaw), per = 4 * (a.hw + a.hd), n = Math.min(40, Math.round(per / 1.25)); let d = 0;
         for (let k = 0; k < n; k++){ d = (k + .2 + .6 * Q()) / n * per; let q = d, u, v, nu = 0, nv = 0; const W = 2 * a.hw, H = 2 * a.hd; if (q < W){ u = q - a.hw; v = a.hd; nv = 1; } else if ((q -= W) < H){ u = a.hw; v = a.hd - q; nu = 1; } else if ((q -= H) < W){ u = a.hw - q; v = -a.hd; nv = -1; } else { q -= W; u = -a.hw; v = q - a.hd; nu = -1; }
           const o = .55 + .55 * Q(); u += nu * o; v += nv * o; const x = a.x + c * u + s * v, z = a.z - s * u + c * v; if (blocked(x, z)) continue;
           const ox = c * nu + s * nv, oz = -s * nu + c * nv; for (let j = 0; j < 3; j++) green.add(x, floor, z, .75 + .7 * Q(), ox * .6 + Q() - .5, .5 + .7 * Q(), oz * .6 + Q() - .5, 0, ...GREEN[j], .7, .30, 2);
+          // …and over the pad's edge: leaves that lie on it, and taller ones before it (a machine's own plain base is behind them)
+          if (a.h < 1.2){ const e = (.2 + .75 * Q()) + o; for (let j = 0; j < 3; j++){ const f = Q() - .5; green.add(x - ox * e - oz * f, floor + a.h * .98, z - oz * e + ox * f, .8 + .7 * Q(), -ox * .55 + (Q() - .5) * 1.2, .22 + .45 * Q(), -oz * .55 + (Q() - .5) * 1.2, 0, ...GREEN[(j + k) % 5], .6, .32, 2); }
+            if (k % 2) green.add(x, floor, z, 1.5 + .9 * Q(), ox * .3 + (Q() - .5) * .7, 1.1, oz * .3 + (Q() - .5) * .7, 0, ...GREEN[k % 5], .8, .2, 2); }
           if (k % 3 === 2) continue; const w = .35 + .5 * Q(), m = Q() < .3 ? .75 : .2; bed.add(x, floor + .22 + .5 * Q(), z, .38 + .34 * Q(), ox * .5 + .4 * (Q() - .5), 1, oz * .5 + .4 * (Q() - .5), a.first + .5 * Q(), w * a.r * (1 - m) + .8 * m, w * a.g * (1 - m) + .66 * m, w * a.b * (1 - m) + .55 * m, 1.2, i); } }); bed.end(); green.end(); },
     update(t, S){ const o = S.out(t), x = t < 0 ? -9 : S.tau(t); bed.u.uOut.value = o; bed.u.uTau.value = x; fl.u.uTau.value = 0; for (let i = 0; i < 24; i++) uPulse.value[i] = live[i] ? live[i].pulse.at(t) : 0; } };
 }
