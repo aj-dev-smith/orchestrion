@@ -112,9 +112,9 @@ export function makeJupiter(U, floor){
       void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP), L = normalize(uSunP - uJup), rf = reflect(-V, N), G = normalize(vP - uJup); float g0 = dot(G, L), day = smoothstep(-.05, .28, g0) * sunAt(vP, L) * lit01(vP); vec3 sun = uSunJ * mix(vec3(1.), vec3(1.25, .62, .3), .8 * (1. - smoothstep(0., .42, g0))) * day;
         float q = length(vQ.xy), rim = smoothstep(vS.z > .5 ? .90 : .84, vS.z > .5 ? .92 : .87, q), nv = max(dot(N, V), 0.);
         float an = atan(vQ.y, vQ.x), sw = .5 + .5 * sin(an * 2. - 9. * q + (vS.z > .5 ? -uT * .22 : 0.) + 3. * vn3(vec3(vQ.xy * 5., vS.w)));
-        vec3 st = mix(vec3(.62, .085, .035), vec3(1., .30, .08), sw * .7), deep = mix(st, st * .45, q * q);
+        vec3 st = mix(mix(vec3(.62, .085, .035), vec3(1., .30, .08), sw * .7), mix(vec3(.30, .012, .012), vec3(.86, .085, .035), sw), step(.5, vS.z)), deep = mix(st, st * .45, q * q);
         vec3 c = deep * (sun * (.50 + .5 * max(dot(N, L), 0.)) + vec3(.035, .022, .03)) + sun * pw(max(dot(rf, L), 0.), 60.) * 1.1 + skyCol(rf) * .10 * pw(1. - nv, 3.);
-        float gl = vGl * uOut, bg = step(.5, vS.z); c += mix(mix(vec3(1., .34, .07), vec3(1., .80, .42), gl * (1. - q * .75)) * (1.9 - 1.2 * q), mix(vec3(.55, .035, .012), vec3(1.5, .40, .07), sw * sw), bg) * gl + st * .11 * uOut * (1. - uDay) * smoothstep(1., .2, q);       // (sung, it burns; afterwards it keeps an ember)
+        float gl = vGl * uOut, bg = step(.5, vS.z); c += mix(mix(vec3(1., .34, .07), vec3(1., .80, .42), gl * (1. - q * .75)) * (1.9 - 1.2 * q), mix(vec3(.42, .012, .006), vec3(1.25, .20, .035), sw * sw), bg) * gl + st * .11 * uOut * (1. - uDay) * smoothstep(1., .2, q);       // (sung, it burns; afterwards it keeps an ember)
         vec3 met = vec3(1., .66, .27) * (sun * (.40 + 1.2 * pw(max(dot(rf, L), 0.), 8.)) + skyCol(rf) * .3 + vec3(.02, .013, .008) + vec3(1., .5, .16) * gl * .8);
         gl_FragColor = vec4(mix(c, met, rim), 1.);${TAIL}
       }` })); stones.name = 'stones'; stones.frustumCulled = false; globe.add(stones);
@@ -152,7 +152,7 @@ export function makeJupiter(U, floor){
   const _w = new THREE.Vector3(), _x = new THREE.Vector3();
   return { group, globe, u, uWin, ringBottom: -ri - 40, zR, ri,
     score(S){ const J = S.jewels; let n = 0; const put = (i, lon, w, h, t, h1, t2, h2, big, seed) => { jA.setXYZW(n, i, lon, latOf(i), drumR(i)); jT.setXYZW(n, t, h1, t2, h2); jS.setXYZW(n, w, h, big, seed); n++; };
-      put(S.spot.i, S.spot.lon, 52, 31, S.spot.t, S.spot.hold, 1e6, 0, 1, 3.3);
+      put(S.spot.i, S.spot.lon - .25, 84, 43, S.spot.t, S.spot.hold, 1e6, 0, 1, 3.3);                                             // (it comes up TO the meridian, and stops: under it, the causeway's head would stand in front of it)
       for (const j of J){ const w = Math.min(46, 9 + 16.5 * j.len), h = Math.min(25, 12 + 5.5 * j.len); put(j.i, j.lon, w, h, j.t, j.hold, j.t2, j.hold2, 0, j.n * 1.7); }
       jw.instanceCount = n; jA.needsUpdate = jT.needsUpdate = jS.needsUpdate = true; },
     /** the azimuth it stands at, its height, the light: everything from the score at songTime t */

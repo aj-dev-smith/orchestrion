@@ -67,9 +67,18 @@ hole in the stars stands in a brass ring. At the hymn the lamp behind it is lit,
   statement the same stones pass the meridian on the same notes. (The upbeat at 216 has none: the drums are whirling home.)
 - **When.** 0 Jupiter is far to the right, dark · 54–124 it swings round behind the belt · 102–120 the lamps go out ·
   126 a hairline runs round the limb · 174 the sun clears the limb, upper left · 216–222 the sun goes over · 222 full day, four planets in line before
-  Jupiter · 262 the Great Red Spot under the meridian · 318 all in line again, the gold ribs join pole to pole.
+  Jupiter · 262 the Great Red Spot comes up to the meridian (its edge touches it; drawn .25 rad short, so the causeway's head is clear of it) · 318 all in line again, the gold ribs join pole to pole.
 - **Files.** `-score` (pure: cues → every motion) · `-light` (shared uniforms, GLSL, brass) · `-jupiter` · `-sky` (vault, figures, comets, sun) ·
   `-planets` (arms, causeway) · `-dial` (floor, the four wheels, balustrade, keel) · `-footing`.
 - **Shots that work** (eye → aim, fov): the whole thing −150,60,430 → 60,95,−300, 34 (meridian clear of the axle) · with the Spot
   −150,170,430 → 60,85,−300, 34 · from the stage −20,9,40 → 8,20,−60, 48 · from the side −60,8,46 → 20,14,−80, 42 · from above
   0,60,45 → 0,−5,−30, 75 · the keel −30,−30,160 → 0,0,−38, 45 · the hole 60,30,30 → 240,40,−70, 60 (beat 84).
+
+## The film (`FILM` in the track; 45 shots, 0.8 to 5 s)
+- **In** (−12.6): one shot follows the marble port, pad, magnet, with the stars still streaking. **−6.24** up from under the keel, over the rail as the wheels start.
+- **Bustle**: marimba, horns, their tune drawn in the sky, the dial from above, pogo, kit, the shout and the pull back with the comets.
+- **Dance**: autoharp, planets before the hole (60), kalimba, the floor's rings from above (78), grand, the hole behind the stage (96). **102** the lamps go out. **110** bells, **118** the belt in the dark.
+- **Hymn**: **126** the whole orrery, black, and the light going round (the first time we see what it is) · bow wheel · harp · string bass against the limb · belt against the limb · **174** the hero pose, sun clearing · theremin · organ · **204** the camera rises off the stage · **216** the sun goes over.
+- **222** the hero pose of 174 again, now in full day · horns, bells, the line-up, the belt, each with Jupiter behind · **262** close on the Spot, opening for as long as the chord hangs.
+- **Return**: the stage, pogo, one whip along the run marimba, grand, staircase (284), bells, kit, marimba, horns, planets racing to the line-up (308) · **316** silence: only the marble, falling · **318** the chord, wide · **320.3** down with the marble to the drain, ending over it.
+- The hero poses rhyme on purpose (174, 222, 318).
