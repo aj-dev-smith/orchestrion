@@ -5,7 +5,7 @@ import { rng } from './common.js';
    dome, the glass, the floor, the metal and the fills all change together. Plus what an eclipse has to show: the
    moon's disc and the corona, and stars by day. */
 //            zenith              middle              horizon             under the sun       sunlight           fill
-const NOON  = [[.022, .100, .360], [.095, .265, .560], [.300, .440, .600], [.640, .590, .480], [7.0, 5.9, 4.2], [.215, .265, .360]];
+const NOON  = [[.022, .100, .360], [.095, .265, .560], [.300, .440, .600], [.640, .590, .480], [4.5, 3.85, 2.80], [.215, .265, .360]];
 const TOTAL = [[.006, .012, .044], [.022, .036, .094], [.250, .130, .085], [.330, .165, .085], [.55, .60, .75], [.075, .092, .150]];
 const KEYS = ['uZen', 'uMid', 'uHor', 'uEast', 'uSunC', 'uAmb'];
 const mix = (v, c, w) => { v.x += (c[0] - v.x) * w; v.y += (c[1] - v.y) * w; v.z += (c[2] - v.z) * w; };
@@ -14,7 +14,7 @@ export function makeLight(U, air){
   const group = new THREE.Group(); group.name = 'home:sky';
   const u = { ...U, uM: { value: 9 }, uLeft: { value: 1 }, uK: { value: 0 } }, RS = .034;
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: `uniform vec3 uSun; varying vec2 vQ; void main(){ vec3 z = normalize(uSun), x = normalize(cross(vec3(0., 1., 0.), z)), y = cross(z, x); vQ = position.xy * .9; gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + (z + x * vQ.x + y * vQ.y) * 1500., 1.); }`,
+    vertexShader: `uniform vec3 uSun; varying vec2 vQ; void main(){ vec3 z = normalize(uSun), x = normalize(cross(vec3(0., 1., 0.), z)), y = cross(z, x); vQ = position.xy * .9; gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + (z + x * vQ.x + y * vQ.y) * 1500., 1.); gl_Position.z = gl_Position.w * .99999; }`,
     fragmentShader: `varying vec2 vQ; uniform float uM, uLeft, uK, uT; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
       void main(){ float R = ${RS.toFixed(4)}, r = length(vQ) / R; vec2 m = vQ / R - vec2(-uM * .94, uM * .34); float rm = length(m), sun = smoothstep(1.02, .98, r), moon = smoothstep(1.045, 1.015, rm), dark = 1. - uLeft, tot = smoothstep(.80, 1., dark);
         float a = atan(vQ.y, vQ.x), ray = .50 + .62 * n(vec2(a * 5. + 9., 2.)) + .55 * n(vec2(a * 13., 7. + r * .12)) - .22 * abs(sin(a)); float eq = pow(abs(cos(a - .35)), 3.);
@@ -27,7 +27,7 @@ export function makeLight(U, air){
   const N = 900, R = rng(2712), p = new Float32Array(N * 3), s = new Float32Array(N * 2); for (let i = 0; i < N; i++){ const a = R() * Math.PI * 2, y = .03 + .97 * R(), c = Math.sqrt(1 - y * y); p.set([Math.cos(a) * c * 1480, y * 1480, Math.sin(a) * c * 1480], 3 * i); s[2 * i] = R() ** 5; s[2 * i + 1] = R() * 6.28; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aS', new THREE.BufferAttribute(s, 2));
   const su = { uT: U.uT, uK: { value: 0 }, uPx: { value: 720 } }, stars = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: su, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute vec2 aS; uniform float uT, uPx; varying float vI; void main(){ vI = (.30 + 2.2 * aS.x) * (.8 + .2 * sin(uT * 2.1 + aS.y)); gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_PointSize = uPx / 720. * (1.7 + 3.4 * aS.x); }`,
+    vertexShader: `attribute vec2 aS; uniform float uT, uPx; varying float vI; void main(){ vI = (.30 + 2.2 * aS.x) * (.8 + .2 * sin(uT * 2.1 + aS.y)); gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_Position.z = gl_Position.w * .99999; gl_PointSize = uPx / 720. * (1.7 + 3.4 * aS.x); }`,
     fragmentShader: `varying float vI; uniform float uK; void main(){ float r = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(.86, .92, 1.) * vI * uK * smoothstep(1., .1, r), 1.); }` }));
   stars.frustumCulled = false; stars.renderOrder = -9.4; stars.name = 'stars by day'; stars.userData.boxes = []; group.add(stars);
   const c = [1, 1, 1];

@@ -66,7 +66,7 @@ export default {
         train.update(G, t, wakes); ground.update(G.train(t));
         for (let i = 0; i < MAX_PAD; i++){ const v = ground.u.uPadC.value[i], L = lit[i]; if (!L){ v.set(0, 0, 0); continue; } const s = (L.up ? .4 : 1) * (.05 + .55 * L.pulse.at(t) + .10 * L.pulse.next(t)); v.set(L.r * s, L.g * s, L.b * s); }
         air.update(); home.update(t, mA, hA);   // [home]
-        const A = U.uAmb.value, H = U.uHor.value, Mi = U.uMid.value; fog.color.setRGB(H.x * .42 + Mi.x * .30, H.y * .42 + Mi.y * .30, H.z * .42 + Mi.z * .30); if (scene.fog){ scene.fog.color.copy(fog.color); scene.fog.density = home.haze(t, fog.density); }   // [home]
+        const A = U.uAmb.value, H = U.uHor.value, Mi = U.uMid.value; fog.color.setRGB(H.x * .42 + Mi.x * .30, H.y * .42 + Mi.y * .30, H.z * .42 + Mi.z * .30); if (scene.fog){ scene.fog.color.copy(fog.color); home.fog(t, scene.fog, fog); }   // [home]
        
         const f = findFills(); if (f.a){ f.a.color.setRGB(A.x * 2.4, A.y * 2.4, A.z * 2.4); f.a.intensity = boost; } if (f.h){ f.h.color.setRGB(Mi.x * 1.6 + H.x * .5, Mi.y * 1.6 + H.y * .5, Mi.z * 1.6 + H.z * .5); f.h.groundColor.setRGB(A.x + U.uSunC.value.x * .06 * U.uDisc.value, A.y + U.uSunC.value.y * .06 * U.uDisc.value, A.z + U.uSunC.value.z * .06 * U.uDisc.value); f.h.intensity = boost; }
       },

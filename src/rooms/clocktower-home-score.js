@@ -70,7 +70,7 @@ export function solveHome(cues, G){
   const slot = (k, t) => turn(t) - k * D8;
   const low = (k, t) => { const b = B(t), w = worlds[k]; return ease((b - w.at + MOVE) / MOVE) * (1 - ease((b - w.leave) / 4)); };
   const wake = (k, t) => { const b = B(t), w = worlds[k]; return smooth((b - w.at + 2.5) / 3) * (1 - smooth((b - w.leave + .2) / 2.2)); };
-  const place = (k, t, out) => { const a = slot(k, t), l = low(k, t), aside = 1 - Math.cos(a), y = CROWN.PARK + (CROWN.LOW + (k % 2 ? 3 : -5) * smooth(aside * 1.2) - CROWN.PARK) * l, r = CROWN.R;
+  const place = (k, t, out) => { const a = slot(k, t), l = low(k, t), aside = 1 - Math.cos(a), y = CROWN.PARK + (CROWN.LOW + (k % 2 ? 3 : -5) * smooth(aside * 1.2) - (k === 6 ? 8.5 * (1 - smooth(aside * 1.2)) : 0) - CROWN.PARK) * l, r = CROWN.R;
     out[0] = CROWN.x + Math.sin(a) * r; out[1] = y; out[2] = CROWN.z - Math.cos(a) * r; out[3] = -a; return out; };
 
   const last = (L, x) => { let a = 0, b = L.length; while (a < b){ const m = (a + b) >> 1; if (L[m].t <= x) a = m + 1; else b = m; } return a; };
@@ -85,8 +85,8 @@ export function solveHome(cues, G){
   const back0 = t => clamp((B(t) - back) / (every * NW));
   const step = u => u <= 0 ? 0 : u >= 1 ? 1 : 1 - (1 - u) ** 3 * (1 + 3 * u);
   const hour = t => { const b = B(t); if (b < back) return h0 + (12 - h0) * clamp(G.turn(tau(t)) / noonB); let h = 12; const S = [1, 1, 1, 1, 1, 1, 6 - h1, 0]; for (let i = 0; i < NW; i++) h -= S[i] * step((b - back - every * i) * beat / .62); return h; };
-  const elev = curve([[0, 11.5], [worlds[0].at, 14], [worlds[4].at, 19], [E[1], 21], [E[3], 21.5], [full, 25.5], [noonB, 27.5]], x => x), down = u => 27.5 - 46 * u ** 1.25;
-  const sun = (t, out) => { const b = B(t), u = back0(t), e = (u > 0 ? down(u) : elev(b)) * DEG, a = (-6 * (1 - smooth(b / full)) + 3 * u) * DEG; out[0] = Math.sin(a) * Math.cos(e); out[1] = Math.sin(e); out[2] = -Math.cos(a) * Math.cos(e); return out; };
+  const elev = curve([[0, 11.5], [worlds[0].at, 14], [worlds[4].at, 19], [E[1], 21], [E[3], 21.5], [full, 25.5], [noonB, 27.5]], x => x), azim = curve([[E[0], -6], [full, 0]]), down = u => 27.5 - 46 * u ** 1.25;
+  const sun = (t, out) => { const b = B(t), u = back0(t), e = (u > 0 ? down(u) : elev(b)) * DEG, a = azim(b) * DEG; out[0] = Math.sin(a) * Math.cos(e); out[1] = Math.sin(e); out[2] = -Math.cos(a) * Math.cos(e); return out; };
   const path = curve([[E[0], -2.15], [E[1], -.03], [E[2], .03], [E[3], 2.15]], x => x), moon = t => { const b = B(t); return b <= E[0] || b >= E[3] ? 9 : path(b); };
   const over = t => { const m = Math.abs(moon(t)); return m > 2.1 ? 1 : clamp((m - .04) / 2.06) ** .85; };
   const high = curve([[0, 0], [worlds[0].at, .35], [worlds[4].at - 4, .5], [E[3], .45], [full - 3, .5], [full, 1], [back, 1], [back + every * 3, 0]]);

@@ -9,6 +9,8 @@ import { CROWN, PIN, MOD, NW, HINGE } from './clocktower-home-score.js';
    ============================================================ */
 const TAU = Math.PI * 2, RC = MOD * CROWN.TEETH / 2, RP = MOD * CROWN.PINION / 2, LEN = 64, RK = 2.0;
 export const CAP = 13.7;                                                     // from a marble's centre up to the foot of its rack
+/** the colour each world throws */
+const COL = [[.62, 1, .55], [1, .62, .16], [.62, .55, 1], [1, .38, .42], [.22, 1, .88], [1, .36, .12], [.55, .78, 1], [1, .60, .66]];
 /** a flat gear lying in xz, pitch radius from its teeth, a hole in it */
 function flatGear(n, hole, depth, bevel = .12, seg = 96){ const s = new THREE.Shape(), R = MOD * n / 2, a = TAU / n, add = MOD * .92, ded = MOD * 1.1;
   for (let i = 0; i < n; i++) for (const [u, r] of [[-.5, R - ded], [-.30, R - ded], [-.245, R], [-.10, R + add], [.10, R + add], [.245, R], [.30, R - ded]]){ const x = Math.cos((i + u) * a) * r, y = Math.sin((i + u) * a) * r; i || u > -.5 ? s.lineTo(x, y) : s.moveTo(x, y); }
@@ -71,13 +73,19 @@ export function makeCrown(U, envMap, mats){
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   const ball = new THREE.SphereGeometry(B, 64, 48), g0 = none(new THREE.InstancedMesh(ball, glassMat(true), NW)), g1 = none(new THREE.InstancedMesh(ball, glassMat(false), NW)); g0.renderOrder = -1; g1.renderOrder = 5; g0.name = 'marbles, far wall'; g1.name = 'marbles'; group.add(g0, g1);
 
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), e = new THREE.Euler(), o = [0, 0, 0, 0];
+  // the light each marble throws: the sun through it, a coloured lens on the floor
+  const pm = new THREE.ShaderMaterial({ uniforms: gu, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, vertexShader: `varying vec2 vU; varying vec3 vW; varying float vK, vI; void main(){ vU = position.xy; vK = float(gl_InstanceID); vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xyz; vI = 1.; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `varying vec2 vU; varying vec3 vW; varying float vK, vI; ${NOISE} ${GLSL} uniform float uWake[${NW}], uHeat[${NW}]; uniform vec3 uCol[${NW}]; void main(){ int k = int(vK + .5); float r = length(vU); if (r > 1. || length(vW.xz - vec2(0., 4.)) > 57.) discard; float a = atan(vU.y, vU.x), c = .30 * smoothstep(1., .82, r) + .55 * smoothstep(.10, .0, abs(r - .84 - .03 * sin(a * 5. + uT * .3))) + .9 * exp(-r * r * 9.) + .35 * smoothstep(.06, .0, abs(r - .45 - .10 * sin(a * 3. - uT * .22))); gl_FragColor = vec4(uCol[k] * uCol[k] * uSunC * uDisc * c * uWake[k] * (.20 + .16 * uHeat[k]) * smoothstep(57., 50., length(vW.xz - vec2(0., 4.))), 1.); }` });
+  const pools = none(new THREE.InstancedMesh(new THREE.CircleGeometry(1, 40), pm, NW)); pools.name = 'lens light'; pools.renderOrder = 2; group.add(pools);
+  COL.forEach((c, k) => gu.uCol.value[k].set(...c));
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), e = new THREE.Euler(), o = [0, 0, 0, 0];
   return { group, gu, brass,
     update(S, t){
       const a = S.turn(t); crown.rotation.y = -a; pinion.rotation.y = PH + a * CROWN.TEETH / CROWN.PINION;
       for (let k = 0; k < NW; k++){ S.place(k, t, o); q.setFromAxisAngle(up, o[3]); m.compose(p.set(o[0], o[1], o[2]), q, one); caps.setMatrixAt(k, m); g0.setMatrixAt(k, m); g1.setMatrixAt(k, m); m.compose(p.set(o[0], o[1] + CAP, o[2]), q, one); racks.setMatrixAt(k, m);
-        const r = CROWN.R - RK - .9, s = Math.sin(-o[3]), c = Math.cos(-o[3]); e.set((o[1] - CROWN.PARK) / RK, o[3], 0, 'YXZ'); q.setFromEuler(e); m.compose(p.set(CROWN.x + s * r, CROWN.Y + 3, CROWN.z - c * r), q, one); spur.setMatrixAt(k, m); gu.uWake.value[k] = S.wake(k, t); gu.uHeat.value[k] = S.heat(k, t); }
-      for (const x of [caps, g0, g1, racks, spur]) x.instanceMatrix.needsUpdate = true; } };
+        const r = CROWN.R - RK - .9, s = Math.sin(-o[3]), c = Math.cos(-o[3]); e.set((o[1] - CROWN.PARK) / RK, o[3], 0, 'YXZ'); q.setFromEuler(e); m.compose(p.set(CROWN.x + s * r, CROWN.Y + 3, CROWN.z - c * r), q, one); spur.setMatrixAt(k, m); { const S2 = U.uSun.value, e = Math.max(.12, S2.y), h = (o[1] + 5.40) / e, l = CROWN.BALL * .92; m.compose(p.set(o[0] - S2.x * h, -5.40, o[2] - S2.z * h), flat, sc.set(l, Math.min(30, l / e), 1)); pools.setMatrixAt(k, m); }
+        gu.uWake.value[k] = S.wake(k, t); gu.uHeat.value[k] = S.heat(k, t); }
+      for (const x of [caps, g0, g1, racks, spur, pools]) x.instanceMatrix.needsUpdate = true; } };
 }
 
 /** THE PETALS: the three walls that are not the great dial lie back on their hinges. Written over the walls' own instances */
