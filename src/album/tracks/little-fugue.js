@@ -432,6 +432,58 @@ export const _form = {
 /** the cloth: every note of the four voices, [beat, midi, beats held, 1 = it is the subject], thread by thread */
 const thread = v => V[v].map(e => [r4(beatOf(e.q)), e.n, r4((e.q === 67 * 16 ? END : beatOf(e.q + e.d)) - beatOf(e.q)), subj(v, e.q) ? 1 : 0]);
 
+// ---- the film (src/film): [beat, cut | glide, eye, aim, lens]. 47 shots, one a line; each cut lies a hair before its beat ----------
+const FILM = [
+  [-9.4, 'c', 13, 3.5, 6.5, 9.1, 11, -6.2, 48], [-6.6, 'g', 12.6, 3.6, 6, 9.1, 10, -6.3, 48], [-4.4, 'g', 12, 4.2, 5, 9.1, 6, -7.4, 50], [-2.4, 'g', 14, 12, 1, 9.4, 14, -12, 52], [-.06, 'g', 17, 28, -17, 9, 25.4, -37, 46],   // the marble falls from its port, lands, is thrown to its magnet; the camera goes on up to the loom, as the first shuttle slides to its note
+  [-.05, 'c', -2, 30, -25, 9, 27, -38, 42], [7.94, 'g', 5, 27.5, -28, 13, 26.5, -38, 42],   // 1st entry, crimson: one thread
+  [7.95, 'c', 8.6, 1.6, 2.8, 16.1, 1, -4, 45], [13.94, 'g', 11.5, 3, 3, 16.1, 1, -4, 45],   // the harp column
+  [13.95, 'c', 6, 3.5, 2, 1.5, 6.5, -9.5, 46], [19.94, 'g', 3, 8, 1, 1.2, 7, -9.5, 46],   // the marbles take the semiquavers
+  [19.95, 'c', 3, 2, 28, 0, 18, -38, 62], [27.94, 'g', 0, 9, 52, 0, 26, -38, 62],   // 2nd entry, green: the whole mill
+  [27.95, 'c', 5, 2.5, 15, 15, -2, 10, 48], [35.94, 'g', 10, 4.5, 18.5, 15.5, -2, 10, 48],   // the marble grand
+  [35.95, 'c', -20, 30, -6, 4, 38, -38, 55], [41.94, 'g', -6, 42, -4, 6, 42, -38, 55],   // two threads in the cloth
+  [41.95, 'c', 12.2, 3.4, -10, 16, -.6, 2, 52], [45.94, 'g', 11.6, 2.2, -8.4, 15.6, -.8, 3, 50],   // through the harp to the grand: the two voices talking
+  [45.95, 'c', -10, -1.5, 21.5, -18.4, 0, 13.4, 46], [52.94, 'g', -15, .5, 24, -18.6, 0, 13.4, 46],   // 3rd entry, amber: the horns have the subject
+  [52.95, 'c', -11, 4.5, 6, -18.5, .6, -1, 42], [59.94, 'g', -15, 3.5, 7.5, -18.5, .6, -1, 42],   // … and the marimba every note of it
+  [59.95, 'c', 12, 29.5, -25, 6, 25.5, -38, 50], [65.94, 'g', -8, 29.5, -26.5, -13, 25, -37, 50],   // three shuttles, and at the end of the rail the blue one starts
+  [65.95, 'c', -23, -3.8, -4.5, -26, 3.4, -21, 60], [72.94, 'g', -23.5, -1, -7.5, -26.5, 4, -21, 58],   // 4th entry, blue: the pedal
+  [72.95, 'c', -31, -2.5, 2.5, -28.5, -2.6, -7, 46], [78.94, 'g', -27, -.5, 2, -28.5, -2.6, -7, 44],   // the same line, plucked
+  [78.95, 'c', 31.5, 5.4, -10.5, 27.2, 1.8, -5.6, 54], [83.94, 'g', 32.6, 4.2, -9.4, 27.4, 1.8, -5.4, 52],   // his trill runs up the stairs
+  [83.95, 'c', 7, -3, 34, 1, 60, -12, 72], [91.44, 'g', 3, -2, 26, 0, 60, 0, 74],   // episode: from the floor, the rod goes over; the building begins to have a roof
+  [91.45, 'c', 9, 5.5, 1.5, 2.6, 8, -9.5, 44], [95.94, 'g', 6.5, 7, 0, 2.4, 8, -9.5, 44],   // the gold marble plays
+  [95.95, 'c', -12, 1, 20, -19, 1.4, 13.4, 36], [99.94, 'g', -13.5, 1.6, 20.5, -19, 1.4, 13.4, 34],   // the tenor starts the subject …
+  [99.95, 'c', -8, 34, 2, 1, 40, -38, 62], [106.94, 'g', 4, 42, 4, 1, 44, -38, 62],   // … and the soprano takes it: 5th entry, every earlier one lights again
+  [106.95, 'c', -8.5, 0, 2.5, -18, .2, -1, 46], [112.44, 'g', -10.5, 2, 4.5, -18, .2, -1, 46],   // the mallets
+  [112.45, 'c', 23.6, .6, 12.6, 29.5, -1.7, 4.8, 44], [117.94, 'g', 26.4, 1.8, 12.2, 29.6, -1.7, 4.7, 42],   // the kalimba
+  [117.95, 'c', 20, 70, 90, 0, 14, -24, 54], [127.94, 'g', -12, 58, 76, 0, 16, -24, 54],   // episode: the clouds close, from under the new roof
+  [127.95, 'c', 28, -3.2, 32, 8, 9, -24, 62], [134.94, 'g', 21, -1.6, 30.5, 4, 11, -26, 62],   // 6th entry, B flat: the sun comes out through the glasses
+  [134.95, 'c', -10, 29, -26, -2, 26.5, -38, 44], [141.94, 'g', -3, 27.5, -28, 1, 26, -38, 44],   // the amber shuttle takes the subject from the green one
+  [141.95, 'c', -7, 6, 1, 0, 8, -9.5, 46], [147.94, 'g', -2, 8, 2, .5, 8, -9.5, 46],   // the belt juggles it
+  [147.95, 'c', -34, 30, 34, 8, -4, 6, 50], [154.94, 'g', -22, 37, 32, 8, -4, 4, 50],   // episode: the score lies in light on the floor
+  [154.95, 'c', 21, 3, -11.5, 30, 1.4, -20.5, 50], [159.94, 'g', 24, 4.2, -11, 30, 1.2, -20.5, 50],   // the fill
+  [159.95, 'c', 3.2, -3.4, 13, 0, 26, -38, 72], [166.94, 'g', 1.6, 3, 44, 0, 32, -38, 66],   // 7th entry, the sun: back out from the belt to the whole vault
+  [166.95, 'c', -21, 3, -9, -27, 5, -21, 50], [171.44, 'g', -23.5, 6.5, -9.5, -27, 5.4, -21, 50],   // the light in the pipes
+  [171.45, 'c', 23.4, 3.6, -.6, 27.6, 2.6, -7, 50], [174.94, 'g', 25, 4.4, -.8, 27.8, 2.4, -7, 48],   // the long trill, two marbles on two steps
+  [174.95, 'c', -19, 3.8, -9.5, -13.5, 5.5, -24, 48], [178.94, 'g', -16.5, 5.2, -12, -13.5, 6, -24, 48],   // the marble's own tune: tubular bells
+  [178.95, 'c', -.5, -1.4, 22, -4.5, -1.4, 15.2, 42], [183.94, 'g', -2.5, -.8, 21.4, -4.5, -1.4, 15.2, 42],   // … handbells
+  [183.95, 'c', -22, 18, 56, 0, 90, 150, 60], [191.44, 'g', -8, 30, 76, 0, 92, 160, 60],   // episode: the rod goes down the nave under the sky
+  [191.45, 'c', 21.5, -.6, 15, 14.6, -1.9, 9.8, 48], [197.94, 'g', 20.4, .5, 14.8, 14.6, -2, 9.8, 48],   // hammers
+  [197.95, 'c', 9, 6.5, -10, 15.6, 6.4, -23, 48], [205.94, 'g', 12, 7.5, -12, 15.6, 7, -23, 48],   // 8th entry, C minor: the bow wheel
+  [205.95, 'c', -24.5, -.4, -1.5, -28, -2.8, -7, 40], [210.94, 'g', -26.5, -1, -.5, -28.5, -2.8, -7, 40],   // the bass walks
+  [210.95, 'c', 20.5, 3.5, 4, 16, .6, -4, 42], [215.94, 'g', 17.5, 4.6, 3.4, 16, .6, -4, 42],   // the harp
+  [215.95, 'c', -30, 128, 84, 2, 90, 140, 58], [221.94, 'g', -24, 122, 98, 2, 90, 150, 58],   // the whisper: outside, over the roof, in cloud
+  [221.95, 'c', 24.5, .6, 10, 29.5, -1.5, 4.7, 32], [227.94, 'g', 27, .4, 10.5, 29.5, -1.5, 4.7, 30],   // six marbles, very near
+  [227.95, 'c', -25, -3.4, 7, -18, .6, -1, 52], [233.94, 'g', -20, -1.4, 8, -18, .8, -1, 50],   // the tenor climbs by semitones
+  [233.95, 'c', 4, 20, -12, 1, 28, -38, 56], [240, 'g', 0, 48, 16, 0, 46, -38, 62], [245.94, 'g', 0, 66, 64, 0, 48, -30, 66],   // up the cloth and back: the peak
+  [245.95, 'c', 21, 5, -10, 29, 1.2, -20.5, 46], [249.94, 'g', 25.5, 3.4, -13, 29.5, 1, -20.5, 44],   // the roll
+  [249.95, 'c', -24, -4.3, -5, -23, 12, -36, 70], [255.94, 'g', -19, -3, -7, -21, 13, -36, 70],   // 9th entry: the pedal, everyone
+  [255.95, 'c', -18, 28.5, -24, -13, 25.5, -37, 50], [259.94, 'g', 3, 28.5, -23.5, 10, 25.5, -37, 50],   // four threads, one loom
+  [259.95, 'c', 3, 3, 0, .5, 7, -9.5, 52], [263.94, 'g', -3, 7, 0, 1, 7.5, -9.5, 52],   // the marbles, for the last time
+  [263.95, 'c', 12, 56, 262, 0, 76, 150, 60], [268.94, 'g', 6, 64, 254, 0, 82, 150, 60],   // the ritardando: the rod reaches the last rib
+  [268.95, 'c', -6, -1, 150, 0, 56, 20, 62], [271.64, 'g', -4, 2, 140, 0, 58, 20, 62],   // G major: the building has a roof
+  [271.65, 'c', 5.8, -2.4, 6.4, 4.5, 3.4, -12, 68], [274, 'g', 6, -2.8, 5, 4.5, 1.8, -11, 66], [278.6, 'g', 7.8, -3.3, -2.2, 4.5, -4.6, -7, 56], [282.4, 'g', 6.9, -3, -4, 4.5, -5.3, -6.6, 50],   // the magnet lets go; it drops through the floor. The cloth is let go, and the day
+];
+// ---- end of the film ----
+
 export default {
   label: 'Little Fugue in G minor', sub: 'J. S. Bach, BWV 578 · four threads on one loom, and the marble is the shuttle',
   bpm: 116, barBeats: 4,
@@ -478,5 +530,5 @@ export default {
       [at(31), -2], [at(32.9), -3], [at(33), -4], [at(37), -3.6], [at(38), -1.6], [at(40.9), -1.4], [at(41), -2], [at(45.7), -2], [at(47), -1.6], [at(50.4), -3.2], [at(51), -3.8], [at(55), -3.4],
       [at(56), -2.4], [at(58), -3.8], [at(60), -3], [at(61), -1.2], [at(63.4), -1.2], [at(63.5), -1.6], [CHORD - .1, -.9], [CHORD, -2], [END - 3, -2.6], [END, -4]],
     width: [[0, -2], [at(12), -1], [at(17.5), 0], [at(50), 0], [at(51), -1.5], [at(58), -1], [at(61), 1], [END, 1]] },
-  film: [],
+  filmCarry: true, film: FILM,                            // (a move is already under way at its cut)
 };
