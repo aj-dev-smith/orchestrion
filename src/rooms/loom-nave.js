@@ -91,7 +91,7 @@ export function makeNave(light, { envMap } = {}){
       void main(){ vec3 p = vP, V = normalize(cameraPosition - p); vec2 q = p.xz; float ax = abs(q.x);
         // flags of pale limestone, laid in courses, worn hollow where people have walked
         float row = floor(q.y / 5.2), off = lh(vec2(row, 4.)) * 6., col = floor((q.x + off) / 7.4); vec2 cell = vec2(col, row), f2 = vec2(fract((q.x + off) / 7.4) * 7.4, fract(q.y / 5.2) * 5.2), e2 = min(f2, vec2(7.4, 5.2) - f2); float fw = max(fwidth(q.x), fwidth(q.y)), joint = 1. - smoothstep(.03, .07 + fw, min(e2.x, e2.y)); joint *= 1. - smoothstep(.15, .9, fw) * .75;
-        float tone = lh(cell + 9.), grain = lf(q * .55 + tone * 30.), fine = (ln(q * 9.) - .5) * (1. - smoothstep(.04, .3, fw)); vec3 alb = mix(vec3(.42, .375, .31), vec3(.60, .55, .47), tone * .55 + grain * .5) * (.90 + .16 * fine); alb *= mix(1., .45, joint);
+        float tone = lh(cell + 9.), grain = lf(q * .55 + tone * 30.), fine = (ln(q * 9.) - .5) * (1. - smoothstep(.04, .3, fw)); vec3 alb = mix(vec3(.42, .375, .31), vec3(.60, .55, .47), tone * .55 + grain * .5) * (.90 + .16 * fine); alb *= mix(.88, .42, joint);
         float wear = smoothstep(26., 6., ax) * .5 + .5 * lf(q * .11 + 5.);
         // bars of brass let into the stone, one for every bar's length of cloth; a rail down each side
         float br = 1. - smoothstep(.05, .09 + fw, abs(fract(q.y / 9.1 + .5) * 9.1 - 4.55)); br *= step(ax, 34.) * (1. - smoothstep(.2, 1., fw)); br = max(br, 1. - smoothstep(.12, .17 + fw, abs(ax - 34.6))); 

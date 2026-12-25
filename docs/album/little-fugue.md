@@ -56,6 +56,36 @@ the soprano) and entry 6 twice (alto, then tenor).
 
 The kick is the batten that beats up the cloth, the closed hat the shuttle's tick.
 
+## The room: the Loom
+
+A mill the size of a cathedral, whose vault was never built. The fugue weaves it. `src/rooms/loom.js`; its score is
+`loom-score.js` (pure: cues in, functions of songTime out), its one sun and one score texture are `loom-light.js`.
+
+- **The cloth is the score.** Pitch across (low left, high right), time along, a colour a voice, the subject edged in
+  gold. It climbs at 2.2 u/s, the belt's own speed: up the wall behind the stage, over a shoulder, down the nave under the
+  ribs. On the chord its rod is on the last rib. All 68 bars hang there at once. In the breath it is let go.
+- **The warp is dyed with what is coming**: the notes of the next fourteen seconds or so rise through it to the fell.
+- **Four shuttles**, one a voice, each at rest at its note at every onset. Every machine has a thread to the shuttle of its voice;
+  the thread tightens before it plays and shivers when it does. The gold thread runs from the belt to the voice with the subject.
+- **Four bobbins** hold exactly the thread their voices need, and are bare on the chord.
+- **The old entries answer**: when a new one starts, the earlier subjects light up again, note for note. On the chord, all of them.
+- **The sun is behind the cloth**, so the same score lies in coloured light on the floor, the machines' pads and the piers.
+- **The building takes the dye**: a voice's pier, skeins and runnel take its colour when it enters.
+- **The day** (`song.world.light`): `sun`, `cloud`, `dusk` as `[beat, value]`. Overcast for the quiet and the whisper, clear at
+  the sun entry and at the chord, dusk in the breath.
+
+Where things are (x right, z to the audience, floor −5.5):
+
+| | |
+|---|---|
+| belt | (0, −10); the marble's port (9.07, 13.45, −6.1), pad (9.07, 3.0, −7.5), dock (9.75, 12.1, −9.1), drain (4.5, −5.5, −6.5) |
+| fell (where a note is woven) | y 26, z −38, x ±30; the shuttles' rails y 22.5–25, z −34 to −36.5 |
+| the cloth's road | wall z −38 to y 64; quarter circle, radius 28, about (y 64, z −10); flat at y 92 to z 215 |
+| piers | x ±50, z −38 + 25.28 k, to y 66; ridge of the vault y 107 |
+| bobbins | pedal (−50, −25), tenor (−50.5, 1), alto (50.5, 1), soprano (50, −25) |
+| spine | (−15, −70), to y 170 |
+| the sun | azimuth 8.6° right of straight behind the loom, 48° up, 39° at the chord |
+
 ## Choices
 
 - **The marble's tune** sits over the pedal's cadence into B flat at bar 44, beat 4. It needs no change to any of the
