@@ -17,12 +17,12 @@ const TAU = Math.PI * 2;
 export function stemAt(f, k, beats, out){ const a = Math.PI / 2 + k * (f * beats / 8 * TAU), r = VINE.R * (1 - .18 * f) + .35 * Math.sin(f * 90); out[0] = VINE.x + Math.cos(a) * r; out[1] = VINE.y0 + VINE.H * f; out[2] = VINE.z + Math.sin(a) * r; out[3] = a; return out; }
 
 /* a flower's petals, each a cupped tongue; the vertex shader opens them: aB = (petal angle, along 0..1, across -1..1, row) */
-export function blossomGeometry(petals = 6, rows = 2, nl = 5, na = 4){
+export function blossomGeometry(petals = 6, rows = 2, nl = 5, na = 4, stamens = 9){
   const b = [], p = [], ix = [];
   for (let r = 0; r < rows; r++) for (let k = 0; k < petals; k++){ const a = (k + r * .5) / petals * TAU, o = b.length / 4; for (let i = 0; i <= nl; i++) for (let j = 0; j <= na; j++){ b.push(a, i / nl, j / na * 2 - 1, r); p.push(0, 0, 0); }
     for (let i = 0; i < nl; i++) for (let j = 0; j < na; j++){ const q = o + i * (na + 1) + j; ix.push(q, q + 1, q + na + 1, q + 1, q + na + 2, q + na + 1); } }
   // the heart: a ring of stamens
-  for (let k = 0; k < 9; k++){ const a = k / 9 * TAU, o = b.length / 4; for (const [l, w] of [[0, -.3], [0, .3], [1, .5], [1, -.5]]){ b.push(a, l, w, 5); p.push(0, 0, 0); } ix.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+  for (let k = 0; k < stamens; k++){ const a = k / stamens * TAU, o = b.length / 4; for (const [l, w] of [[0, -.3], [0, .3], [1, .5], [1, -.5]]){ b.push(a, l, w, 5); p.push(0, 0, 0); } ix.push(o, o + 1, o + 2, o, o + 2, o + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(b, 4)); g.setIndex(ix); return g;
 }
 export const GLSL_BLOOM = /* glsl */`
@@ -36,7 +36,7 @@ export const GLSL_BLOOM = /* glsl */`
     vec2 nn = vec2(-sin(e), cos(e)); q += nn * cup; q.x += .06; float t = w * wd; P = vec3(c * q.x - s * t, q.y, s * q.x + c * t); N = normalize(vec3(c * nn.x, nn.y, s * nn.x) - vec3(-s, 0., c) * w * .5); }`;
 
 /* a leaf, or a frond's leaflet: aB = (along, across) of a pointed blade */
-function leafGeometry(){ const b = [], p = [], ix = [], nl = 7, na = 4; for (let i = 0; i <= nl; i++) for (let j = 0; j <= na; j++){ b.push(i / nl, j / na * 2 - 1); p.push(0, 0, 0); } for (let i = 0; i < nl; i++) for (let j = 0; j < na; j++){ const q = i * (na + 1) + j; ix.push(q, q + 1, q + na + 1, q + 1, q + na + 2, q + na + 1); }
+export function leafGeometry(nl = 5, na = 2){ const b = [], p = [], ix = []; for (let i = 0; i <= nl; i++) for (let j = 0; j <= na; j++){ b.push(i / nl, j / na * 2 - 1); p.push(0, 0, 0); } for (let i = 0; i < nl; i++) for (let j = 0; j < na; j++){ const q = i * (na + 1) + j; ix.push(q, q + 1, q + na + 1, q + 1, q + na + 2, q + na + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(b, 2)); g.setIndex(ix); return g; }
 const TAIL = `
         #include <tonemapping_fragment>
@@ -49,8 +49,8 @@ const RAMP = [[.30, .015, .075], [.62, .05, .16], [.86, .17, .17], [.92, .42, .3
 export function pitchColor(midi, out){ const x = Math.max(0, Math.min(.9999, (midi - 54) / 36)) * (RAMP.length - 1), i = Math.floor(x), f = x - i; for (let k = 0; k < 3; k++) out[k] = RAMP[i][k] + (RAMP[i + 1][k] - RAMP[i][k]) * f; return out; }
 
 /* instanced flowers: aP = place, size · aN = facing, when it opens · aC = colour, how long it takes · aM = which machine (-1: none) */
-export function flowers(shared, max, name, uPulse = null){
-  const u = { ...shared, uTau: { value: -9 }, uOut: { value: 1 }, uPulse: uPulse || { value: new Float32Array(24) } }, base = blossomGeometry(), g = new THREE.InstancedBufferGeometry(); g.index = base.index; for (const k in base.attributes) g.setAttribute(k, base.attributes[k]);
+export function flowers(shared, max, name, uPulse = null, geo = blossomGeometry()){
+  const u = { ...shared, uTau: { value: -9 }, uOut: { value: 1 }, uPulse: uPulse || { value: new Float32Array(24) } }, base = geo, g = new THREE.InstancedBufferGeometry(); g.index = base.index; for (const k in base.attributes) g.setAttribute(k, base.attributes[k]);
   const A = {}; for (const k of ['aP', 'aN', 'aC']){ A[k] = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute(k, A[k]); } A.aM = new THREE.InstancedBufferAttribute(new Float32Array(max), 1); g.setAttribute('aM', A.aM); g.instanceCount = 0;
   const mat = new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, fog: false,
     vertexShader: `attribute vec4 aB, aP, aN, aC; attribute float aM; uniform float uTau, uOut, uT; uniform float uPulse[24]; varying vec3 vN, vW, vC; varying float vL, vHot, vRow, vA; ${GLSL_BLOOM} ${BASIS}
@@ -59,13 +59,13 @@ export function flowers(shared, max, name, uPulse = null){
         vW = aP.xyz + R * P * sz; vN = R * N; vC = aC.rgb; vL = aB.y; vRow = aB.w; vA = aB.z; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`,
     fragmentShader: SKYLIGHT + `varying vec3 vN, vW, vC; varying float vL, vHot, vRow, vA; void main(){ vec3 v = normalize(vW - cameraPosition), n = normalize(vN); if (dot(n, v) > 0.) n = -n;
         vec3 b = mix(vC * vec3(1.05, .62, .72), mix(vC, vec3(1., .9, .82), .16), smoothstep(.0, .75, vL)); b *= .86 + .14 * cos(vA * 16.) * (1. - vL); b = mix(b, vC * .55 + vec3(.25, .22, .04), smoothstep(.22, .0, vL)); if (vRow > 4.) b = vec3(1., .62, .12) * (.5 + .7 * vL);
-        vec3 c = daylit(b, n, v, 1.1); c += b * vHot * 1.15 + vec3(1., .8, .45) * vHot * .22 * (1. - vL); gl_FragColor = vec4(c, 1.); ${TAIL} }` });
+        vec3 c = daylit(b, n, v, 1.1); c += b * vHot * 1.15 + vec3(1., .8, .45) * vHot * .22 * (1. - vL); gl_FragColor = vec4(air(c, vW), 1.); ${TAIL} }` });
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.userData.boxes = []; m.name = name; let n = 0;
   return { m, u, A, max, begin(){ n = 0; }, add(x, y, z, s, nx, ny, nz, t, r, gg, b, dur, who = -1){ if (n >= max) return; A.aP.setXYZW(n, x, y, z, s); A.aN.setXYZW(n, nx, ny, nz, t); A.aC.setXYZW(n, r, gg, b, dur); A.aM.setX(n, who); n++; }, end(){ g.instanceCount = n; for (const a of Object.values(A)) a.needsUpdate = true; return n; } };
 }
 /* instanced leaves: aP = place, size · aN = which way it points, birth (progress f or a time) · aC = colour, droop · aS = width, kind (0 grows with f, 1 is a note, 2 always there), roll */
-export function leaves(shared, max, name){
-  const u = { ...shared, uGrow: { value: 0 }, uTau: { value: -9 }, uOut: { value: 1 } }, base = leafGeometry(), g = new THREE.InstancedBufferGeometry(); g.index = base.index; for (const k in base.attributes) g.setAttribute(k, base.attributes[k]);
+export function leaves(shared, max, name, geo = leafGeometry()){
+  const u = { ...shared, uGrow: { value: 0 }, uTau: { value: -9 }, uOut: { value: 1 } }, base = geo, g = new THREE.InstancedBufferGeometry(); g.index = base.index; for (const k in base.attributes) g.setAttribute(k, base.attributes[k]);
   const A = {}; for (const k of ['aP', 'aN', 'aC', 'aS']){ const n = k === 'aS' ? 3 : 4; A[k] = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); g.setAttribute(k, A[k]); } g.instanceCount = 0;
   const mat = new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, fog: false,
     vertexShader: `attribute vec2 aB; attribute vec4 aP, aN, aC; attribute vec3 aS; uniform float uT, uGrow, uTau, uOut; varying vec3 vN, vW, vC; varying float vHot, vL, vA; ${GLSL_BLOOM}
@@ -76,7 +76,7 @@ export function leaves(shared, max, name){
         vW = aP.xyz + p * aP.w * o; vN = normalize(nn + sd * -sign(w) * .4 + up * dr * l * .3); vC = aC.rgb; vL = l; vA = w; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`,
     fragmentShader: SKYLIGHT + `varying vec3 vN, vW, vC; varying float vHot, vL, vA; void main(){ vec3 v = normalize(vW - cameraPosition), n = normalize(vN); if (dot(n, v) > 0.) n = -n;
         float vein = smoothstep(.10, .02, abs(vA)) * .5 + .25 * smoothstep(.35, .5, abs(fract(vL * 7. - abs(vA) * 1.6) - .5)); vec3 b = vC * (1. + .55 * vein) * (.72 + .4 * vL); float gl = pow(max(dot(reflect(v, n), uSun), 0.), 14.);
-        vec3 c = daylit(b, n, v, 1.5) + vec3(.55, .60, .50) * gl * .22 + b * vHot * 2.2 + vec3(1., .8, .3) * vHot * .12; gl_FragColor = vec4(c, 1.); ${TAIL} }` });
+        vec3 c = daylit(b, n, v, 1.5) + vec3(.55, .60, .50) * gl * .22 + b * vHot * 2.2 + vec3(1., .8, .3) * vHot * .12; gl_FragColor = vec4(air(c, vW), 1.); ${TAIL} }` });
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.userData.boxes = []; m.name = name; let n = 0;
   return { m, u, A, max, begin(){ n = 0; }, add(x, y, z, s, fx, fy, fz, t, r, gg, b, droop, wide, kind, roll = 0){ if (n >= max) return; A.aP.setXYZW(n, x, y, z, s); A.aN.setXYZW(n, fx, fy, fz, t); A.aC.setXYZW(n, r, gg, b, droop); A.aS.setXYZ(n, wide, kind, roll); n++; }, end(){ g.instanceCount = n; for (const a of Object.values(A)) a.needsUpdate = true; return n; } };
 }

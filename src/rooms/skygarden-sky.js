@@ -5,7 +5,8 @@ import { HOUSE, WHORL } from './skygarden-score.js';
 /* ============================================================
    OUTSIDE: nine in the morning above the weather. One dome (zenith blue, a gold side, high cirrus), a sea of
    cloud with real relief, towers of cumulus standing in it, other gardens still in bud on their own stems a
-   kilometre off, and paper kites on long threads. While the house is shut all of it is a rumour in the glass.
+   kilometre off, and paper kites on long threads: the bass has hold of the other end, a kite a note. Each of the
+   house's three openings pushes a ring out over the cloud. While the house is shut all of it is a rumour in the glass.
    ============================================================ */
 export const SEA_Y = -150;
 const NOISE = GLSL_TRACERY + `float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a * vnoise(p); p = p * 2.03 + vec2(17.1, 9.2); a *= .5; } return s; }`;
@@ -16,7 +17,7 @@ export const GLSL_SKY = /* glsl */`
 
 export function makeSky(){
   const group = new THREE.Group(); group.name = 'sky'; const R = rng(404);
-  const u = { uSun: { value: SUN }, uT: { value: 0 }, uMist: { value: 0 } };
+  const u = { uSun: { value: SUN }, uT: { value: 0 }, uMist: { value: 0 }, uPush: { value: new THREE.Vector3(-1, -1, -1) }, uTug: { value: Array.from({ length: 4 }, () => new THREE.Vector3(99, 0, 0)) } }, tug = new Float32Array(12), ring = [-1, -1, -1];
   const add = (geo, mat, name, order) => { const m = new THREE.Mesh(geo, mat); m.name = name; m.renderOrder = order; m.frustumCulled = false; m.userData.boxes = []; group.add(m); return m; };
   const tail = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
@@ -30,12 +31,13 @@ export function makeSky(){
   const sea = new THREE.CircleGeometry(1790, 96, 0, TAU); sea.rotateX(-Math.PI / 2);
   add(sea, new THREE.ShaderMaterial({ uniforms: u, fog: false,
     vertexShader: `varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
-    fragmentShader: NOISE + GLSL_SKY + `uniform vec3 uSun; uniform float uT; varying vec3 vP;
+    fragmentShader: NOISE + GLSL_SKY + `uniform vec3 uSun, uPush; uniform float uT; varying vec3 vP;
+      float front(vec2 p){ float d = length(p + vec2(0., 34.)), s = 0.; for (int i = 0; i < 3; i++){ float a = uPush[i]; if (a < 0. || a > 14.) continue; float w = (d - 70. - 95. * a) / (26. + 9. * a); s += exp(-w * w) * exp(-a * .22) * smoothstep(0., .35, a); } return s; }
       float bil(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 4; i++){ float q = abs(2. * vnoise(p) - 1.); s += a * (1. - q * q); p = p * 2.1 + vec2(7.7, 3.1); a *= .48; } return s; }
-      float H(vec2 p){ float b = fbm(p * .0034 + uT * .0011); return smoothstep(.22, .78, b) * (.55 + .75 * bil(p * .0085 + 1.6 * b)); }
+      float H(vec2 p){ float b = fbm(p * .0034 + uT * .0011); return smoothstep(.22, .78, b) * (.55 + .75 * bil(p * .0085 + 1.6 * b)) + 1.1 * front(p); }
       void main(){ vec2 p = vP.xz; float r = distance(vP, cameraPosition), e = 3. + r * .012, h = H(p), hx = H(p + vec2(e, 0.)), hz = H(p + vec2(0., e)); vec3 n = normalize(vec3((h - hx) * 95. / e, 1., (h - hz) * 95. / e));
         float l = max(dot(n, normalize(uSun * vec3(1., .62, 1.))), 0.), v = smoothstep(.05, 1.0, h);
-        vec3 c = mix(vec3(.040, .080, .175), vec3(.24, .27, .34), v) + vec3(1.10, .62, .30) * pow(l, 2.2) * (.05 + .85 * v); vec3 d = normalize(vP - cameraPosition);
+        vec3 c = mix(vec3(.040, .080, .175), vec3(.24, .27, .34), v) + vec3(1.10, .62, .30) * pow(l, 2.2) * (.05 + .85 * v) + vec3(.30, .20, .12) * front(p); vec3 d = normalize(vP - cameraPosition);
         c = mix(c, skyCol(normalize(vec3(d.x, max(d.y, 0.) + .015, d.z)), uSun), 1. - exp(-pow(r / 980., 2.4))); gl_FragColor = vec4(c, 1.); ${tail} }` }), 'cloud-sea', -29).position.y = SEA_Y;
 
   // cumulus: cards that face us, each a heap of round heads with a flat grey foot
@@ -71,11 +73,11 @@ export function makeSky(){
   for (let i = 0; i <= 20; i++){ const b = kp.length / 3; push(-1, 0, 0, 3, i / 20); push(1, 0, 0, 3, i / 20); if (i) ki.push(b - 2, b - 1, b, b - 1, b + 1, b); }
   const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3)); kg.setAttribute('aA', new THREE.Float32BufferAttribute(ka, 2)); kg.setIndex(ki);
   const kq = [], kc = [], pal = [[.95, .30, .22], [.98, .74, .24], [.30, .62, .60], [.92, .90, .82], [.66, .48, .84]];
-  for (let i = 0; i < K; i++){ const a = -2.75 + i * .36 + .2 * R(), d = 170 + 110 * R(); kq.push(Math.cos(a) * d, 112 + 60 * R(), Math.sin(a) * d - 34, 5 + 3.5 * R()); kc.push(...pal[i % 5], R() * 40); }
+  for (let i = 0; i < K; i++){ const a = -2.75 + i * .36 + .2 * R(), d = 170 + 110 * R(); kq.push(Math.cos(a) * d, 112 + 60 * R(), Math.sin(a) * d - 34, 6.5 + 4 * R()); kc.push(...pal[i % 5], R() * 40); }
   kg.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array(kq), 4)); kg.setAttribute('aC', new THREE.InstancedBufferAttribute(new Float32Array(kc), 4));
   const kites = new THREE.InstancedMesh(kg, new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, fog: false,
-    vertexShader: `attribute vec2 aA; attribute vec4 aP, aC; uniform float uT; varying vec3 vC; varying float vS;
-      void main(){ float t = uT * .5 + aC.w, sz = aP.w; vec3 c = aP.xyz + vec3(sin(t * .7) * 9., sin(t * 1.1) * 6., cos(t * .6) * 7.), P; vec3 f = normalize(vec3(c.x, 0., c.z)), r = vec3(-f.z, 0., f.x); float tilt = .3 * sin(t * 1.3);
+    vertexShader: `attribute vec2 aA; attribute vec4 aP, aC; uniform float uT; uniform vec3 uTug[4]; varying vec3 vC; varying float vS;
+      void main(){ float jerk = 0.; for (int i = 0; i < 4; i++) if (abs(uTug[i].z - float(gl_InstanceID)) < .5) jerk += uTug[i].y * exp(-uTug[i].x * 1.3) * sin(min(uTug[i].x * 5.2, 12.566)); float t = uT * .5 + aC.w, sz = aP.w; vec3 c = aP.xyz + vec3(sin(t * .7) * 9., sin(t * 1.1) * 6., cos(t * .6) * 7.), P; vec3 f = normalize(vec3(c.x, 0., c.z)), r = vec3(-f.z, 0., f.x); float tilt = .3 * sin(t * 1.3) + .8 * jerk; c += normalize(vec3(f.x * 80., -4., f.z * 80. - 34.) - c) * jerk * 26.;
         vec3 up = normalize(vec3(0., 1., 0.) * .85 + f * .5 + r * tilt), rr = normalize(cross(up, f)), nn = cross(rr, up); vC = aC.rgb; vS = aA.y;
         if (aA.x < .5) P = c + (rr * position.x + up * position.y + nn * position.z) * sz;
         else if (aA.x < 2.5){ float q = aA.y; vec3 p = c - up * 1.5 * sz + vec3(0., -1., 0.) * q * sz * 6. + rr * sin(q * 9. - t * 3.) * q * sz * 1.1 + f * q * sz * 2.; P = p + (rr * position.x + vec3(0., 1., 0.) * position.y) * sz; vC = aA.x < 1.5 ? vec3(.9) : aC.rgb; }
@@ -84,6 +86,6 @@ export function makeSky(){
     fragmentShader: `varying vec3 vC; varying float vS; void main(){ gl_FragColor = vec4(vC * vC * (.62 + .25 * vS), 1.); ${tail} }` }), K);
   for (let i = 0; i < K; i++) kites.setMatrixAt(i, new THREE.Matrix4()); kites.frustumCulled = false; kites.userData.boxes = []; kites.name = 'kites'; group.add(kites);
   card.dispose();
-  return { group, u, update(t, mist){ u.uT.value = t; u.uMist.value = mist; } };
+  return { group, u, update(t, S){ u.uT.value = t; u.uMist.value = S.mist(t); S.push(t, ring); u.uPush.value.fromArray(ring); S.tugs(t, tug); for (let i = 0; i < 4; i++) u.uTug.value[i].fromArray(tug, i * 3); } };
 }
 const TAU = Math.PI * 2;

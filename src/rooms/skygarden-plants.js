@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from './common.js';
 import { HOUSE } from './skygarden-score.js';
-import { leaves, flowers } from './skygarden-vine.js';
+import { leaves, flowers, blossomGeometry } from './skygarden-vine.js';
 import { RAINS } from './skygarden-rain.js';
 /* ============================================================
    THE PLANTING: a gallery of slender iron round the back of the house with wisteria hanging in it, palms and
@@ -32,7 +32,7 @@ export function makePlants(floor, shared, ironM, brassM){
   const mk = (l, m, name) => { const x = new THREE.Mesh(strip(l), m); x.userData.boxes = []; x.name = name; group.add(x); }; mk(ig, ironM, 'gallery'); mk(bg, brassM, 'gallery-brass');
 
   // planting. Every frond, blade and petal is one of two instanced meshes
-  const lf = leaves(shared, 13000, 'planting'), fl = flowers(shared, 3600, 'wisteria');
+  const lf = leaves(shared, 13000, 'planting'), fl = flowers(shared, 3600, 'wisteria', null, blossomGeometry(5, 1, 3, 2, 0));
   const g3 = (k = R()) => { const a = GREEN[Math.floor(k * GREEN.length) % GREEN.length], q = .8 + .5 * R(); return [a[0] * q, a[1] * q, a[2] * q]; };
   /* a frond: a rib that arcs over, leaflets either side (each its own blade) */
   const frond = (x, y, z, a, len, rise, n, c, w = .16) => { const cx = Math.cos(a), cz = Math.sin(a); let px = 0, py = 0, f = rise; for (let i = 0; i < n; i++){ const u = i / n, st = len / n; px += Math.cos(f) * st; py += Math.sin(f) * st; f -= 1.75 / n * (.4 + u * 1.3); const l = len * .34 * Math.pow(Math.sin(Math.PI * (.12 + .86 * u)), .8); for (const k of [-1, 1]){ const dx = cx * .55 - cz * k * .85, dz = cz * .55 + cx * k * .85; lf.add(x + cx * px, y + py, z + cz * px, l, dx, Math.sin(f) * .4 - .05, dz, 0, ...c, .55, w, 2, k * .3); } } };
@@ -59,7 +59,7 @@ export function makePlants(floor, shared, ironM, brassM){
   const nl = lf.end(); fl.end(); group.add(lf.m, fl.m); void nl;
 
   // the beds: filled in place()
-  const uPulse = { value: new Float32Array(24) }, bed = flowers(shared, MAX_BED, 'beds', uPulse), green = leaves(shared, MAX_BED * 2, 'bed-leaves'); group.add(bed.m, green.m); let live = [];
+  const uPulse = { value: new Float32Array(24) }, bed = flowers(shared, MAX_BED, 'beds', uPulse, blossomGeometry(6, 2, 4, 2, 5)), green = leaves(shared, MAX_BED * 2, 'bed-leaves'); group.add(bed.m, green.m); let live = [];
   return { group, leaves: lf, wisteria: fl, bed, green,
     /** list: { x, z, yaw, hw, hd, first, pulse, r, g, b }; blocked(x, z) → true where nothing may grow */
     place(list, blocked){ live = list.slice(0, 24); bed.begin(); green.begin(); live.forEach((a, i) => { const Q = rng(31 + i * 17), c = Math.cos(a.yaw), s = Math.sin(a.yaw), per = 4 * (a.hw + a.hd), n = Math.min(40, Math.round(per / 1.25)); let d = 0;
