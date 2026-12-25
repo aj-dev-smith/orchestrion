@@ -315,9 +315,9 @@ export default {
   mix,
   // the stage, by hand: the four that carry the line in front, the tall ones behind, a clear aisle to the belt
   stage: {
-    belt: [0, -14, 0], harpcolumn: [-19, -17, .3, 3], staircase: [20, -16.5, -.3, 4], theremin: [-31, -12, .6, 5], horns: [33, -10, -.75, 3.5],
+    belt: [0, -14, 0], harpcolumn: [-19, -17, .3, 3], staircase: [20, -16.5, -.3, 4], theremin: [-31, -12, .6, 5], horns: [34, -9, -.75, 2],
     bowwheel: [-26, 3, .5, 1.5], drums: [26, 4, -.35, 1.5], handbells: [0, 3, 0], marimba: [-14, 13, .28], dulcimer: [14, 14, -.28],
-    kalimba: [0, 23, 0], tonguedrum: [17.5, 26, -.45], bass: [-24, 23, .6],
+    kalimba: [0, 23, 0], tonguedrum: [17.5, 26, -.45], bass: [-25.5, 24.5, .6],
   },
   master: { near: .25, trim: .5, fade: .8,             // (the bus evens things out: the arc is drawn again here)
     gain: [[0, 1.6], [WAKE - .1, 1.6], [WAKE, -1.9], [FLIGHT, -0.9], [BUZZ, -1.4], [CLIMB, -1.9], [LAND, -0.9], [HUM, 1.6], [SWAT - .1, 1.6], [SWAT, 0.6], [FLEE, -0.4], [RECAP, -2.4], [RECAP_D, -2.6], [HIGH, -1.4], [FALL, -1.4], [TAUNT, -1.4], [FLICK, -0.4], [TOP, -0.4], [CHORD, -0.4], [LAST, -0.4], [LAST + 3, 2.1], [END, 2.6]] },

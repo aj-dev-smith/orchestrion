@@ -35,7 +35,7 @@ export function giantForm(n = SWARM){
 export function makeSwarm(air, seats){
   const group = new THREE.Group(); group.name = 'swarm'; const R = rng(5), n = SWARM, F = giantForm(n), rnd = [], dir = [], seat = [], sn = [], form = [], fn = [];
   const nS = Math.floor(seats.length / 6), flagS = [], restS = []; for (let i = 0; i < nS; i++) (seats[i * 6 + 5] ? flagS : restS).push(i);
-  for (let i = 0; i < n; i++){ rnd.push(R(), R(), R(), R()); const y = 2 * R() - 1, a = R() * 6.2832, q = Math.sqrt(1 - y * y), k = .35 + .65 * Math.cbrt(R()); dir.push(q * Math.cos(a) * k, y * k, q * Math.sin(a) * k);
+  for (let i = 0; i < n; i++){ rnd.push(R(), R(), R(), R()); const y = 2 * R() - 1, a = R() * 6.2832, q = Math.sqrt(1 - y * y), k = .12 + 1.05 * R() ** .85; dir.push(q * Math.cos(a) * k, y * k, q * Math.sin(a) * k);
     const L = R() < .3 && flagS.length ? flagS : restS.length ? restS : flagS, o = (L[Math.floor(R() * L.length)] ?? 0) * 6; seat.push(seats[o] + (R() - .5) * 1.6, seats[o + 1] + (R() - .5) * 1.4, seats[o + 2] + (R() - .5) * .3); sn.push(seats[o + 3] || 0, 0, seats[o + 4] || 1); form.push(...F[i].p, F[i].hinge); fn.push(...F[i].n, F[i].band); }
   const data = new Float32Array(SW * SWH * 4), tex = new THREE.DataTexture(data, SW, SWH, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
   const u = { ...air, uPath: { value: tex }, uTau: { value: 0 }, uP: { value: 80 }, uG: { value: new THREE.Vector4(0, 46, -44, 0) }, uFlap: { value: 0 }, uNod: { value: 0 }, uBeat: { value: 0 } };
@@ -48,8 +48,8 @@ export function makeSwarm(air, seats){
       float lag = .16 + 1.9 * aRnd.x * aRnd.x; vec4 s0 = row(uTau - lag, 0), now = row(uTau, 2); vec4 s1 = row(uTau - lag, 2);
       float up = smoothstep(aRnd.y * .86, aRnd.y * .86 + .14, s0.w), g = smoothstep(0., 1., clamp(now.y * 1.7 - aRnd.w * .7, 0., 1.)) * step(.02, s0.w + now.y);
       float w = 1.6 + 2.2 * aRnd.z, ph = aRnd.w * 6.2832; vec3 e = normalize(aDir + vec3(1e-4)), e1 = normalize(cross(e, vec3(.31, 1., .17))), e2 = cross(e, e1); float len = length(aDir), sp = s1.x;
-      float a = ph + uT * w; vec3 o = (e * cos(a) + e1 * sin(a)) * len * sp + e2 * sin(uT * 2.3 + ph * 3.) * sp * .25; o *= vec3(1.35, .62, .95); vec3 od = (-e * sin(a) + e1 * cos(a)) * len * sp * w;
-      vec3 pf = s0.xyz + o + .18 * vec3(sin(uT * 19. + ph * 7.), cos(uT * 23. + ph * 5.), sin(uT * 17. + ph)); pf.y = max(pf.y, 11.);
+      float a = ph + uT * w; vec3 o = (e * cos(a) + e1 * sin(a)) * len * sp + e2 * sin(uT * 2.3 + ph * 3.) * sp * .25; o *= vec3(1.3, .82, 1.); vec3 od = (-e * sin(a) + e1 * cos(a)) * len * sp * w;
+      vec3 pf = s0.xyz + o + .18 * vec3(sin(uT * 19. + ph * 7.), cos(uT * 23. + ph * 5.), sin(uT * 17. + ph)); pf.y = 9. + .5 * ((pf.y - 9.) + sqrt((pf.y - 9.) * (pf.y - 9.) + 9.));
       vec3 v = (row(uTau - lag + .03, 0).xyz - row(uTau - lag - .03, 0).xyz) / .06 + od * vec3(1.35, .62, .95);
       // sitting: head up, or not quite
       vec3 ps = aSeat, su = normalize(aSN), sf = normalize(vec3(sin(aRnd.z * 9.) * su.z, cos(aRnd.z * 9.) , -sin(aRnd.z * 9.) * su.x));

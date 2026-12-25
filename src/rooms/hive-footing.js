@@ -28,5 +28,5 @@ export function waxStyle(){
   return { key: 'wax', mats(kit, ctx = {}){ if (made) return made; const E = ctx.envMap ?? null, W = (color, emissive, e, roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: e, roughness, metalness: .02, envMap: E, envMapIntensity: .35, ...extra });
       return (made = { wax: W(0xc98a3c, 0x7a3206, .42, .62), waxB: W(0xb8742c, 0x6a2604, .42, .66), cap: W(0xe6bf7e, 0x6a3a10, .30, .58), honey: W(0xd47a10, 0xa84a02, .75, .12, { envMapIntensity: 1 }),
         base: W(0xc98a3c, 0x7a3206, .35, .62), deck: W(0xe0b46e, 0x5a2e0a, .3, .6), steel: new THREE.MeshStandardMaterial({ color: 0xcf9a44, metalness: .9, roughness: .3, envMap: E, envMapIntensity: 1.1, emissive: 0x3a1c04, emissiveIntensity: .5 }) }); },
-    flush: stand, low: stand, mid: stand, high: stand, dispose(){ if (made) for (const m of Object.values(made)) m.dispose(); made = null; } };
+    flush: stand, low: stand, mid: stand, high: stand, loft: (L, k) => { pack({ ...L, foot: [L.hw * 2 - 1.2, L.hd * 2 - 1.2] }, k, k.floor); for (let y = k.floor + 1; y < k.floor + (L.top - k.floor) * .45; y += 3.2) hoop(L, k, y); return true; }, dispose(){ if (made) for (const m of Object.values(made)) m.dispose(); made = null; } };
 }

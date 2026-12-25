@@ -9,7 +9,7 @@ import { WAX, combMat, cellGeometry } from './hive-wax.js';
    keep the note being played over the stage. The cells the tune visits are capped until it reaches them: the cap pops
    off and falls, the cell flashes and keeps its honey.
    ============================================================ */
-const POLLEN = [0xe39a1c, 0xd9611f, 0xb5432c, 0x7a5aa6, 0x7d8f3a, 0xe8cf6a, 0x4f6f9e];
+const POLLEN = [0xe39a1c, 0xd9611f, 0xa8652c, 0x7a5aa6, 0x7d8f3a, 0xe8cf6a, 0x4f6f9e];
 export const MAX_CAPS = 420, TRAIL = 26;
 
 export function makeWall(air, dot, envMap){
@@ -45,7 +45,7 @@ export function makeWall(air, dot, envMap){
         vec4 c = modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.); vec3 inw = normalize(vec3(-c.x, 0., -6. - c.z)); vec3 o = mat3(modelMatrix) * mat3(instanceMatrix) * (p * s);
         vec3 at = c.xyz + inw * (4. + 5. * aSeed) * a * step(0., aAge) + vec3(0., (5. + 5. * aSeed) * a - 7.25 * a * a, 0.); if (at.y < -8.) o *= 0.;
         vP = at + o; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * n); vQ = position.xy; vS = aSeed; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
-    fragmentShader: WAX + `varying vec3 vP, vN; varying vec2 vQ; varying float vS; void main(){ vec3 N = normalize(vN); float up = .5 + .5 * N.y, s = sunIn(vP); vec3 c = vec3(.90, .60, .28) * (.86 + .2 * hn(vQ * 14. + vS * 50.)) * (vec3(.13, .17, .34) * uCrown * (.25 + .6 * up) + vec3(1., .56, .24) * (.05 + .16 * uSun)) + vec3(.85, .32, .06) * s * .5; gl_FragColor = vec4(air(grade(c), vP, cameraPosition, .0025), 1.);
+    fragmentShader: WAX + `varying vec3 vP, vN; varying vec2 vQ; varying float vS; void main(){ vec3 N = normalize(vN); float up = .5 + .5 * N.y, s = sunIn(vP); vec3 c = vec3(.60, .32, .115) * (.75 + .35 * hn(vQ * 14. + vS * 50.)) * (vec3(.10, .115, .20) * uCrown * (.25 + .6 * up) + vec3(1., .56, .24) * (.05 + .16 * uSun)) + vec3(.80, .33, .08) * s * .40; gl_FragColor = vec4(air(grade(c), vP, cameraPosition, .0025), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` });
@@ -71,8 +71,8 @@ export function makeWall(air, dot, envMap){
   // ---- one song on it
   let G = null, order = null; const s3 = [0, 0, 0], v = new THREE.Vector3(), W = new THREE.Vector3();
   function score(g){ G = g; kind.set(base); state.fill(0);
-    order = g.cells; let n = 0; for (const k of order){ if (n < MAX_CAPS && k.idx < N){ kind[k.idx] = (kind[k.idx] % 1); tint.set([1, 1, 1], k.idx * 3); caps.setMatrixAt(n, frame(k.r, k.c, M, PITCH * rowOf(k.r).s * .02)); k.cap = n++; } else k.cap = -1; }
-    caps.count = n; caps.instanceMatrix.needsUpdate = true; aKind.needsUpdate = true; geo.getAttribute('aTint').needsUpdate = true; }
+    order = g.cells; let n = 0; for (const k of order){ if (n < MAX_CAPS && k.idx < N){ kind[k.idx] = (kind[k.idx] % 1); caps.setMatrixAt(n, frame(k.r, k.c, M, PITCH * rowOf(k.r).s * .02)); k.cap = n++; } else k.cap = -1; }
+    caps.count = n; caps.instanceMatrix.needsUpdate = true; aKind.needsUpdate = true; }
   /** a pitch's place on the wall right now (world) */
   const where = (r, c, turn, out) => { const o = rowOf(r), a = cellAngle(r, c) + turn, q = o.rad - 1.5; return out.set(HIVE.X + Math.sin(a) * q, o.y, HIVE.Z - Math.cos(a) * q); };
   return { group, fixed, mat, haloM, where, tex, score,

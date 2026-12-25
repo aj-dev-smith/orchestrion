@@ -42,6 +42,25 @@ flick, two bangs (the second is the third swat), one long low A for the marble's
 - `_form.swats` = 116, 184, 210. `_form.tune` = 108-116. `_form.away` = 215 (the bee escaping).
 - Beats 116.5-118.75 are silent on purpose. Nothing in the picture should fill them.
 
+## The room: the hive (`src/rooms/hive.js`)
+
+Inside a skep of comb 200 units across, and the wall of it is a keyboard. `hive-score.js` (pure, tested) solves it all
+from the cues; the other `hive-*.js` files only draw it.
+
+- **The wall** (`hive-wall.js`): an isomorphic hex keyboard, 96 cells round. Right is a semitone, up-right +4, up-left +3.
+  Each of the 769 sixteenths lights the cell of its own pitch, and that cell keeps some honey. The tune is nearly all
+  semitones, so the light crawls. The drum turns (at most .42 rad/s) to keep the live cell within .75 rad of the middle.
+- **The bumblebee** visits the machine that has the line (`world.line`). She sleeps on the flag comb until `WAKE`.
+- **The swarm** is 1500 bees on her path, some beats behind. From about `HIGH` they are one giant bee, which bursts on the
+  second swat.
+- **The swatter** rides the brass spine. Its head is flat on the comb exactly at 116, 184 and 210, and she is elsewhere.
+  In the empty bar nothing moves on purpose; at 118.75 ("bzz?") she is sitting on it.
+- **Bee vision**: over `HUM` the light is ultraviolet and a ring opens from each note of the marble's tune.
+- **For the camera** (x, y, z): the sleeping bee (-51.5, 18.5, -56.7); the swats at x -52.5, z -56.7, heights 19, 55, 40;
+  the giant's body about (0, 48, -42), then (-40, 55, -41) by 184; the honey rope falls at (50, -43); the crown is overhead
+  at y 180. The wall is best from (0, 14, 66) looking at (-6, 26, -40), fov 58.
+- The machines stand by hand (`stage`). Nothing is within 7 units of the marble's pad, or 11 of its drain.
+
 ## Sources
 
 Two independent public transcriptions in ABC notation, read as text and compared: a violin / flute part and a

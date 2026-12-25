@@ -184,7 +184,7 @@ export function solveHive(cues, anchors = []){
     [f('HIGH', 2), 1, 10, 0], [f('HIGH', 9), 1, 9, 1], [f('FALL', -.02), 1, 9, 1], [f('FALL', 1.4), 1, 26, 0], [f('TAUNT'), .9, 11, 0], [f('TAUNT', 7), .9, 6, 0], [f('FLICK', 2), .95, 5, 0], [f('TOP'), 1, 8, 0], [f('CHORD', 2), 1, 20, 0], [f('LAST', 3), .6, 14, 0], [f('LAST', 7), 0, 10, 0], [P, 0, 7, 0]] : [[0, .8, 9, 0], [P, .8, 9, 0]]);
   { const o = [0, 0, 0], q = new Float64Array(3), b = new Float32Array(8); let sx = 0, sy = 0, sz = 0;
     for (let i = 0; i < nS; i++){ const t = i / (nS - 1) * P; bee(t, b); fly(t, o);
-      const tx = b[0] * .9, ty = Math.max(13, b[1] + 4), tz = Math.min(8, b[2] - 9); if (!i){ sx = tx; sy = ty; sz = tz; } const e = 1 - Math.exp(-(P / nS) / .16); sx += (tx - sx) * e; sy += (ty - sy) * e; sz += (tz - sz) * e; q[0] = sx; q[1] = sy; q[2] = sz;
+      const tx = b[0] * .9, ty = Math.max(15, b[1] + 5), tz = Math.min(8, b[2] - 9); if (!i){ sx = tx; sy = ty; sz = tz; } const e = 1 - Math.exp(-(P / nS) / .16); sx += (tx - sx) * e; sy += (ty - sy) * e; sz += (tz - sz) * e; q[0] = sx; q[1] = sy; q[2] = sz;
       const row = Math.floor(i / SW), x = i % SW, u = (row * SW + x) * 4, v = ((row + 2) * SW + x) * 4; swarm[u] = q[0]; swarm[u + 1] = q[1]; swarm[u + 2] = q[2]; swarm[u + 3] = o[0]; swarm[v] = o[1]; swarm[v + 1] = o[2]; swarm[v + 2] = 0; swarm[v + 3] = 1; } }
 
   /** the giant the swarm plays at: [x, y, z, yaw, how much it is one] (it looms over the band, then the swatter finds it) */
