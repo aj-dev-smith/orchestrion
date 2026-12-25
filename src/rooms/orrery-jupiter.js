@@ -68,7 +68,7 @@ export function makeJupiter(U, floor){
           vec3 sun = uSunJ * mix(vec3(1.), vec3(1.25, .62, .30), warm * .8) * day;
           vec3 goldA = vec3(1., .66, .27), rf = reflect(-V, N);
           vec3 body = c * sun * mix(.42, 1., pw(nv, .55)) * .74 + c * vec3(.028, .024, .060) * (.35 + .65 * nv) * uWake;        // (its night is never black: a faint violet body)
-          body += sun * (pw(max(dot(rf, L), 0.), 42.) * .30 + pw(max(dot(rf, L), 0.), 7.) * .07);                          // (fired enamel: a gloss)
+          body += sun * (pw(max(dot(rf, L), 0.), 42.) * .16 + pw(max(dot(rf, L), 0.), 7.) * .035);                          // (fired enamel: a gloss)
           vec3 met = goldA * (sun * (.42 + 1.1 * pw(max(dot(rf, L), 0.), 9.)) + (skyCol(rf) * .22 + vec3(.020, .014, .010)) * uWake);
           body = mix(body, met, gold) + vec3(.0035, .0035, .0085) * (1. - uWake);
           // the drum that sings: a furnace in both its seams, and a light under the enamel
@@ -114,7 +114,7 @@ export function makeJupiter(U, floor){
         float an = atan(vQ.y, vQ.x), sw = .5 + .5 * sin(an * 2. - 9. * q + (vS.z > .5 ? -uT * .22 : 0.) + 3. * vn3(vec3(vQ.xy * 5., vS.w)));
         vec3 st = mix(vec3(.62, .085, .035), vec3(1., .30, .08), sw * .7), deep = mix(st, st * .45, q * q);
         vec3 c = deep * (sun * (.50 + .5 * max(dot(N, L), 0.)) + vec3(.035, .022, .03)) + sun * pw(max(dot(rf, L), 0.), 60.) * 1.1 + skyCol(rf) * .10 * pw(1. - nv, 3.);
-        float gl = vGl * uOut; c += mix(vec3(1., .34, .07), vec3(1., .80, .42), gl * (1. - q * .75)) * gl * (1.9 - 1.2 * q) + st * .11 * uOut * (1. - uDay) * smoothstep(1., .2, q);       // (sung, it burns; afterwards it keeps an ember)
+        float gl = vGl * uOut, bg = step(.5, vS.z); c += mix(mix(vec3(1., .34, .07), vec3(1., .80, .42), gl * (1. - q * .75)) * (1.9 - 1.2 * q), mix(vec3(.55, .035, .012), vec3(1.5, .40, .07), sw * sw), bg) * gl + st * .11 * uOut * (1. - uDay) * smoothstep(1., .2, q);       // (sung, it burns; afterwards it keeps an ember)
         vec3 met = vec3(1., .66, .27) * (sun * (.40 + 1.2 * pw(max(dot(rf, L), 0.), 8.)) + skyCol(rf) * .3 + vec3(.02, .013, .008) + vec3(1., .5, .16) * gl * .8);
         gl_FragColor = vec4(mix(c, met, rim), 1.);${TAIL}
       }` })); stones.name = 'stones'; stones.frustumCulled = false; globe.add(stones);

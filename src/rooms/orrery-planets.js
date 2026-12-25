@@ -59,7 +59,7 @@ export function makePlanets(U, envMap, floor){
   for (const x of [-5.5, 5.5]){ G.push(bar([x, 0, -r0], [x, 0, -r1], .9, 1.3), bar([x * .62, -7, -r0], [x * .62, -7, -r1], .7)); for (let k = 0; k < N; k++) G.push(bar([x, 0, -(r0 + k * st)], [x * .62, -7, -(r0 + (k + 1) * st)], .4), bar([x * .62, -7, -(r0 + k * st)], [x, 0, -(r0 + (k + 1) * st)], .4)); G.push(bar([x, 2.2, -r0], [x, 2.2, -r1], .22)); }
   for (let k = 0; k <= N; k++) G.push(bar([-5.5, 0, -(r0 + k * st)], [5.5, 0, -(r0 + k * st)], .6, .8)); for (let k = 0; k < 150; k++) G.push([new THREE.BoxGeometry(9.6, .22, 1.9).translate(0, .55, -(r0 + (k + .5) * (r1 - r0) / 150)), [.42, .40, .46]]);
   G.push(new THREE.CylinderGeometry(1.5, 1.5, r1 - r0, 16).rotateX(Math.PI / 2).translate(0, -3.6, -(r0 + r1) / 2)); for (let k = 1; k < 12; k++) G.push(new THREE.CylinderGeometry(2.4, 2.4, 2, 24).rotateX(Math.PI / 2).translate(0, -3.6, -(r0 + k * (r1 - r0) / 12)));
-  for (const s of [-1, 1]) G.push(bar([s * 13, -46, -r1], [s * 13, 40, -r1], 5)); G.push(bar([-16, 41, -r1], [16, 41, -r1], 6), bar([-16, -30, -r1], [16, -30, -r1], 6));
+  for (const s of [-1, 1]) G.push(bar([s * 13, -46, -r1], [s * 13, 5, -r1], 4)); G.push(bar([-16, -30, -r1], [16, -30, -r1], 6));
   const cm = new THREE.Mesh(weld(G), litMat(U, { color: 0x9a6f36, rough: .42, grain: .3, vertexColors: true })); cause.add(cm);
   const lp = [], LAMP = 40; for (let k = 0; k < LAMP; k++) lp.push([(k % 2 ? 1 : -1) * 5.5, 5.6, -(r0 + 8 + k * 12.2)]);
   cause.add(new THREE.Mesh(weld(lp.flatMap(([x, , z]) => [new THREE.CylinderGeometry(.16, .26, 5, 8).translate(x, 2.6, z), new THREE.CylinderGeometry(.7, .4, .5, 12).translate(x, 4.9, z)])), brass));

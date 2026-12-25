@@ -58,3 +58,18 @@ opening −24 · horn tune −18 · blaze and shout −16 · dance −19, tutti 
 great statement −12.5 · return and coda −13.5 to −14 · last chord −12.8. Integrated −15.8, true peak −2.2 dBFS.
 The master curve does this on purpose: the bustle is held back 3 to 5 dB so the hymn's second statement is the loudest stretch.
 Known: the harp drops 8 of its 242 notes (no free finger); the belt nudges two plates one lane over (a warning, not an overrun).
+
+## The world: the Orrery (`src/rooms/orrery*.js`)
+The dial the orchestra stands on is the hub plate of a brass orrery; the album's spine is its axle (z −38). A great round
+hole in the stars stands in a brass ring. At the hymn the lamp behind it is lit, and it was Jupiter all along.
+- **The hymn plays the globe.** Thirteen enamelled drums; eleven are the hymn's eleven pitches (low south, high north). A drum
+  turns 10 degrees a beat, only while its note sounds. Each note sets a carnelian under the brass meridian on its beat, and in the great
+  statement the same stones pass the meridian on the same notes. (The upbeat at 216 has none: the drums are whirling home.)
+- **When.** 0 Jupiter is far to the right, dark · 54–124 it swings round behind the belt · 102–120 the lamps go out ·
+  126 a hairline runs round the limb · 174 the sun clears the limb, upper left · 216–222 the sun goes over · 222 full day, four planets in line before
+  Jupiter · 262 the Great Red Spot under the meridian · 318 all in line again, the gold ribs join pole to pole.
+- **Files.** `-score` (pure: cues → every motion) · `-light` (shared uniforms, GLSL, brass) · `-jupiter` · `-sky` (vault, figures, comets, sun) ·
+  `-planets` (arms, causeway) · `-dial` (floor, the four wheels, balustrade, keel) · `-footing`.
+- **Shots that work** (eye → aim, fov): the whole thing −150,60,430 → 60,95,−300, 34 (meridian clear of the axle) · with the Spot
+  −150,170,430 → 60,85,−300, 34 · from the stage −20,9,40 → 8,20,−60, 48 · from the side −60,8,46 → 20,14,−80, 42 · from above
+  0,60,45 → 0,−5,−30, 75 · the keel −30,−30,160 → 0,0,−38, 45 · the hole 60,30,30 → 240,40,−70, 60 (beat 84).

@@ -45,7 +45,7 @@ export default {
         score(cues); const t = songTime, L = S.light(t), on = S.sunOn(t); U.uT.value = t;
         U.uZen.value.set(...L.zen); U.uMid.value.set(...L.mid); U.uHor.value.set(...L.hor); U.uNad.value.set(...L.nad);
         const lamp = L.lamp * S.lampOut(.06, t) * (.35 + .65 * S.out(t)); U.uLampC.value.set(2.0 * lamp, 1.36 * lamp, .72 * lamp);
-        U.uSunJ.value.set(1.42 * on, 1.20 * on, .96 * on);
+        { const q = on * (1 - .20 * Math.max(0, Math.min(1, (S.sunTheta(t) - .8) / 1.1))); U.uSunJ.value.set(1.42 * q, 1.20 * q, .96 * q); }                 // (a crescent wants more light than a full globe)
         sky.update(S, t, L, on);                                                          // (it moves the sun)
         // how much of Jupiter's day is turned to us, and whether the sun itself has cleared its edge
         const j = S.jupiter(t); d1.set(Math.sin(j.az) * 1000, j.y, -38 - Math.cos(j.az) * 1000); d2.copy(U.uSunP.value).sub(d1).normalize(); d1.negate().normalize(); const phase = (1 + d1.dot(d2)) / 2, th = S.sunTheta(t), clear = Math.max(0, Math.min(1, (th - .375) / .09));
