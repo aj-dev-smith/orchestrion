@@ -17,7 +17,8 @@ import { BEAT, clamp, smooth } from './path.js';
 import { renderSound } from './sound.js';
 
 const Q = new URLSearchParams(location.search), n = +(Q.get('leg') ?? 0), MASK = Q.get('mask'), LEGS = import.meta.glob('./leg-*.js'), veil = document.getElementById('veil');
-const load = LEGS[`./leg-${n}.js`]; if (!load){ veil.textContent = `NO LEG ${n}`; throw new Error(`no leg ${n}`); }
+const load = import.meta.env.DEV ? () => import(/* @vite-ignore */ new URL(`./leg-${n}.js`, import.meta.url).href) : LEGS[`./leg-${n}.js`];   // (a dev server's glob is stale for a leg written after it started)
+ if (!load){ veil.textContent = `NO LEG ${n}`; throw new Error(`no leg ${n}`); }
 const LEG = (await load()).default, S = LEG.solve();
 const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.shadowMap.enabled = !MASK; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; document.body.appendChild(renderer.domElement);
 const size = (w, h) => { renderer.setPixelRatio(1); renderer.setSize(w, h, false); }; size(innerWidth, innerHeight);
@@ -44,7 +45,7 @@ function world(t){                                         // everything that mo
 }
 let C = climateAt(S.climate, 0);
 function draw(t, W, H, N, shutter){
-  C = climateAt(S.climate, t); if (S.deck || S.heap) C = { ...C, heap: S.heap || 0, deckY: typeof S.deck === 'function' ? S.deck(t) : S.deck }; setAir(C, t, key); if (renderer.domElement.width !== W || renderer.domElement.height !== H) size(W, H); camera.aspect = W / H; const { c, look } = world(t);
+  C = climateAt(S.climate, t); if (S.deck || S.heap || S.lowSea) C = { ...C, heap: S.heap || 0, lowSea: S.lowSea, deckY: typeof S.deck === 'function' ? S.deck(t) : S.deck }; setAir(C, t, key); if (renderer.domElement.width !== W || renderer.domElement.height !== H) size(W, H); camera.aspect = W / H; const { c, look } = world(t);
   if (!MASK){ mirror.visible = true; const e = pm.fromScene(sky, 0, .1, 100); scene.environment = e.texture; env?.dispose(); env = e; scene.environmentIntensity = C.env;
     // one shadow map round what the camera cares about, held to its own texels
     const s = look.shadow ?? 46, f = look.focus || S.path.at(t).p; key.shadow.camera.left = key.shadow.camera.bottom = -s; key.shadow.camera.right = key.shadow.camera.top = s; key.shadow.camera.near = 1; key.shadow.camera.far = 900; key.shadow.camera.updateProjectionMatrix(); const D = AIR.uSun.value; _z.copy(D); if (_z.y < .06) _z.y = .06; _z.normalize(); _x.set(0, 1, 0).cross(_z).normalize(); _y.crossVectors(_z, _x); const px = 2 * s / 4096; _c.set(...f); const a = Math.round(_c.dot(_x) / px) * px, b = Math.round(_c.dot(_y) / px) * px, d = _c.dot(_z); _c.copy(_x).multiplyScalar(a).addScaledVector(_y, b).addScaledVector(_z, d); key.target.position.copy(_c); key.position.copy(_c).addScaledVector(_z, 420); key.target.updateMatrixWorld(); key.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
@@ -62,7 +63,7 @@ window.__dev = {
   /** one finished picture → a JPEG data URL */
   async grab(t, w = 960, N = 4, q = .9){ busy = true; const h = 2 * Math.round(w * 9 / 32); draw(clamp(t, 0, S.P), 2 * Math.round(w / 2), h, N, 1 / 60); const u = renderer.domElement.toDataURL('image/jpeg', q); busy = false; drawn = null; return u; },
   async film({ shape: s = 'wide', short = 1080, fps = 30, from = 0, secs = null, progress = () => {}, signal } = {}){
-    busy = true; const [W, H] = frameSize(s, short), a = Math.max(0, from), len = Math.min(S.P - a, secs ?? 1e9), frames = Math.round(len * fps), N = +(Q.get('sub') || (short < 200 ? 1 : 8)); size(W, H);
+    busy = true; const [W, H] = frameSize(s, short), a = Math.max(0, from), len = Math.min(S.P - a, secs ?? 1e9), frames = Math.round(len * fps), N = +(Q.get('sub') || (short < 200 ? 1 : S.sub || 8)); size(W, H);
     try { const r = await renderFilm({ canvas: renderer.domElement, fps, frames, frame: i => draw(a + i / fps, W, H, N, .5 / fps), sound: async () => MASK ? null : renderSound(S, { from: a, secs: frames / fps }), progress, signal }); return { ...r, name: `leg${n}${MASK ? '-' + MASK : ''}.mp4` }; }
     finally { busy = false; drawn = null; size(...shape()); } },
   sound: o => renderSound(S, o), smooth,

@@ -101,12 +101,13 @@ export function rail(t0, curve, { v0 = 0, T = null, v1 = null, brake = [0, 1], t
   return { kind: 'rail', t0, t1: t0 + end, L: M.L, M, c, c1, free: F.T, brake: [brake[0], v1 === null ? brake[1] : 1], ...tag, s: sAt, speed: vAt, v1: vAt(t0 + end), at(t){ const s = sAt(t); return { p: M.p(s), v: mul(M.T(s), vAt(t)) }; } };
 }
 /** which way is up for the marble at s: gravity plus the turn it is making → the rail leans into its bends */
-export function railFrames(R, step = .25){
+export function railFrames(R, step = .25, lean = null){   // lean = [s, U]: up to s along it the rail leans the way U does (a drop, where nothing presses, has no lean of its own)
   const n = Math.max(8, Math.ceil(R.L / step)), out = [], T0 = R.t1 - R.t0, S = []; for (let i = 0; i <= 600; i++) S.push(R.s(R.t0 + T0 * i / 600));
   let j = 0; const vs = s => { while (j < 599 && S[j + 1] < s) j++; return R.speed(R.t0 + T0 * (j + clamp((s - S[j]) / (S[j + 1] - S[j] || 1))) / 600); };
   for (let i = 0; i <= n; i++){ const s = i / n * R.L, w = Math.min(1.2, R.L / 6), a = R.M.T(Math.max(0, s - w)), b = R.M.T(Math.min(R.L, s + w)), T = R.M.T(s), v = vs(s);
-    const k = mul(sub(b, a), v * v / (Math.min(R.L, s + w) - Math.max(0, s - w))); let U = add([0, G, 0], k); U = norm(sub(U, mul(T, dot(U, T)))); out.push({ s, p: R.M.p(s), T, U }); }
-  for (let pass = 0; pass < 6; pass++) for (let i = 1; i < n; i++) out[i].U = norm(add(add(out[i - 1].U, out[i + 1].U), mul(out[i].U, 2)));
+    const k = mul(sub(b, a), v * v / (Math.min(R.L, s + w) - Math.max(0, s - w))); let U = add([0, G, 0], k); if (lean) U = mix(mul(lean[1], 3 * G), U, smooth(lean[0], lean[0] * 1.35, s)); U = sub(U, mul(T, dot(U, T))); const q = len(U); U = mul(U, Math.min(1, (6 * G) / Math.max(q, 1e-9))); out.push({ s, p: R.M.p(s), T, U }); }
+  // (smoothed BEFORE it is made a unit: where the marble hardly presses, the rail leans the way it does where it does press)
+  for (let pass = 0; pass < 60; pass++){ const old = out.map(f => f.U); for (let i = 0; i <= n; i++){ const a = old[Math.max(0, i - 1)], b = old[Math.min(n, i + 1)]; out[i].U = add(mul(old[i], .5), mul(add(a, b), .25)); } }
   for (const f of out){ f.U = norm(sub(f.U, mul(f.T, dot(f.U, f.T)))); f.S = cross(f.T, f.U); }
   return out;
 }

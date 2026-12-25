@@ -9,7 +9,7 @@ import { DECK } from './plan.js';
 
 const v3 = () => ({ value: new THREE.Vector3() }), f1 = (x = 0) => ({ value: x });
 export const AIR = { uSun: v3(), uZen: v3(), uMid: v3(), uHor: v3(), uLow: v3(), uGlow: v3(), uDisc: f1(), uHaze: { value: new THREE.Vector2() }, uStars: f1(), uCirrus: f1(), uCirCol: v3(),
-  uDeck: { value: new THREE.Vector4() }, uDeckY: { value: new THREE.Vector2(...DECK) }, uCloud: v3(), uShade: v3(), uTime: f1(), uFrost: f1(), uWet: f1(), uSoot: f1(), uSea: f1(), uNoise: { value: null }, uKeyCol: v3() };
+  uDeck: { value: new THREE.Vector4() }, uDeckY: { value: new THREE.Vector2(...DECK) }, uLowSea: { value: new THREE.Vector4(0, 1, 0, .06) }, uCloud: v3(), uShade: v3(), uTime: f1(), uFrost: f1(), uWet: f1(), uSoot: f1(), uSea: f1(), uNoise: { value: null }, uKeyCol: v3() };
 
 export const SKY_GLSL = /* glsl */`
 uniform vec3 uSun, uZen, uMid, uHor, uLow, uGlow; uniform vec2 uHaze;
@@ -54,7 +54,7 @@ const DEG = Math.PI / 180;
 export function setAir(C, t, key){
   const [az, el] = C.sun, e = el * DEG, a = az * DEG; AIR.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
   for (const [k, n] of [['uZen', 'zen'], ['uMid', 'mid'], ['uHor', 'hor'], ['uLow', 'low'], ['uGlow', 'glow'], ['uCirCol', 'cirCol'], ['uCloud', 'cloud'], ['uShade', 'shade'], ['uKeyCol', 'keyCol']]) AIR[k].value.fromArray(C[n]);
-  AIR.uDisc.value = C.disc; AIR.uHaze.value.set(C.haze, C.hazeY); AIR.uStars.value = C.stars; AIR.uCirrus.value = C.cirrus; AIR.uDeck.value.set(...C.deck, C.heap || 0); AIR.uTime.value = t; AIR.uDeckY.value.set(...(C.deckY || DECK));
+  AIR.uDisc.value = C.disc; AIR.uHaze.value.set(C.haze, C.hazeY); AIR.uStars.value = C.stars; AIR.uCirrus.value = C.cirrus; AIR.uDeck.value.set(...C.deck, C.heap || 0); AIR.uTime.value = t; AIR.uDeckY.value.set(...(C.deckY || DECK)); AIR.uLowSea.value.set(...(C.lowSea || [0, 1, 0, .06]));
   AIR.uFrost.value = C.frost; AIR.uWet.value = C.wet; AIR.uSoot.value = C.soot; AIR.uSea.value = C.sea;
   if (key){ key.color.setRGB(...C.keyCol); key.intensity = C.key; }
 }
@@ -82,11 +82,12 @@ export function makeDome(){
 
 /* the cloud, marched: reads the picture's depth, writes light and (alpha) what gets through */
 export const CLOUD_FRAG = /* glsl */`
-precision highp sampler3D; varying vec2 vUv; uniform sampler2D tDepth; uniform sampler3D uNoise; uniform mat4 uInvPV; uniform vec3 uEye; uniform vec4 uDeck; uniform vec2 uDeckY; uniform vec3 uCloud, uShade; uniform float uTime, uSeed; ${SKY_GLSL}
+precision highp sampler3D; varying vec2 vUv; uniform sampler2D tDepth; uniform sampler3D uNoise; uniform mat4 uInvPV; uniform vec3 uEye; uniform vec4 uDeck; uniform vec2 uDeckY; uniform vec4 uLowSea; uniform vec3 uCloud, uShade; uniform float uTime, uSeed; ${SKY_GLSL}
 float dens(vec3 p, float lod){
-  float H = (p.y - uDeckY.x) / (uDeckY.y - uDeckY.x); if (H <= 0. || H >= 1.25) return 0.;
+  bool lo = uLowSea.z > 0. && p.y < uLowSea.y + (uLowSea.y - uLowSea.x) * .26; vec2 Y = lo ? uLowSea.xy : uDeckY; float cov = lo ? uLowSea.z : uDeck.x; if (cov <= 0.) return 0.; if (lo) p.xz += vec2(911., 377.);
+  float H = (p.y - Y.x) / (Y.y - Y.x); if (H <= 0. || H >= 1.25) return 0.;
   vec2 w = p.xz + vec2(uTime * 1.1, uTime * .35);
-  float big = texture(uNoise, vec3(w / 1500., .21)).b, mid = texture(uNoise, vec3(w / 520., .63)).b, top = (big * .62 + mid * .38 - .5) * 2.1 + uDeck.x + uDeck.w * exp(-dot(p.xz, p.xz) / 16000.);
+  float big = texture(uNoise, vec3(w / 1500., .21)).b, mid = texture(uNoise, vec3(w / 520., .63)).b, top = (big * .62 + mid * .38 - .5) * 2.1 + cov + (lo ? 0. : uDeck.w * exp(-dot(p.xz, p.xz) / 16000.));
   vec3 q = vec3(w.x, p.y * 1.15, w.y); float b = texture(uNoise, q / 236.).r;
   float d = (top - H) * 2.3 + (b - .42) * 1.25; d *= smoothstep(0., .10, H); if (d <= 0.) return 0.;
   if (lod > .5){ float e = texture(uNoise, q / 61. + vec3(0., -uTime * .002, 0.)).g * .65 + texture(uNoise, q / 17.).g * .35; d -= (1. - e) * .62 * (1. - smoothstep(.25, 1.1, d)); }
@@ -94,19 +95,20 @@ float dens(vec3 p, float lod){
 }
 float hg(float c, float g){ return (1. - g * g) / pow(1. + g * g - 2. * g * c, 1.5) * .25; }
 void main(){
-  if (uDeck.x <= 0. || uDeck.y <= 0.){ gl_FragColor = vec4(0., 0., 0., 1.); return; }
+  if ((uDeck.x <= 0. || uDeck.y <= 0.) && uLowSea.z <= 0.){ gl_FragColor = vec4(0., 0., 0., 1.); return; }
   float z = texture2D(tDepth, vUv).r; vec4 h = uInvPV * vec4(vUv * 2. - 1., z * 2. - 1., 1.); vec3 W = h.xyz / h.w, d = W - uEye; float far = z >= .99999 ? 9000. : length(d); d = normalize(d);
-  float a = uDeckY.x, b = uDeckY.y + (uDeckY.y - uDeckY.x) * .25, t0 = 0., t1 = far;
+  bool two = uLowSea.z > 0.; float a = two ? uLowSea.x : uDeckY.x, b = uDeck.x > 0. ? uDeckY.y + (uDeckY.y - uDeckY.x) * .25 : uLowSea.y + (uLowSea.y - uLowSea.x) * .25, g0 = uLowSea.y + (uLowSea.y - uLowSea.x) * .25, g1 = uDeckY.x, t0 = 0., t1 = far;
   if (abs(d.y) > 1e-4){ float ta = (a - uEye.y) / d.y, tb = (b - uEye.y) / d.y; t0 = max(0., min(ta, tb)); t1 = min(far, max(ta, tb)); } else if (uEye.y < a || uEye.y > b) t1 = -1.;
+  if (two && uDeck.x > 0. && uEye.y > g0 && uEye.y < g1) t0 = max(t0, (d.y > 0. ? g1 - uEye.y : g0 - uEye.y) / (abs(d.y) < 1e-4 ? 1e-4 : d.y));   // (the clear air between the two seas)
   t1 = min(t1, t0 + 5200.); vec3 acc = vec3(0.); float T = 1.;
   if (t1 > t0){
     float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed * 5.588238, vec2(.06711056, .00583715)))), s = dot(d, uSun), ph = min(mix(hg(s, .72), hg(s, -.12), .55) * 3.1, 1.25), t = t0, st = 1.6;
     vec3 L = normalize(vec3(uSun.x, max(uSun.y, .06), uSun.z)); float aver = 0., wsum = 0.;
     t += j * max(1.6, t0 * .012);
-    for (int i = 0; i < 84; i++){ if (t > t1 || T < .012) break; st = max(1.7, t * .014) * (1. + t0 * .0004); vec3 p = uEye + d * t; float D = dens(p, t < 1700. ? 1. : 0.);
+    for (int i = 0; i < 84; i++){ if (t > t1 || T < .012) break; st = max(1.7, t * .014) * (1. + t0 * .0004); vec3 p = uEye + d * t; if (two && p.y > g0 && p.y < g1){ if (abs(d.y) < 1e-4) break; float leap = ((d.y > 0. ? g1 : g0) - p.y) / d.y; t += leap + .05; continue; } float D = dens(p, t < 1700. ? 1. : 0.);
       if (D > .003){ float od = 0., l = 5.; for (int k = 0; k < 4; k++){ od += dens(p + L * l, 0.) * l * .62; l *= 1.9; }
-        float sg = D * uDeck.y, H = clamp((p.y - a) / (uDeckY.y - a), 0., 1.), sh = exp(-od * uDeck.y * 1.25) * .84 + exp(-od * uDeck.y * .24) * .16, pw = 1. - exp(-D * 3.5) * .55;
-        vec3 li = uCloud * sh * pw * (.55 + ph) + uShade * (.34 + .9 * H * H) * uDeck.z; float dT = exp(-sg * st), w = T * (1. - dT); acc += li * w; aver += t * w; wsum += w; T *= dT; t += st; }
+        bool lo = two && p.y < g0; vec2 Y = lo ? uLowSea.xy : uDeckY; float dn = lo ? uLowSea.w : uDeck.y, sg = D * dn, H = clamp((p.y - Y.x) / (Y.y - Y.x), 0., 1.), sh = exp(-od * dn * 1.25) * .84 + exp(-od * dn * .24) * .16, pw = 1. - exp(-D * 3.5) * .55;
+        vec3 li = uCloud * sh * pw * (.55 + ph) + uShade * (.34 + .9 * H * H) * max(uDeck.z, .001); float dT = exp(-sg * st), w = T * (1. - dT); acc += li * w; aver += t * w; wsum += w; T *= dT; t += st; }
       else t += st * 1.7; }
     { float an = acos(clamp(-s, -1., 1.)) * 57.3, gl = 0.; vec3 ring = vec3(exp(-pow((an - 9.2) / 1.5, 2.)), exp(-pow((an - 7.6) / 1.5, 2.)), exp(-pow((an - 6.0) / 1.5, 2.))) + .45 * vec3(exp(-pow((an - 16.4) / 1.9, 2.)), exp(-pow((an - 14.2) / 1.8, 2.)), exp(-pow((an - 12.) / 1.8, 2.))) + .5 * exp(-an * an / 9.); acc += acc * ring * .75; }   // (a glory: the round rainbow opposite the sun)
     if (wsum > 0.){ vec4 A = airTo(uEye, uEye + d * (aver / wsum)); acc = acc * A.a + A.rgb * (1. - T); }

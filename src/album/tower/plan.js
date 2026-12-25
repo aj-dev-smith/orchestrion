@@ -30,6 +30,8 @@ export const doorOut = i => at(WORLDS[i], WORLDS[i].exit, -5);
 export const outOf = (h, d, dy = 0) => add(add(h.c, mul(h.n, d)), [0, dy, 0]);
 /** the cloud deck (y), the sea's face */
 export const DECK = [402, 540], SEA = 208;
+/** a second, lower cloud sea (y from, y to, cover, density): under the hive and the loom at noon and dusk; below it, the street's rain */
+export const LOW_SEA = [150, 262, .56, .055];
 /** the frame between two worlds: the cage's radius to its columns, the wheels' planes */
 export const CAGE = { R: 11, N: 8, MOD: 21 }, WHEEL_Z = 16.5;
 /** the crown: the cup the marble starts from, on the very tip; the star's fall down the axis onto it: 5 s free, then 1 s in the

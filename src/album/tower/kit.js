@@ -151,13 +151,14 @@ export function cock(S, a, b, { deep = 4, w = .32, tip = .5, slot = 'plate' } = 
 export function arm(S, a, b, r = .16, slot = 'iron'){ const m = [a[0] + (b[0] - a[0]) * .5, b[1] + (a[1] - b[1]) * .25, a[2] + (b[2] - a[2]) * .5]; S.add(slot, pipe([a, [a[0] + (m[0] - a[0]) * .35, a[1] + (m[1] - a[1]) * .75, a[2] + (m[2] - a[2]) * .35], [m[0] + (b[0] - m[0]) * .4, m[1] + (b[1] - m[1]) * .8, m[2] + (b[2] - m[2]) * .4], b], r, { n: 16, k: 8 })); return S; }
 
 /** the marble's rail: two rods under it, sleepers at an even pitch (their ticks ARE its speed). F = railFrames */
-export function railGeo(F, { rod = .085, gauge = .5, R = .45, slot = 'brass', tie = 'bronze', pitch = 1.1, from = 0, to = 1, shod = null } = {}){
+export function railGeo(F, { rod = .085, gauge = .5, R = .45, slot = 'brass', tie = 'bronze', pitch = 1.1, from = 0, to = 1, shod = null, open = false } = {}){   // open: no spine and few sleepers, for a wall of rail the eye must look through
+  if (open) pitch *= 2.6;
   const S = new Slots(), L = F[F.length - 1].s, G2 = gauge / 2, sp = (G2 * (R + rod)) / R, dn = Math.sqrt((R + rod) ** 2 - sp * sp), A = F.filter(f => f.s >= from * L - 1e-6 && f.s <= to * L + 1e-6);
   const V = (f, x, y) => new THREE.Vector3(f.p[0] + f.S[0] * x + f.U[0] * y, f.p[1] + f.S[1] * x + f.U[1] * y, f.p[2] + f.S[2] * x + f.U[2] * y);
   for (const q of [-1, 1]){ const c = new THREE.CatmullRomCurve3(A.map(f => V(f, q * sp, -dn))); S.add(slot, new THREE.TubeGeometry(c, A.length * 2, rod, 9)); }
   const tie_ = bar(sp * 2 + .34, .2, .09, { bevel: .03 }); let k = 0;
   for (let s = from * L + pitch / 2; s < to * L; s += pitch){ while (k < F.length - 2 && F[k + 1].s < s) k++; const f = F[k], p = V(f, 0, -dn - rod - .03), m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.S), new THREE.Vector3(...f.T), new THREE.Vector3(...f.U)).setPosition(p); S.add(shod && s / L >= shod[0] && s / L <= shod[1] ? 'copper' : tie, tie_, m); }
-  { const c = new THREE.CatmullRomCurve3(A.map(f => V(f, 0, -dn - rod - .22))); S.add(tie, new THREE.TubeGeometry(c, A.length, .1, 7)); }      // the spine under the sleepers
+  if (!open){ const c = new THREE.CatmullRomCurve3(A.map(f => V(f, 0, -dn - rod - .22))); S.add(tie, new THREE.TubeGeometry(c, A.length, .1, 7)); }      // the spine under the sleepers
   if (shod) for (const q of [-1, 1]){ const B = F.filter(f => f.s >= shod[0] * L && f.s <= shod[1] * L); if (B.length > 3){ const c = new THREE.CatmullRomCurve3(B.map(f => V(f, q * (sp + .24), -dn + .10))); S.add('copper', new THREE.TubeGeometry(c, B.length * 2, .13, 8)); } }
   return S;
 }
