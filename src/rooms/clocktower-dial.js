@@ -9,7 +9,7 @@ import { DRAWING, FACE, OPEN, numeral, litMat, GLSL, NOISE } from './clocktower-
    Local frame of a wall: z = 0 the dial's plane, +z into the room, y = 0 the dial's centre.
    ============================================================ */
 const TAU = Math.PI * 2;
-export const HALL = { Z0: 4, W: 100, BOTTOM: -75, TOP: 112, PIER: 91 };     // the hall's centre z, half-width; the walls' foot and head
+export const HALL = { Z0: 4, W: 100, BOTTOM: -118, TOP: 112, PIER: 91 };     // the hall's centre z, half-width; the walls' foot and head
 export const flat = g => { const o = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv', 'aGlow'].includes(k)) o.deleteAttribute(k); return o; };
 export const merge = l => { const f = l.map(flat), o = mergeGeometries(f); l.forEach(g => g.dispose()); f.forEach(g => g.dispose()); return o; };
 export const quadShape = q => { const s = new THREE.Shape(); q.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath(); return s; };
@@ -75,7 +75,7 @@ export function makeWalls(U, envMap){
         float n = n2(vQ * .55) * .55 + n2(vQ * 1.9 + 7.) * .3 + n2(vQ * 6.) * .15;                          // the pour of the glass
         vec3 back = normalize(vec3(V.x, abs(V.y) * .5 + .05, V.z)); vec3 sky = ctSky(back) * .55 + (uHor * .6 + uMid * .4) * .45;
         float fw = max(dot(V, uSun), 0.); vec3 c = sky * (.30 + .34 * n) * (.80 + .40 * hs) * vec3(.94, 1., .97) * rose;
-        float hours = (1. - minuteT) * (1. - rose5); c *= 1. - .50 * uDisc * hours; c += uSunC * uDisc * (.010 + .034 * pow(fw, 6.) + .075 * pow(fw, 60.)) * (.6 + .6 * n) * (.8 + .4 * hs) * (1. - .58 * hours);  // sunlight held in the opal
+        float hours = (1. - minuteT) * (1. - rose5); c *= 1. - .50 * uDisc * hours; c += uSunC * uDisc * (1. - .78 * rose5) * (.010 + .030 * pow(fw, 6.) + .075 * pow(fw, 60.)) * (.6 + .6 * n) * (.8 + .4 * hs) * (1. - .58 * hours);  // sunlight held in the opal
         vec3 inSun = uSunC * ctLight(vW + vN * .4) * max(0., dot(vN, uSun)); c += inSun * .20 * vec3(1., .97, .92) * (1. - .5 * hours);                                             // another dial's shadow on this one
         float rimL = 0., edge = 1.; { float ah = abs(fract(a * 12. + .5) - .5) * 2.; edge = 1. - .35 * smoothstep(.72, 1., ah) * (1. - minuteT); rimL = max(smoothstep(.80, .90, ah), max(smoothstep(33.2, 32.7, r), smoothstep(41.1, 41.6, r))); }
         float lit = 0.; if (minuteT + rose5 < .5) lit = uPane[int(hr + .5)] * edge * (.72 + .5 * n) * (.75 + .35 * smoothstep(33., 38., r)); { vec3 am = mix(vec3(1.10, .44, .09), vec3(1.42, .66, .17), min(1., lit)) * 1.12; c = mix(c + lit * am, am * mix(1.45, 1.9, min(1., lit)) * (.78 + .30 * n) + vec3(.9, .55, .2) * rimL, uDisc * smoothstep(.04, .42, lit)); }   // by day a lit hour is amber glass, not a brighter white

@@ -21,6 +21,8 @@
        rings(t, out)      light going out through the inlay of the floor on every crash and stroke: [age s, weight] × 4
        sink(t)            how far out the floor has gone dark, in u (`sink`: the harmony gives way)
        tick(t)            the anchor of the escapement: −1 | 1, one swing a step, counted · free(t) 0..1: lifted clear, the train runs
+       escape(t)          teeth the escape wheel has moved: half a tooth a swing, always (while the anchor is lifted it runs, and
+                          lands on the same half tooth) · drop(t) 0..1: the marble's own light, going down the drain
        wheel(k, t, wake)  how far wheel k has turned, in teeth · slip(t, wake) how far it stands out of mesh, 0..1
        flash(k, t, wake)  the moment it drops in · wheels: which machines each wheel belongs to (wheelsOf)
      }
@@ -113,6 +115,8 @@ export function solveClock(cues){
   const train = t => lapOf(t) * Tall + teeth(t);
   const N = ruler(grain.map(([b, g]) => [b, 1 / (g < .45 ? 2 : g)])), Nall = Math.round(N(total));
   const free = t => { const b = (tauOf(t) - rollT) / beat; let v = 0; grain.forEach(([b0, g], i) => { if (g < .45) v = Math.max(v, smooth((b - b0) / .5) * (1 - smooth((b - (grain[i + 1]?.[0] ?? 1e9)) / .3 + 1))); }); return v; };
+  const runs = grain.map(([b0, g], i) => [b0, Math.min(grain[i + 1]?.[0] ?? stop, stop), g]).filter(q => q[2] < .45 && q[1] > q[0]).map(([a, b]) => ({ a, b, n: Math.round((b - a) * beat * 6) }));      // (six teeth a second: whole ones, so it lands where it was)
+  const RUN = runs.reduce((s, q) => s + q.n, 0), escape = t => { const b = (tauOf(t) - rollT) / beat; let e = (lapOf(t) * Nall + N(M(b))) / 2 + lapOf(t) * RUN; for (const q of runs){ const u = clamp((b - q.a) / (q.b - q.a)), k = .06; e += q.n * (u < k ? u * u / (2 * k) : u > 1 - k ? 1 - k - (1 - u) ** 2 / (2 * k) : u - k / 2) / (1 - k); } return e; };
   const letGo = t => clamp(M((tauOf(t) - rollT) / beat), 0, Mcut);           // (what the train is given: nothing after `cut`)
 
   // the hands
@@ -125,7 +129,9 @@ export function solveClock(cues){
   const strokes = (Array.isArray(W.strokes) ? W.strokes : []).filter(Number.isFinite).map(at), struckOut = strokes.length ? strokes[strokes.length - 1] + 2 * beat : 0;
   const pane = (h, x) => { const N = notes[h]; let v = 0; for (let i = N.length - 1; i >= 0; i--){ const e = N[i], dt = x - e.t; if (dt < 0) continue; if (dt > 9) break; v = Math.max(v, (.35 + .65 * e.v) * clamp(dt / .04) * Math.exp(-Math.max(0, dt - e.d * .75) / .5) * (.62 + .38 * Math.exp(-dt / .35))); } return v; };
   const stroke = (h, x) => { const k = (h + 11) % 12, s = strokes[k]; if (s === undefined || x < s) return 0; const dt = x - s; return (.62 + .5 * Math.exp(-dt / .4)) * clamp(dt / .03) * (1 - smooth((x - struckOut) / 1.2)); };
-  const panes = (t, out) => { const x = tauOf(t), on = 1 - home(x); for (let h = 0; h < 12; h++) out[h] = on * Math.min(1.15, Math.max(pane(h, x), stroke(h, x))); return out; };
+  /* while the clock strikes, the strokes are what is counted: the tune's panes step back */
+  const hush = x => strokes.length ? 1 - .72 * smooth((x - strokes[0] + beat) / beat) * (1 - smooth((x - struckOut + .2) / .2)) : 1;
+  const panes = (t, out) => { const x = tauOf(t), on = 1 - home(x), q = hush(x); for (let h = 0; h < 12; h++) out[h] = on * Math.min(1.15, Math.max(q * pane(h, x), stroke(h, x))); return out; };
 
   // the great pendulum: whole bars, and a rod as long as that takes under this world's gravity
   const Q = W.pendulum || {}, bar = 4, period = num(Q.period, Math.max(1, Math.round(16 / (bar * beat))) * bar), rod = clamp(G * (period * beat / TAU) ** 2, 62, 100);
@@ -136,7 +142,10 @@ export function solveClock(cues){
   const wd = Array.isArray(W.wind) && W.wind.every(Number.isFinite) && W.wind.length === 3 ? W.wind : [.3, .36, 6];
   const wound = x => { const u = clamp((x - wd[0]) / wd[1], 0, wd[2]), k = Math.floor(u); return (k + smooth((u - k) * 1.45)) / wd[2]; };
   const notch = (Array.isArray(W.bass) ? W.bass : []).filter(Number.isFinite).sort((a, b) => a - b), FALL = .3;
-  const spent = x => { const m = M(x) / total; if (!notch.length || x < notch[0] - 1 || M(x) >= notch[notch.length - 1]) return m;                       // (outside them: as the train lets it)
+  /* (a song whose bass drops them keeps most of the fall for those bars: 3 u a step is a thing one can see) */
+  const n0 = notch.length ? notch[0] / total : 0, n1 = notch.length ? notch[notch.length - 1] / total : 1, share = notch.length > 4 ? envelope([[0, 0], [n0, n0 * .62], [n1, Math.min(.955, n0 * .62 + (n1 - n0) * 1.72)], [1, 1]]) : m => m;
+  const spent = x => share(given(x));
+  const given = x => { const m = M(x) / total; if (!notch.length || x < notch[0] - 1 || M(x) >= notch[notch.length - 1]) return m;                       // (outside them: as the train lets it)
     let v = notch[0] / total; if (x < notch[0]) return Math.min(m, v); for (let i = 1; i < notch.length; i++){ const h = (notch[i] - notch[i - 1]) / total, dt = (x - notch[i]) * beat; v += dt >= 0 ? h * (1 - .16 * Math.exp(-dt * 9) * Math.abs(Math.sin(dt * 16))) : dt > -FALL ? h * (1 + dt / FALL) ** 2 : 0; } return v; };
   const energy = t => { const x = tauOf(t); return clamp(wound(x) - spent((x - rollT) / beat)); };
 
@@ -153,15 +162,18 @@ export function solveClock(cues){
   const ha = (hourAt(clamp(M(num(W.drop, L)), 0, Mcut)) / 12) * TAU, tip = [Math.sin(ha) * DIAL.HOUR, DIAL.Y + Math.cos(ha) * DIAL.HOUR], run = D[1] - DIAL.Z;
   const eDrop = clamp(Math.atan2(tip[1] - FLOOR, Math.hypot(run, tip[0] - D[0])) / DEG, 9, 15), azDrop = clamp(Math.atan2(tip[0] - D[0], run) / DEG, -8, 8);
   const elev = envelope([[0, -15], [.3, -4], [.44, 5.0], [.5, 7.4], [.6, 8.8], [dayDrop, eDrop], [1, Math.max(15.6, eDrop + 1.5)]]);
-  const azim = d => azDrop + (d - dayDrop) * 9;
+  const azim = d => azDrop + (d - dayDrop) * 3;
   const sun = (t, out) => { const d = day(t), e = elev(d) * DEG, a = azim(d) * DEG; out[0] = Math.sin(a) * Math.cos(e); out[1] = Math.sin(e); out[2] = -Math.cos(a) * Math.cos(e); return out; };
 
-  return { P, at, beat, L, total, rod, period, eDrop, azDrop, tDrop, tip, strokes, day, sun, turn, hour, panes, pendulum, waves, elev,
+  const tCut = at(cut), order = TRAIN.map((w, k) => k).filter(k => k).sort((a, b) => TRAIN[b].chain - TRAIN[a].chain || TRAIN[b].i - TRAIN[a].i), leave = k => tCut + (order.indexOf(k) % 5) * .25 * beat + (TRAIN[k].chain ? 0 : .125 * beat);      // let go one by one, the biggest first, up each train
+  const shiver = x => { const dt = x - tCut; return cut >= stop || dt <= 0 ? 0 : .13 * Math.exp(-dt * 7) * Math.sin(dt * 34); };      // (from running to nothing: the teeth knock back once)
+  const drop = t => { const dt = tauOf(t) - tDrop; return dt < 0 ? 0 : smooth(dt / .06) * Math.exp(-dt * 1.5) * (1 - smooth((dt - .9) / .3)); };
+  return { P, at, beat, L, total, escape, drop, rod, period, eDrop, azDrop, tDrop, tip, strokes, day, sun, turn, hour, panes, pendulum, waves, elev,
     key: t => energy(t) * TAU, weight: energy,
     train, rings, sink, free, disc: t => smooth((day(t) - .46) / .04),
     tick: t => Math.cos(Math.PI * (lapOf(t) * Nall + N(M((tauOf(t) - rollT) / beat)))),
     /* teeth: whole ones a lap, so a wheel that woke late is still in step with its neighbour, lap after lap */
-    wheel: (k, t, wake) => { const own = k === 0 ? Tall : Tcut, w = Math.min(own, Math.round(R(M((wake - rollT) / beat - 1e-6)))); return lapOf(t) * (own - w) + clamp(teeth(t), w, own) - w; },
-    slip: (k, t, wake) => { const x = tauOf(t), a = k === 0 ? 1 : smooth((x - wake + .5) / .42), b = k === 0 || cut >= stop ? 0 : smooth((x - at(cut) - .12 * (k - 1)) / .5); return Math.max(1 - a, b); },
+    wheel: (k, t, wake) => { const own = k === 0 ? Tall : Tcut, w = Math.min(own, Math.round(R(M((wake - rollT) / beat - 1e-6)))); return lapOf(t) * (own - w) + clamp(teeth(t), w, own) - w - shiver(tauOf(t)); },
+    slip: (k, t, wake) => { const x = tauOf(t), a = k === 0 ? 1 : smooth((x - wake + .5) / .42), b = k === 0 || cut >= stop ? 0 : smooth((x - leave(k)) / .34); return Math.max(1 - a, b); },
     flash: (k, t, wake) => { const dt = tauOf(t) - wake + .1; return k && dt >= 0 && dt < 3 ? Math.exp(-dt / .4) : 0; } };
 }

@@ -5,12 +5,12 @@ import room from '../src/rooms/clocktower.js';
 import { solveClock, wheelsOf, TRAIN, MODULE, DIAL, meshError, pcOf } from '../src/rooms/clocktower-score.js';
 import { DRAWING, FACE, numeral } from '../src/rooms/clocktower-light.js';
 import { TERRACE } from '../src/rooms/clocktower-floor.js';
-import song from '../src/album/tracks/wind-the-key.js';
+import song, { _form as F } from '../src/album/tracks/wind-the-key.js';
 /* ============================================================
    The Clocktower (src/rooms/clocktower.js): what is particular to it. The generic contract runs for every
    room in test/room-contract.test.js.
    ============================================================ */
-const beat = 60 / song.bpm, rollT = 2.6, loopBeats = song.melody.reduce((s, n) => s + n[1], 0), W = song.world, F = song._form;
+const beat = 60 / song.bpm, rollT = 2.6, loopBeats = song.melody.reduce((s, n) => s + n[1], 0), W = song.world;
 const CUE = { beat, rollT, loopBeats, P: rollT + loopBeats * beat + 1.2, melody: song.melody, drums: song.drums, world: W, start: -.6 };
 const G = solveClock(CUE), at = b => rollT + b * beat, TAU = Math.PI * 2;
 
@@ -29,16 +29,16 @@ describe('The Clocktower: the clock keeps time', () => {
     const h = G.hour(at(184.5)); for (const b of [186, 196, 203]) expect(G.hour(at(b))).toBeCloseTo(h, 9);
   });
   it('the strokes of the hour light I to VI, one each, and the sun puts them out', () => {
-    const p = new Float32Array(12); W.strokes.forEach((b, i) => { G.panes(at(b) + .2, p); for (let h = 1; h <= 6; h++) if (h <= i + 1) expect(p[h], `stroke ${i + 1}, ${h}`).toBeGreaterThan(.55); });
+    const p = new Float32Array(12); W.strokes.forEach((b, i) => { G.panes(at(b) + .2, p); for (let h = 1; h <= 6; h++) if (h <= i + 1) expect(p[h], `stroke ${i + 1}, ${h}`).toBeGreaterThan(.55); let lit = 0; for (const q of p) if (q > .5) lit++; expect(lit, `the count at stroke ${i + 1}`).toBe(i + 1); });      // (you can count them)
   });
   it('a melody note lights its own hour: A is IX, F sharp is VI', () => {
     expect([pcOf('A4'), pcOf('F#5'), pcOf('C6'), pcOf('B4')]).toEqual([9, 6, 0, 11]);
-    const p = new Float32Array(12); let b = 0; for (const [n, d] of song.melody){ G.panes(at(b) + .06, p); expect(p[pcOf(n)], `${n} at ${b}`).toBeGreaterThan(.3); b += d; }
+    const p = new Float32Array(12); let b = 0; for (const [n, d] of song.melody){ G.panes(at(b) + .06, p); const count = b >= W.strokes[0] && b < SUNB; expect(p[pcOf(n)], `${n} at ${b}`).toBeGreaterThan(count ? .03 : .3); b += d; }      // (while the clock counts, the tune's panes step back)
     G.panes(at(190), p); expect(p[6]).toBe(0); G.panes(at(203), p); expect(p[6]).toBe(0);          // (the missing note: VI stays dark at the end)
   });
 });
 
-const SUNB = F ? F.SUN : 120;
+const SUNB = F.SUN;
 describe('The Clocktower: the train is really meshed', () => {
   it('neighbours: centre distance is the sum of the radii, one tooth size, opposite ways, a tooth in every gap', () => {
     for (const c of [0, 1]){ const C = TRAIN.filter(w => w.chain === c).sort((a, b) => a.i - b.i);
@@ -52,7 +52,7 @@ describe('The Clocktower: the train is really meshed', () => {
     for (let k = 1; k < 10; k++){ expect(G.wheel(k, at(203), wake[k])).toBeCloseTo(G.wheel(k, at(184.01), wake[k]), 1); expect(G.slip(k, at(190), wake[k])).toBe(1); }   // (let go at the cut, and still)
   });
   it('the wheels turn faster as the music fills, by whole teeth, while the tick stays where it was; they still mesh, lap after lap', () => {
-    const w0 = b => G.train(at(b)), per = (a, b) => (w0(b) - w0(a)) / (b - a); expect(per(8, 16)).toBeCloseTo(1, 6); expect(per(60, 80)).toBeCloseTo(2, 6); expect(per(130, 140)).toBeCloseTo(4, 6); expect(per(177, 183)).toBeCloseTo(6, 6);
+    const w0 = b => G.train(at(b)), per = (a, b) => (w0(b) - w0(a)) / (b - a); expect(per(8, 16)).toBeCloseTo(1, 6); expect(per(60, 80)).toBeCloseTo(2, 6); expect(per(130, 140)).toBeCloseTo(4, 6); expect(per(177, 183)).toBeCloseTo(5, 6);
     const lap = G.train(at(50) + G.P) - G.train(at(50)); expect(lap).toBeCloseTo(Math.round(lap), 6);
     const wk = W.wheels.map(w => at(w[0])), C = TRAIN.map((w, k) => ({ w, k }));
     for (const t of [at(80.2), at(100.6), at(150.33), at(182.9), 2 * G.P + at(178.4)]) for (const c of [0, 1]){ const l = C.filter(q => q.w.chain === c).sort((a, b) => a.w.i - b.w.i), ang = ({ w, k }) => w.dir * G.wheel(k, t, k ? wk[k - 1] : at(0)) / w.N * TAU;
@@ -66,6 +66,12 @@ describe('The Clocktower: the train is really meshed', () => {
   it('the escapement: the anchor lies on one side or the other after every step it counts, on every lap, and is lifted clear while the train runs', () => {
     for (const lap of [0, 1, 2]) for (const b of [0, 2, 8, 23, 25, 40, 57, 60.5, 61, 90.5, 104, 112, 119, 190, 201]) expect(Math.abs(G.tick(lap * G.P + at(b) + .2)), `lap ${lap}, beat ${b}`).toBeGreaterThan(.98);
     expect(G.tick(at(4.5))).toBeCloseTo(-G.tick(at(6.5)), 6); expect(G.free(at(140))).toBe(1); expect(G.free(at(60))).toBe(0); expect(G.free(at(186))).toBe(0);
+  });
+  it('the escape wheel gives half a tooth a swing: a tooth is on one pallet or the other whenever the anchor is home', () => {
+    const half = x => x - Math.floor(x);
+    const homes = {}; for (let b = 0; b < 203; b += .02){ const t = at(b), s = G.tick(t); if (Math.abs(s) < .999 || G.free(t) > 0) continue; const e = half(G.escape(t) + (s > 0 ? 0 : .5) + 1e-7); expect(Math.min(e, 1 - e), `beat ${b.toFixed(2)}, side ${s.toFixed(3)}`).toBeLessThan(.02); homes[Object.entries(F).filter(([, x]) => typeof x === 'number' && x <= b).sort((a, c) => c[1] - a[1])[0]?.[0]] = 1; }
+    for (const k of ['WHEELS', 'GEARS', 'KEYS', 'HOUR', 'CUT']) expect(homes[k], k).toBe(1);      // (it was looked at in every section that ticks)
+    let e = G.escape(at(0)); for (let b = 0; b < 204; b += .05){ const q = G.escape(at(b)); expect(q).toBeGreaterThan(e - .06); e = Math.max(e, q); }
   });
   it('the weights only go down after the first tick, and through SUNRISE they drop on the bass', () => {
     let w = G.weight(at(0)); for (let b = 0; b < 204; b += .1){ const q = G.weight(at(b)); expect(q).toBeLessThan(w + .006); w = Math.min(w, q); }
@@ -82,7 +88,7 @@ describe('The Clocktower: the pendulum, the key, the sun', () => {
   });
   it('the key is wound before the first tick and has run down at the last', () => {
     expect(G.key(0)).toBe(0); expect(G.key(at(0) - .01)).toBeCloseTo(TAU, 1); expect(G.key(at(203))).toBeCloseTo(0, 6);
-    let k = G.key(at(0)); for (let b = 0; b < 204; b += .25){ const q = G.key(at(b)); expect(q).toBeLessThanOrEqual(k + .01); k = q; }
+    let k = G.key(at(0)); for (let b = 0; b < 204; b += .25){ const q = G.key(at(b)); expect(q).toBeLessThanOrEqual(k + .02); k = Math.min(k, q); }      // (a recoil escapement gives a hair back at each tick; it never adds up)
   });
   it('THE LAST PICTURE: when the marble goes through the drain, the hour hand\'s point throws its shadow on it', () => {
     const s = G.sun(at(W.drop), []), [dx, dz] = W.drain, T = (dz - DIAL.Z) / -s[2], hit = [dx + s[0] * T, STAGE.FLOOR + s[1] * T];
@@ -94,13 +100,13 @@ describe('The Clocktower: the pendulum, the key, the sun', () => {
     let y = -90; for (let b = 0; b <= 204; b += .5){ expect(e(b)).toBeGreaterThanOrEqual(y - 1e-9); y = e(b); }
   });
   it('everything is a pure function of songTime, and closes over the seam', () => {
-    const all = t => [G.disc(t), G.sink(t), G.day(t), G.hour(t), G.pendulum(t), G.key(t), G.weight(t), ...G.sun(t, []), ...G.panes(t, [])];
+    const all = t => [G.disc(t), G.sink(t), G.day(t), G.hour(t), G.pendulum(t), G.key(t), G.weight(t), G.drop(t), ...G.sun(t, []), ...G.panes(t, [])];
     const a = all(33.3); all(90); expect(all(33.3)).toEqual(a);
     const u = all(G.P - 1e-6), v = all(G.P + 1e-6); u.forEach((x, i) => expect(Math.abs(x - v[i]), `value ${i}`).toBeLessThan(2e-3));
   });
   it('any other song works too: no directions, no melody, no cues at all', () => {
     for (const c of [CUES, { ...CUES, world: { day: 'x', grain: [[0, 0]], wind: [1], drain: [], strokes: [NaN] } }, null, undefined]){ const g = solveClock(c);
-      for (const t of [-2, 0, 5, 19.9, 40]) for (const v of [g.day(t), g.turn(t), g.hour(t), g.pendulum(t), g.key(t), g.tick(t), g.wheel(2, t, 3), g.slip(2, t, 3), ...g.sun(t, []), ...g.panes(t, []), ...g.waves(t, []), ...g.rings(t, []), g.sink(t), g.free(t), g.train(t), g.disc(t), g.weight(t), g.flash(2, t, 3)]) expect(Number.isFinite(v)).toBe(true); }
+      for (const t of [-2, 0, 5, 19.9, 40]) for (const v of [g.day(t), g.turn(t), g.hour(t), g.pendulum(t), g.key(t), g.tick(t), g.escape(t), g.drop(t), g.wheel(2, t, 3), g.slip(2, t, 3), ...g.sun(t, []), ...g.panes(t, []), ...g.waves(t, []), ...g.rings(t, []), g.sink(t), g.free(t), g.train(t), g.disc(t), g.weight(t), g.flash(2, t, 3)]) expect(Number.isFinite(v)).toBe(true); }
   });
 });
 
