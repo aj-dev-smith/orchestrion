@@ -77,7 +77,7 @@ bee(6,  ['turn', 'E4', 'dddd kkkk'], ['back', 'E4', 'dddd kkkk'], ['turn', 'E4',
         ['drop', 'E4', 'dddd kkkk'], ['rise', 'E4', 'dddd ddkk'], ['drop', 'E4', 'dddd kkkk'], ['leap', 'E4', 'dddd kkkk']);
 bee(14, ['turn', 'A4', 'mdmd mkmk'], ['back', 'A4', 'mdmd mkmk'], ['turn', 'A4', 'mdmd mkmk'], ['back', 'A4', 'mdmd mkmk'],
         ['drop', 'A4', 'mdmd mkmk'], ['rise', 'A4', 'mdmd mkmk'], ['drop', 'A4', 'mdmd mkmk'], ['rise', 'A4', 'mdmd mkmk']);
-bee(22, ['whole', 'A4', 'kkdd kkdd'], ['half', 'A4', 'ddkk ddkk'], ['whole', 'A4', 'kkdd kkdd'], ['half', 'A4', 'ddkk ddkk'],
+bee(22, ['whole', 'A4', 'mdmk mdmk'], ['half', 'A4', 'mdmk mdmk'], ['whole', 'A4', 'mdmk mdmk'], ['half', 'A4', 'mdmk mdmk'],      // (a mallet holds the note, a hammer and a tine lean on it in turn)
         ['hover', 'A4', 'dkkd ddkk'], ['hover', 'A4', 'dkkd ddkk'], ['hump', 'A4', 'dkkd kkdd'], ['hump', 'A4', 'dkkd kkdd']);
 bee(30, ['whole', 'D5', 'msms mdms'], ['half', 'D5', 'mdmk mdmk'], ['whole', 'D5', 'msms mdms'], ['half', 'D5', 'mdmk mdmk'],
         ['hover', 'D5', 'mdmd mdmk'], ['hover', 'D5', 'mdmd mdmk'], ['hump', 'D5', 'dddd smsm'], ['hump', 'D5', 'dddd ssdd']);
@@ -101,7 +101,7 @@ bee(86, ['drop', 'A6', 'mbmb mbsb'], ['slide', 'F6', 'ssss msms'], ['drop', 'A5'
 // how loud the bee is, bar by bar: [his bar, level]…, straight lines between
 const LOUD = [[0, .9], [3, .7], [5, .42], [6, .4], [13, .5], [14, .55], [21, .6], [22, .5], [25, .55], [26, .5], [29.9, .82], [30, .6], [33, .64], [34, .6], [37.9, .92], [38, .8],
               [42, 1], [43, .85], [44, .55], [47, .35], [49, .3], [50, .24], [53, .16], [54, .5], [57, .85], [58, .66], [65, .75], [66, .74], [73, .92], [74, .9], [85.9, 1],
-              [87, .9], [89.9, .6], [90, .45], [93.9, .85], [94, .5], [94.5, .36], [96, .55], [98, 1]];
+              [87, .9], [89.9, .6], [90, .45], [93.9, .85], [94, .5], [94.5, .28], [96, .6], [98, 1]];
 const curve = (K, x) => { let i = 0; while (i < K.length - 2 && x > K[i + 1][0]) i++; const [a, va] = K[i], [b, vb] = K[i + 1]; return va + (vb - va) * Math.max(0, Math.min(1, (x - a) / (b - a))); };
 const loud = b => curve(LOUD, b);
 
@@ -139,7 +139,7 @@ const lead = [
   ...beats(86, 4, 0, 1),                                                                                 // FALL
   ['A4', 1, .5], ['A#4', 1, .55], ...bones(91, 1, 0, 1), ['E5', 1, .72], ['F5', 1, .76], ...bones(93, 1, 0, 1),                      // TAUNT
   ['A5', 1, .9], ...beats(94, 4, 0, .9).slice(1),                                                        // FLICK
-  ['A6', 2, 1], ['A5', 2, 1], ['A4', 8, .85],                                                            // TOP, CHORD, and the way out
+  ['A6', 2, 1], ['A5', 2, 1], ['A4', 8, 1],                                                            // TOP, CHORD, and the way out
 ];
 
 // ---- HIS HARMONY ----------------------------------------------------------------------------------------
@@ -202,14 +202,17 @@ put('bowwheel', [...chord(B(38), ['G3', 'A#3', 'D4'], .8, 2.8), ...chord(B(39) +
 put('horns', [...chord(B(38), ['G3', 'A#3', 'D4'], .8, .4), ...chord(B(39) + 1, ['G3', 'C4', 'D#4'], .8, .4), ...chord(B(40) + 1, ['F#3', 'C4', 'D#4'], .85, .4), ...chord(B(41) + 1, ['F3', 'A3', 'D4'], .9, .4), ...chord(B(42), ['G#3', 'B3', 'D4', 'E4'], 1, 1.8)]);
 put('theremin', [[B(42), 'E5', .8, .95], [B(42) + 1, 'D5', .76, .95], [B(43), 'C5', .7, .95], [B(43) + 1, 'G#4', .62, .9]]);
 // LAND: his pizzicato, E C A F A C, twice; the wings slow down
-for (const b of [44, 46]) put('harpcolumn', [[B(b), 'E4', .6, .5], [B(b) + 1, 'E4', .55, .5], [B(b) + 1.5, 'C4', .5, .5], [B(b) + 2, 'A3', .5, .5], [B(b) + 2.5, 'F3', .5, .5], [B(b) + 3, 'A3', .5, .5], [B(b) + 3.5, 'C4', .5, .5]]);
+put('harpcolumn', [[0, 'E4', .6], [1, 'E4', .55], [1.5, 'C4', .5], [2, 'A3', .5], [2.5, 'F3', .5], [3, 'A3', .5], [3.5, 'C4', .5]].map(([t, n, v]) => [B(44) + t, n, v, .5]));
+// …and the second time every note stutters, as he has it: E, EE CC | AA FF AA CC. The harp says it, the tongue drum says it again
+put('harpcolumn', [[B(46), 'E4', .58, .5]]);
+[['E4', 1], ['C4', 1.5], ['A3', 2], ['F3', 2.5], ['A3', 3], ['C4', 3.5]].forEach(([n, t], i) => { put('harpcolumn', [[B(46) + t, n, .56, .25]]); put('tonguedrum', [[B(46) + t + .25, n, v2(.50 + .01 * i), .2]]); });
 put('harpcolumn', [[B(48), 'E4', .5, 1]]); put('bass', [[B(44), 'A1', .6, 1], [B(46), 'A1', .5, 1], [B(48), 'E2', .4, 1]]);
 put('theremin', [[B(48), 'E4', .64, .45], [B(48) + .5, 'D4', .6, .45], [B(48) + 1, 'D4', .57, .45], [B(48) + 1.5, 'C4', .54, .45], [B(49), 'C4', .51, .45], [B(49) + .5, 'A#3', .48, .45], [B(49) + 1, 'G#3', .45, .45], [B(49) + 1.5, 'F3', .42, .9]]);
 // HUM: the marble's tune on the belt, and an octave up a choir of small bells; tiptoe, closer, closer
 put('handbells', [['E6', 0, 1.5], ['A6', 1.5, .5], ['G6', 2, 1], ['E6', 3, 1], ['F6', 4, 3], ['C6', 7, 1]].map(([n, t, d]) => [HUM + t, n, t % 4 ? .4 : .46, d]));
 put('tonguedrum', [['A3', 0], ['C4', 1], ['E4', 2], ['C4', 3], ['F3', 4], ['A3', 5], ['C4', 6], ['A3', 7], ['C4', 7.5]].map(([n, t]) => [HUM + t, n, v2(.26 + .025 * t)]));
 put('bass', [[HUM, 'A1', .32, .5], [HUM + 2, 'A1', .32, .5], [HUM + 4, 'F2', .36, .5], [HUM + 6, 'F2', .4, .5]]);
-put('bowwheel', chord(HUM + 4, ['A3', 'C4'], .24, 2.8)); put('handbells', [[HUM + 6, 'F6', .26, 1]]);          // (the long F must not sink)
+put('bowwheel', [...chord(HUM + 4, ['A3', 'C4'], .42, 1.4), ...chord(HUM + 5.5, ['A3', 'C4'], .56, 1.5)]); put('handbells', [[HUM + 5, 'F6', .34, 1], [HUM + 6, 'F6', .30, 1]]);          // (the long F must not sink: it is where the tune was going)
 // SWAT. Then, from somewhere else in the room:
 put('horns', chord(SWAT, ['F3', 'G#3', 'B3', 'D4'], 1, .45)); put('bass', [[SWAT, 'E2', 1, .4]]); put('harpcolumn', chord(SWAT, ['E3', 'G#3', 'D4'], .9, .2));      // (what rings on is taken out by master.gain: the next bar is EMPTY)
 put('theremin', [[SWAT + 2.75, 'E5', .85, .48], [SWAT + 3.25, 'F5', .8, .4]]);
@@ -217,8 +220,8 @@ put('theremin', [[SWAT + 2.75, 'E5', .85, .48], [SWAT + 3.25, 'F5', .8, .4]]);
 put('bowwheel', [[FLEE, 'E3', .45, 3.6], [FLEE + 4, 'E3', .7, 3.6], [FLEE + 4, 'B3', .66, 3.6]]); put('bass', [[FLEE, 'E2', .6, 1], [FLEE + 2, 'E2', .65, 1], [FLEE + 4, 'E2', .72, 1], [FLEE + 6, 'E2', .8, 1]]);
 put('tonguedrum', Array.from({ length: 8 }, (_, i) => [FLEE + 4 + i / 2, 'E3', v2(.34 + .07 * i)]));          // (a pedal, knocking faster and louder at the door of the theme)
 // RECAP: horns on the after-beats, bows from the D minor on
-for (let b = 62; b < 74; b++) HARM.get(b).forEach((c, j) => CH[c] && put('horns', chord(B(b) + j + .5, { A: c === 'A7' ? ['G3', 'C#4'] : ['A3', 'C4'], a: ['A3', 'C4'], F: ['A3', 'C4'], E: ['G#3', 'D4'], D: ['A3', 'D4'], G: c === 'G' ? ['B3', 'D4'] : ['A#3', 'D4'] }[c[0]], .5 + .02 * (b - 62), .25)));
-put('bowwheel', [...chord(B(66), ['A3', 'D4'], .6, 3.6), ...chord(B(68), ['A3', 'D4'], .64, 3.6), ...chord(B(70), ['A3', 'D4'], .68, 3.6), ...chord(B(72), ['A3', 'D4'], .74, 1.8), ...chord(B(73), ['A3', 'C4', 'E4'], .8, .9), ...chord(B(73) + 1, ['G#3', 'B3', 'D4'], .84, .9)]);
+for (let b = 62; b < 74; b++) if (b < 70 || b > 71) HARM.get(b).forEach((c, j) => CH[c] && put('horns', chord(B(b) + j + .5, { A: c === 'A7' ? ['G3', 'C#4'] : ['A3', 'C4'], a: ['A3', 'C4'], F: ['A3', 'C4'], E: ['G#3', 'D4'], D: ['A3', 'D4'], G: c === 'G' ? ['B3', 'D4'] : ['A#3', 'D4'] }[c[0]], .5 + .02 * (b - 62), .25)));
+put('bowwheel', [...chord(B(66), ['A3', 'D4'], .6, 3.6), ...chord(B(68), ['A3', 'D4'], .64, 3.6), ...chord(B(71), ['A3', 'D4'], .5, 1.8), ...chord(B(72), ['A3', 'D4'], .74, 1.8), ...chord(B(73), ['A3', 'C4', 'E4'], .8, .9), ...chord(B(73) + 1, ['G#3', 'B3', 'D4'], .84, .9)]);
 // HIGH: everyone
 const FULL = { Am: ['E3', 'A3', 'C4', 'E4'], D: ['A3', 'D4'], Bo: ['G#3', 'B3', 'D4'], E7: ['E3', 'G#3', 'B3', 'D4'] };
 // three steps up. b74: the galop, no more than that; b78: the bows and horns hold, the theremin sings; b82: everyone, and bells
@@ -227,12 +230,13 @@ for (let b = 74; b < 78; b++) HARM.get(b).forEach((c, j) => CH[c] && put('horns'
   put('bowwheel', chord(B(b), FULL[c], v, d)); put('horns', chord(B(b), FULL[c].slice(-3), v, d)); });
 // the marble grand gallops under the staircase and the mallets, all the way from the D minor on
 for (let b = 66; b < 86; b++) HARM.get(b).forEach((c, j) => { const w = (CH[c] ? c : HARM.get(b)[0]); if ((b === 70 && j) || b === 73 || (b === 85 && j)) return;
-  put('dulcimer', chord(B(b) + j + .5, { A7: ['C#4', 'E4', 'G4'], Am: ['C4', 'E4', 'A4'], am: ['C4', 'E4', 'A4'], D: ['D4', 'F#4', 'A4'], Dm: ['D4', 'F4', 'A4'], Gm: ['D4', 'G4', 'A#4'], G: ['D4', 'G4', 'B4'], Bo: ['D4', 'F4', 'G#4'], E7: ['D4', 'E4', 'G#4'] }[w], b < 74 ? .34 + .02 * (b - 66) : b < 78 ? .5 : b < 82 ? .62 : .78, .3)); });
+  put('dulcimer', chord(B(b) + j + .5, { A7: ['C#4', 'E4', 'G4'], Am: ['C4', 'E4', 'A4'], am: ['C4', 'E4', 'A4'], D: ['D4', 'F#4', 'A4'], Dm: ['D4', 'F4', 'A4'], Gm: ['D4', 'G4', 'A#4'], G: ['D4', 'G4', 'B4'], Bo: ['D4', 'F4', 'G#4'], E7: ['D4', 'E4', 'G#4'] }[w], b < 70 ? .34 + .02 * (b - 66) : b < 72 ? .3 : b < 74 ? .44 : b < 78 ? .5 : b < 82 ? .56 : .6, .3)); });
 { let t = B(78); for (const [n, d] of [['E5', 2], ['D5', 2], ['C5', 2], ['E5', 2], ['A5', 2], ['B5', 2], ['C6', 2], ['B5', 1]]){ put('theremin', [[t, n, t < B(82) ? .78 : .92, d * .97]]); t += d; } }   // a descant: the peaks of his line, held; then up over the top
-for (let b = 66; b < 73; b++) put('handbells', [[B(b), 'A5', .3 + .02 * (b - 66), .4]]);                  // (a little bell on each of the bee's corners)
+for (let b = 66; b < 73; b++) if (b < 70 || b > 71) put('handbells', [[B(b), 'A5', .3 + .02 * (b - 66), .4]]);                  // (a little bell on each of the bee's corners)
 put('handbells', [[B(77), 'E6', .5, .5], [B(81), 'E6', .55, .5], [B(82), 'A6', .8, 1.2], [B(82), 'E6', .7, 1.2], [B(83), 'D6', .75, 1.2], [B(84), 'A6', .85, 1.2], [B(84), 'C6', .7, 1.2], [B(85), 'E6', .85, .8]]);
 // FALL: the second swat, on the top A; then the floor goes from under everybody
-put('horns', chord(FALL, ['A3', 'C4', 'E4'], 1, .25)); put('horns', [...chord(FALL + 2, ['F3', 'A3', 'D4'], .9, 1.8), ...chord(FALL + 4, ['A3', 'C4', 'E4'], .8, .4), ...chord(FALL + 5, ['G3', 'C#4'], .76, .4), ...chord(FALL + 6, ['F3', 'D4'], .7, 1.8)]);
+put('horns', chord(FALL, ['A3', 'C4', 'E4', 'A4'], 1, .8)); put('bass', [[FALL, 'A1', 1, 1], [FALL, 'E2', .8, 1]]); put('handbells', chord(FALL, ['A4', 'E5'], .9, 1)); put('kalimba', chord(FALL, ['A4', 'E4'], .9, 1)); put('harpcolumn', chord(FALL, ['A2', 'E3'], 1, .8)); put('bowwheel', chord(FALL, ['A2', 'E3'], 1, .8)); put('dulcimer', chord(FALL, ['A3', 'C4', 'E4', 'A4'], 1, .5));
+put('horns', [...chord(FALL + 2, ['F3', 'A3', 'D4'], .9, 1.8), ...chord(FALL + 4, ['A3', 'C4', 'E4'], .8, .4), ...chord(FALL + 5, ['G3', 'C#4'], .76, .4), ...chord(FALL + 6, ['F3', 'D4'], .7, 1.8)]);
 put('bowwheel', [...chord(FALL + 2, ['A3', 'D4'], .9, 1.8), ...chord(FALL + 4, ['A3', 'E4'], .75, 1.8), ...chord(FALL + 6, ['A3', 'D4'], .6, 1.8)]);
 put('theremin', [[FALL + 2, 'F5', .8, .95], [FALL + 3, 'C#5', .75, .9]]);
 // TAUNT: his inner line A G# G F, and the dominant
@@ -242,11 +246,12 @@ put('bass', [[TAUNT, 'A1', .55, 1], [TAUNT + 2, 'A1', .6, 1], [TAUNT + 3, 'G2', 
 put('bowwheel', [[TAUNT, 'A2', .4, 3.6], [TAUNT + 4, 'E3', .65, 3.6]]);
 put('horns', [...chord(TAUNT + 6, ['G#3', 'B3', 'D4'], .75, 1.7), ...chord(TAUNT + 8, ['A3', 'C4', 'E4'], .9, .35)]); put('harpcolumn', chord(TAUNT + 8, ['A2', 'E3', 'C4'], .9, .5));
 // FLICK: his three soft chords under the last run, then the two bangs, and the floor
-for (const [b, v] of [[96, .5], [97, .62]]){ put('harpcolumn', chord(B(b), CH.Am[0], v, 1)); put('bass', [[B(b), 'A1', v, 1]]); }
+for (const [b, v] of [[96, .35], [97, .45]]){ put('harpcolumn', chord(B(b), CH.Am[0], v, 1)); put('bass', [[B(b), 'A1', v, 1]]); }
 for (const [t, v] of [[TOP, .95], [CHORD, 1]]){ put('horns', chord(t, ['A3', 'C4', 'E4'], v, .35)); put('harpcolumn', chord(t, ['A2', 'E3', 'C4', 'A4'], v, .6)); put('bass', [[t, 'A1', v, .8]]);
   put('handbells', chord(t, t === TOP ? ['A6'] : ['E6', 'C6', 'A5'], v, 1.4)); }
 put('dulcimer', chord(CHORD, ['C4', 'E4', 'A4', 'C5', 'E5'], .95, .8)); put('marimba', chord(CHORD, ['A4', 'E5', 'A5'], .95, .3)); put('kalimba', chord(CHORD, ['C4', 'E4', 'A4'], .9, .3));
-put('bass', [[LAST, 'A1', .95, 4]]); put('marimba', [[LAST, 'A2', .5, 3]]); put('bowwheel', [[LAST, 'A2', .4, 4]]); put('tonguedrum', [[LAST, 'A3', .6]]); put('harpcolumn', [[LAST, 'A2', .8, 4]]);
+put('kalimba', [[LAST, 'A4', .8, 3]]); put('handbells', [[LAST, 'A5', .45, 2], [LAST + 2, 'A5', .26, 2]]);          // (the marble's own note, held up where a small speaker can hear it)
+put('bass', [[LAST, 'A1', .95, 4]]); put('marimba', [[LAST, 'A2', .5, 3]]); put('bowwheel', [[LAST, 'A2', .55, 5], [LAST, 'E3', .5, 5]]); put('tonguedrum', [[LAST, 'A3', .6]]); put('harpcolumn', [[LAST, 'A2', .8, 4]]);
 // …and a long way off, on its way out by the window
 put('theremin', [['A4', 3.25], ['A#4', 3.75], ['A4', 4.25], ['G#4', 4.75], ['A4', 5.25], ['D5', 5.75]].map(([n, t], i) => [LAST + t, n, v2(.6 - .045 * i), i === 5 ? .28 : .48]));
 
@@ -269,15 +274,16 @@ tumble(B(43), .8);
 hit('hat', HUM + 6, .1); hit('hat', HUM + 7, .14);
 for (const l of ['kick', 'snare', 'clap']) hit(l, SWAT, 1); hit('china', SWAT, 1, .4); hit('crash', SWAT, 1, .3); hit('floorHigh', SWAT, 1);                      // SWAT
 for (let i = 0; i < 16; i++) hit('hat', FLEE + i / 2, .2 + .02 * i); for (let i = 0; i < 8; i++) hit('snare', B(57) + i / 4, .3 + .07 * i);
-hit('crash', RECAP, .7); galop(58, 66, .6); hit('crash', RECAP_D, .75); galop(66, 73, .7); for (let i = 0; i < 8; i++) hit('snare', B(73) + i / 4, .4 + .07 * i); hit('kick', B(73), .8); hit('kick', B(73) + 1, .8);
+hit('crash', RECAP, .7); galop(58, 66, .6); hit('crash', RECAP_D, .75); galop(66, 70, .7); over(70, 72, (t, b) => { for (const j of [.5, 1.5]) hit('hat', t + j, .2 + .06 * (b - 70)); }); galop(72, 73, .62);           // (b70: suddenly nobody but the bee; the drums creep back in)
+  for (let i = 0; i < 8; i++) hit('snare', B(73) + i / 4, .4 + .07 * i); hit('kick', B(73), .8); hit('kick', B(73) + 1, .8);
 galop(74, 85, .9, 'ride'); for (const b of [74, 78, 82]) hit('crash', B(b), b === 74 ? 1 : .85); hit('splash', B(76), .7); hit('splash', B(81), .7);
-tumble(B(85), .6); for (const l of ['kick', 'snare', 'clap', 'crash']) hit(l, FALL, 1);
+tumble(B(85), .6); for (const l of ['kick', 'snare', 'clap', 'crash', 'floorHigh']) hit(l, FALL, 1); hit('china', FALL, 1, .8);
 hit('kick', B(87), .9); tumble(B(87), .85); hit('kick', B(88), .7); hit('crash', B(88), .5); tumble(B(89), .6);
 for (let i = 0; i < 32; i++) hit('snare', TAUNT + i / 4, (.12 + .5 * (i / 32) ** 1.4) * (i % 4 ? .75 : 1)); for (let i = 0; i < 4; i++) hit('kick', TAUNT + 2 * i, .4 + .12 * i);
 hit('kick', TAUNT + 8, .9); hit('snare', TAUNT + 8, .8); hit('splash', TAUNT + 8, .7);
-for (let i = 0; i < 8; i++) hit('snare', B(97) + i / 4, .2 + .09 * i);
+for (let i = 0; i < 8; i++) hit('snare', B(97) + i / 4, i < 4 ? .2 + .08 * i : .52 + .13 * (i - 4));
 for (const t of [TOP, CHORD]){ hit('kick', t, 1); hit('snare', t, .9); hit('crash', t, 1, t === TOP ? .9 : 1.2); } hit('clap', CHORD, 1); hit('china', CHORD, .8, .6);
-hit('kick', LAST, .8); hit('floorHigh', LAST, .85);
+hit('kick', LAST, .8); hit('floorHigh', LAST, .6);
 
 // one strike per thing per instant: where two lines meet the louder is played
 const dedupe = (l, id) => { const m = new Map(); for (const e of l){ const o = m.get(id(e)); if (!o || (o.at(id === beatOf ? 1 : 2) < e.at(id === beatOf ? 1 : 2))) m.set(id(e), e); } return [...m.values()].sort((a, b) => a[0] - b[0]); };
@@ -288,29 +294,29 @@ for (const k of Object.keys(P)) P[k] = dedupe(P[k], e => e[0] + e[1]).map(([b, n
 // ---- THE BALANCE (audio only) ------------------------------------------------------------------------------
 // dB per machine per section, measured (every machine alone, section by section) so that the bee is one voice
 // whoever has it, the belt sits just under it, and the room fills up only where it should
-const SECTIONS = { SLEEP, WAKE, FLIGHT, FLIGHT_D, BUZZ, BUZZ_D, CLIMB, LAND, SETTLE: B(48), HUM, SWAT, FLEE, RECAP, RECAP_D, HIGH, FALL, TAUNT, FLICK, TOP, CHORD, LAST };
+const SECTIONS = { SLEEP, WAKE, FLIGHT, FLIGHT_D, BUZZ, BUZZ_D, CLIMB, LAND, SETTLE: B(48), HUM, SWAT, FLEE, RECAP, RECAP_D, HIGH, HIGH2: B(78), HIGH3: B(82), FALL, TAUNT, FLICK, TOP, CHORD, LAST };
 const LEVEL = {
-  //               SLEEP  WAKE FLIGH FLIGH  BUZZ BUZZ_ CLIMB  LAND SETTL   HUM  SWAT  FLEE RECAP RECAP  HIGH  FALL TAUNT FLICK   TOP CHORD  LAST
-  belt:       [    1, -2.5, -6.5,   -8,   -4, -3.5, -4.5, -2.5, -2.5,    0,    0,   -5, -4.5,   -5, -2.5,   -3,   -4,   -4,   -2,   -1, -6.5],
-  staircase:  [    0,   -3,    0,    0,    0,    0, -1.5, -0.5, -0.5,    0,    0, -4.5,    0,    0,    0,    0, -4.5,   -3,    0,    0,    0],
-  marimba:    [   -2, -5.5,    0,   -7,    0,   -1,    0, -3.5,   -9,    0,    0, -5.5, -4.5,   -4, -3.5, -3.5, -4.5, -7.5,    0,   -5,    0],
-  kalimba:    [    0, -4.5,   -7, -9.5,   -4,   -4,    0,   -3, -9.5,  -16,    0,   -5,   -6,   -1,    0,    0,   -7, -9.5,    0, -6.5,    0],
-  dulcimer:   [    0, -1.5, -3.5,   -4,    0,    0,    0, -2.5, -9.5,  -14,    0, -4.5,   -2,   -1,   -3,    0,   -2, -3.5,    0,   -2,    0],
-  harpcolumn: [    0, -1.5, -5.5,   -8,   -2,   -2,   -5,    0,    0,    0,   -2,    0, -5.5, -6.5, -5.5,   -5,   -4,   -3, -2.5,   -2,    0],
-  bass:       [    0, -1.5, -8.5,  -10,   -4, -3.5,   -4,   -2,   -2,   -7,   -3, -7.5, -6.5,   -6, -3.5,   -4, -6.5, -4.5, -1.5,   -2,   -3],
-  horns:      [    0,    0,    0,    0,  -10,-10.5,   -8,    0,    0,    0,   -2,    0,   -3,   -7,   -7, -7.5, -9.5,    0,   -2, -0.5,    0],
-  bowwheel:   [ -1.5,    0,    0,    0, -5.5,   -4, -3.5,    0,    0,   -3,    0, -4.5,    0,   -4, -3.5,   -2, -2.5,    0,    0,    0, -2.5],
-  theremin:   [ -1.5,    0,    0,    0,   -3, -3.5,    0,    0,    0,    0,    0,    0,    0,    0,   -5,   -2,    0,    0,    0,    0,    0],
-  tonguedrum: [ -8.5,    0, -4.5, -6.5,    0,    0,    0,   -1,   -8,  -24,    0, -7.5,  -10,  -12,  -11, -8.5,    0,    0,    0,    0, -1.5],
-  handbells:  [    0,    0,    0,    0,    0,    0,    0,    0,    0, -2.5,    0,    0,    0,    0,   -6,    0,    0,    0, -5.5, -5.5,    0],
-  drums:      [    0, -0.5,    6,   -7,   -4,   -3, -2.5,    0,    0,    6,    0,   -8,   -6, -4.5, -2.5, -2.5, -8.5, -9.5, -0.5,    0,   -8],
+  //               SLEEP  WAKE FLIGH FLIGH  BUZZ BUZZ_ CLIMB  LAND SETTL   HUM  SWAT  FLEE RECAP RECAP  HIGH HIGH2 HIGH3  FALL TAUNT FLICK   TOP CHORD  LAST
+  belt:       [    1,  -2.5,  -6.5,    -8,    -4,  -3.5,  -4.5,  -2.5,  -2.5,     0,     0,    -5,  -4.5,    -5,  -2.5,  -4.2,  -5.5,    -3,    -4,    -4,    -2,    -1,     0],
+  staircase:  [    0,    -3,     0,     0,     0,     0,  -1.5,  -0.5,  -0.5,     0,     0,  -4.5,     0,     0,     0,     0,     0,     0,  -4.5,    -3,     0,     0,     0],
+  marimba:    [   -2,  -5.5,     0,    -7,    -3,    -1,     0,  -3.5,    -9,     0,     0,  -5.5,  -4.5,    -4,    -3,  -1.8,    -1,  -3.5,  -4.5,  -7.5,     0,    -5,     0],
+  kalimba:    [    0,  -4.5,    -7,  -9.5,    -4,    -4,     0,    -3,  -9.5,   -16,     0,    -5,    -6,    -1,     0,     0,     0,     0,    -7,  -9.5,     0,  -6.5,     0],
+  dulcimer:   [    0,  -1.5,  -3.5,    -4,     0,     0,     0,  -2.5,  -9.5,   -14,     0,  -4.5,    -2,    -1,    -3,    -3,    -3,     0,    -2,  -3.5,     0,    -2,     0],
+  harpcolumn: [    0,  -1.5,  -5.5,    -8,    -2,    -2,    -5,     0,     0,     0,    -2,     0,  -5.5,  -6.5,  -5.5,  -5.5,  -5.5,    -5,    -4,    -3,  -2.5,    -2,     0],
+  bass:       [    0,  -1.5,  -8.5,   -10,    -4,  -3.5,    -4,    -2,    -2,    -7,    -3,  -7.5,  -6.5,    -6,  -3.5,    -5,  -5.5,  -2.5,  -6.5,  -4.5,  -1.5,    -2,    -5],
+  horns:      [    0,     0,     0,     0,   -10, -10.5,    -8,     0,     0,     0,    -2,     0,    -3,    -7,    -7,  -9.5, -11.5,  -4.5,  -9.5,     0,    -2,  -0.5,     0],
+  bowwheel:   [ -1.5,     0,     0,     0,  -5.5,    -4,  -3.5,     0,     0,     0,     0,  -4.5,     0,    -4,  -3.5,    -5,  -7.5,  -0.5,  -2.5,     0,     0,     0,    -1],
+  theremin:   [ -1.5,     0,     0,     0,    -3,  -3.5,     0,     0,     0,     0,     0,     0,     0,     0,    -5,  -6.5,    -8,    -2,     0,     0,     0,     0,     0],
+  tonguedrum: [ -8.5,     0,  -4.5,  -6.5,     0,     0,     0,    -1,    -8,   -24,     0,  -7.5,   -10,   -12,   -11,   -11,   -11,  -8.5,     0,     0,     0,     0,  -1.5],
+  handbells:  [    0,     0,     0,     0,     0,     0,     0,     0,     0,  -2.5,     0,     0,     0,     0,    -6,    -7,    -8,     0,     0,     0,  -5.5,  -5.5,     0],
+  drums:      [    0,  -0.5,     6,    -7,    -4,    -3,  -2.5,     0,     0,     6,     0,    -8,    -6,  -4.5,  -2.5,    -4,  -4.5,    -1,  -8.5,  -9.5,  -0.5,     0,    -8],
 };
 const at = Object.values(SECTIONS), level = (k, b) => { let g = 0; at.forEach((t, i) => { if (b >= t - 1e-6) g = LEVEL[k]?.[i] ?? 0; }); return g; };
 const mix = Object.fromEntries(Object.keys(P).map(k => [k, at.map((t, i) => [t, +Math.min(1, 10 ** ((LEVEL[k]?.[i] ?? 0) / 20)).toFixed(3)])]));
 /** the belt and the kit have no fader, only their hands: the velocity that sounds `dB` away from v */
 const played = (v, dB) => { const want = velGain(v) * 10 ** (dB / 20); let lo = 0, hi = 1; for (let i = 0; i < 24; i++){ const m = (lo + hi) / 2; if (velGain(m) < want) lo = m; else hi = m; } return v2((lo + hi) / 2); };
 { let b = 0; for (const e of lead){ e[2] = played(e[2], level('belt', b)); b += e[1]; } }
-for (const l of Object.values(D)) for (const e of l) e[1] = played(e[1], level('drums', e[0]));
+for (const [l, L] of Object.entries(D)) for (const e of L) e[1] = played(e[1], level('drums', e[0]) - ((l === 'ride' || l === 'snare') && e[0] >= B(78) && e[0] < B(85) ? (e[0] < B(82) ? 1 : 2) : 0));   // (at the top the kit leaves the bee room)
 
 // ---- THE FILM ----------------------------------------------------------------------------------------------
 // [beat, c(ut) | g(lide), eye, aim, lens]. She is in nearly every shot; the swatter is seen before it falls; after a
@@ -319,15 +325,18 @@ for (const l of Object.values(D)) for (const e of l) e[1] = played(e[1], level('
 // changes its place in the belt's plan at songTime 0.
 const FILM = [
   // it falls in, lands, is caught: port, pad and magnet; the sleeper and the thing behind her on the left
-  [-15, 'c', -14.5, 8.2, 7, -17.09, 8.7, -12.83, 51.81], [-7.28, 'g', -13.6, 8.4, 6, -16.67, 8.83, -13.76, 52.79],
+  [-15, 'c', -4.2, 2.6, 2, -13.4, 8.2, -14, 45], [-7.28, 'g', -4.6, 2.7, 1.4, -13.6, 8.3, -14, 44],
   // the hive asleep: down along the wall of it to the one who snores
   [-7.27, 'c', 34, 60, 46, -40, 30, -52, 58], [-3.5, 'g', -2, 38, 8, -48, 24, -55, 54], [1, 'g', -38, 24, -36, -51, 18.6, -56.6, 46], [7, 'g', -45.5, 21, -46, -51.5, 18.5, -57, 40], [7.99, 'g', -45, 21.5, -45.4, -48, 19.3, -57, 44],
   // WAKE
-  [8, 'c', 8, 3.5, 4, 18.22, 6.19, -17.05, 47.67], [9.4, 'g', 9.2, 3.2, 3.7, 20.09, 4.92, -16.22, 42.44], [12, 'g', 11.5, 2.5, 3, 20.24, 5.08, -16.04, 45.62],
-  [12.01, 'c', 14, 2.4, 39, 6.99, -0.42, 18.48, 50.46], [16, 'g', 4, 2.6, 38, 4.92, -1.08, 18.61, 54.77], [20, 'g', -7, 3, 37, 5.21, -2.61, 18.04, 52.01],
+  [8, 'c', 11, 3.2, 1, 18.6, 6.4, -16, 56], [9.6, 'g', 11.4, 2.8, .4, 18.8, 6.5, -15.8, 54], [12, 'g', 12, 2.2, -.4, 18.4, 6.6, -15.6, 55],
+  [12.01, 'c', 14, 2.4, 39, 6.99, -0.42, 18.48, 50.46], [16, 'g', 4, 2.6, 38, 4.92, .1, 18.61, 55.5], [20, 'g', -7, 3, 37, 5.21, -.9, 18.04, 54],
   // FLIGHT: the sun is up
   [20.01, 'c', 2, 3, 40, 5.3, -1.03, 18.52, 46.67], [28, 'g', -14, 26, 58, 3, 13, -30, 60],
-  [28.01, 'c', 5, 4.5, 32, 14.17, -0.86, 15.35, 55.21], [31.6, 'g', 9.5, 4, 33, 14.25, -0.24, 15.12, 56], [33.4, 'g', -3, 4.8, 35, 1.3, 0.04, 21.46, 68.6], [36, 'g', -12, 5, 33, 1, -1.53, 21.34, 54.99],
+  // hand to hand, close: over the tines at the grand; the hammers; and back out
+  [28.01, 'c', -5.5, -.6, 29.6, 4.5, .9, 18, 50], [31, 'g', -3, -.4, 30, 5.5, .8, 18, 48],
+  [31.01, 'c', 8.6, 1.9, 20.4, 13.6, -1.2, 14.6, 46], [33, 'g', 10.6, 1.5, 19.8, 14.8, -1.4, 14.4, 42],
+  [33.01, 'c', 4, 3.6, 38, 3, .6, 20, 58], [36, 'g', 11, 4.4, 36, 8, .8, 18, 58],
   [36.01, 'c', -5, 2.5, 29, -14.51, 0.4, 13.31, 66.93], [40.4, 'g', -10, 3, 30, -14.53, 0.9, 13.17, 68.08],
   // the wall itself: a cap, a cell, a sixteenth
   [40.41, 'c', 6, 28, -72, 3.83, 26.42, -105.18, 53.38], [44, 'g', -14, 33, -76, -21.56, 32.51, -103.65, 39.3],
@@ -336,54 +345,63 @@ const FILM = [
   // BUZZ: she goes for the horns
   [52.01, 'c', 6, 21, 17, 32.7, 4.41, -8.1, 34.68], [54.2, 'g', 13, 17, 11, 32.87, 1.13, -8.13, 34.99], [56, 'g', 17.5, 13.5, 7, 32.98, 1.24, -8.22, 46.74],
   [56.01, 'c', 41, 1.2, -17, 26.19, 7.16, -2.47, 37.33], [60, 'g', 40, 2, -16, 30.24, 5.42, -6.54, 41.97],
-  [60.01, 'c', 5, 15, 16, -2.38, 20.77, 0.74, 35.18], [64, 'g', 1.4, 17.5, 15, -0.65, 19.92, 1.29, 40.05], [68, 'g', 1, 19.4, 11.6, -0.03, 20.79, 1.81, 46.68],
-  [68.01, 'c', 8.8, -3, 27, 9.76, 12.48, 3.03, 44.53], [72, 'g', 9, -2.8, 25.5, 11.49, 11.7, 2.41, 41.58], [76, 'g', 9, -2.4, 24, 7.11, 13.53, -0.66, 42.3],
-  [76.01, 'c', 13, 2, 23, 23.96, 5.6, 4.48, 66.45], [80, 'g', 18, 3, 24, 24.66, 5.03, 4.35, 64.45],
-  [80.01, 'c', -22, 2.5, 33, -13.46, 1.35, 13.23, 57.96], [82.6, 'g', -14, 3.2, 33, -14.27, 1.54, 13, 55.53], [84, 'g', -9, 4, 33, 3.31, 15.2, -0.04, 50],
+  [60.01, 'c', 5, 15, 16, -2.38, 20.77, 0.74, 35.18], [64, 'g', 1.4, 17.5, 15, -0.65, 19.92, 1.29, 40.05], [68, 'g', 1, 18.6, 13.2, 1.4, 21.4, 1.8, 52],
+  [68.01, 'c', 13, 12, 27, 2.6, 21.6, 0, 50], [72, 'g', 14.5, 12, 26, 3.4, 21.2, -1, 50], [76, 'g', 12, 12.5, 27, -1, 21.6, -1.5, 52],
+  [76.01, 'c', 12, 2, 25, 22.4, 8.4, 4.48, 66.45], [77.4, 'g', 14, 2.3, 24, 24, 6.4, 4.4, 66], [79.5, 'g', 18, 3, 24, 24.4, 6.4, 4.6, 66],
+  [79.51, 'c', -22, 2.5, 33, -13.46, 1.35, 13.23, 57.96], [82.6, 'g', -14, 3.2, 33, -14.27, 1.54, 13, 55.53], [84, 'g', -9, 4, 33, 3.31, 15.2, -0.04, 50],
   // CLIMB
-  [84.01, 'c', 9, 3, 3, 20.07, 4.85, -16.31, 43.02], [88, 'g', 12, 5, 2, 20.39, 4.63, -16.34, 50],
-  [88.01, 'c', 30, 2, -1, 15.21, 6.1, -24.77, 51.87], [92, 'g', 25, 3, -2, 17.27, 5.95, -25.3, 66.1],
+  // from the top of the flight, down it; then from the bottom, up
+  [84.01, 'c', 9.4, 9.6, -21.6, 22.5, 5.8, -14.6, 60], [88, 'g', 7.4, 9.4, -22.8, 21.5, 6.2, -15, 56],
+  [88.01, 'c', 31.5, 1, -21, 20, 6.8, -15.4, 56], [92, 'g', 30.5, 1.6, -23, 19.5, 7.6, -15, 58],
   [92.01, 'c', 4, 12, 22, 21, 10, -14, 54], [94, 'g', -2, 13, 20, -11.81, 29.9, -13.73, 50], [96, 'g', -10, 15, 14, -45.59, 23.18, -47.76, 32],
   // LAND
   [96.01, 'c', -9, 1.5, -3, -31.27, 9.27, -34.17, 29.14], [100, 'g', -7.5, 2, -4.6, -33.43, 9.03, -32.55, 30.65],
   [100.01, 'c', -7, 7, -2.5, -1.2, 7.4, -13, 46], [104, 'g', -3.5, 5.5, -2, -2, 8, -13, 44],
   [104.01, 'c', -42, 22, -40, -51, 18.5, -57, 42], [108, 'g', -45, 20, -43, -51.4, 18.5, -57, 38],
   // HUM: the marble’s own tune
-  [108.01, 'c', 6, 2, 15, 0, 7, -13, 50], [114, 'g', -2, 3, 11, -1.5, 8.5, -13, 46],
+  [108.01, 'c', 1.5, 2, 15, 3.5, 17.5, -40, 60], [114, 'g', 4.5, 2, 18, 6, 19.5, -40, 60],
   // SWAT
   [114.01, 'c', -26, 25, -9, -44.5, 20.8, -58, 46], [116, 'g', -31, 24, -17, -48.6, 22, -58, 44], [118.7, 'g', -31.3, 24, -17.5, -48.7, 22, -58, 44], [120, 'g', -40, 25, -34, -51.4, 24.4, -57, 42],
   // FLEE
   [120.01, 'c', -14, 22, -10, -51.7, 22.39, -56.63, 26], [124, 'g', -6, 28, -3, -34.41, 31.66, -38.11, 44],
   [124.01, 'c', 14, 9, 32, -19.51, 33.64, -23.61, 42], [127, 'g', 18, 5, 33, -17.71, 34.53, -22.17, 44], [128, 'g', 17, 3, 31, 13.28, -0.4, 15.15, 62.55],
   // RECAP: over their heads, at her height, wherever she goes
-  [128.01, 'c', 19, 8, 31, 13.21, 3.74, 16.73, 56], [129.4, 'g', 10, 8.5, 32.5, 2.08, 10.02, 15.56, 54], [130.4, 'g', -4, 9.5, 33, -14.65, 0.23, 13.21, 51.58], [132.4, 'g', 6, 9, 33, 14.3, -1.07, 15.27, 50.32], [134.4, 'g', -10, 9, 31, -14.81, 0.4, 13.09, 57.9], [136, 'g', -3, 8.5, 32, 7.55, 7.61, 15.91, 52],
+  [128.01, 'c', 1, 41, 25, 0, -5, 13.5, 50], [131.5, 'g', -1, 37, 25, -1, -5, 13.5, 50],
+  [131.51, 'c', 19.6, 2.2, 19.6, 13, -1.6, 14.4, 46], [133.4, 'g', 18.4, 1.7, 19.6, 13.4, -1.8, 14.4, 44],
+  [133.41, 'c', -18, 4.6, 28, -13.4, 3, 13, 50], [136, 'g', -14, 4.4, 28.5, -12.6, 3.2, 13, 50],
   [136.01, 'c', 14, 9, -2.5, 13.57, -0.34, 16, 49.3], [140, 'g', 7, 9.5, -1, 14.53, -1.03, 15.39, 56.3],
   [140.01, 'c', -20, 60, -70, -19.7, 66.78, -103.88, 42], [143.5, 'g', 6, 68, -74, -9.33, 66.37, -105.7, 38],
-  [143.51, 'c', 24, 1.6, -0.8, 20.3, 5.01, -15.92, 58.35], [150.5, 'g', 10, 5.5, -1, 20.06, 4.39, -16.62, 57.24],
-  [150.51, 'c', 6, 3, 34, 14.41, -0.35, 15.37, 50.91], [153, 'g', 0, 4, 36, 12.62, 4.7, 16.22, 48], [154, 'g', -3, 4, 35, -15, 6.01, 15.01, 50], [155, 'g', -5, 4, 33, -14.75, 0.62, 13.38, 54.03],
+  // from behind the flight, over it, at all the others in the sun
+  [143.51, 'c', 24.5, 5, -31, 19, 6.4, -10, 54], [150, 'g', 19, 6.6, -31, 18, 6, -10, 54],
+  [150.01, 'c', -19.4, 2.8, 20, -14, -.9, 12.6, 46], [152, 'g', -18.4, 2.4, 20.2, -13.4, -1.2, 12.6, 42],
+  [152.01, 'c', 4, 3, 35, 13.4, 1.2, 15.6, 50], [152.95, 'g', 1.6, 3.5, 36, 12, 2.2, 16, 50], [153.8, 'g', -1, 4, 36, -13, 2.8, 14.6, 53], [156.5, 'g', -3, 4.4, 34, -11, 3.6, 13, 54],
   // the honey: a bulge for every note of the bass, and the vat is nearly full
-  [155.01, 'c', 36, 9, -19, 50, 13, -43, 42], [157.4, 'g', 37, 7, -21, 50, 8, -43, 40], [160, 'g', 39.5, 5, -24, 50, 1.6, -43, 42],
+  [156.51, 'c', 37, 5.6, -19, 48.6, 4.4, -43, 46], [160, 'g', 39, 4.6, -21, 49, 2.2, -43, 44],
   // HIGH: it gathers
   [160.01, 'c', 0, 5, 34, 0, 20, -20, 62], [168, 'g', 6, 15, 64, 0, 32, -40, 62],
-  [168.01, 'c', 36.5, 1, -1, 1.13, 23.49, -36.78, 58.29], [172, 'g', 31, 2, 1, 3.45, 22.81, -39.16, 62.56],
-  [172.01, 'c', 14, 2, 18, 1, 42, -44, 66], [176, 'g', 6, 6, 10, 2, 46, -44, 60],
+  [168.01, 'c', 14, 2, 25, 0, 41, -42, 66], [172, 'g', 10, 4, 22, .5, 43.5, -42, 66],
+  // it rears, and opens its wings
+  [172.01, 'c', -34, 32, 24, 0, 45, -38, 60], [176, 'g', -40, 38, 17, 0, 47, -36, 60], [177.99, 'g', -43, 41, 13, 1, 49, -35, 60],
   // from behind its shoulder: how small they are
-  [176.01, 'c', 36, 72, -66, -4, 22, -10, 64], [180, 'g', 8, 79, -70, 0, 18, -8, 62],
-  [180.01, 'c', 20, 34, 26, 2, 48, -42, 52], [182.4, 'g', 20, 48, 2, -8, 48, -38, 50], [183.98, 'g', 16, 50.5, -3, -14, 49, -39, 48],
-  // the second one
-  [183.99, 'c', -42, 61, 8, -31.94, 50.71, -45.94, 50], [186, 'g', -38, 58, 13, -33.54, 46.94, -41.99, 50],
+  [178, 'c', 24, 77, -68, -3, 21, -9, 64], [180.4, 'g', 10, 79, -70, 0, 18, -8, 62],
+  // she looks it in the face
+  [180.41, 'c', -40, 44, 14, 0, 53, -32, 60], [182.3, 'g', -44, 47, 12, -5, 53, -35, 62],
+  // the second one: it is all there before it happens
+  [182.31, 'c', -56, 71, -3, -34, 47.5, -46, 62], [184, 'g', -56, 70, -4, -34, 47, -46, 60], [186, 'g', -53, 67, -1, -34, 46, -45, 60],
   // FALL
   [186.01, 'c', 0, 26, 46, 8.26, 44.7, 14.2, 50], [188.4, 'g', 0, 22, 44, 19.28, 31.33, -10, 50], [190, 'g', -2, 15, 40, -7.49, 19.97, -20.82, 50], [192, 'g', -6, 8, 36, -20.85, 9.87, 1.92, 48],
   // TAUNT
-  [192.01, 'c', 0, 6, 45, -9.26, 12.8, 9.73, 48], [194, 'g', 4, 7, 43, 5.07, 9.52, 22.03, 44], [196.4, 'g', -2, 8.5, 40, -4.41, 13.15, 23.71, 34.14], [198.6, 'g', -8, 9, 40, 22.25, 7.1, 5.33, 33.86], [201, 'g', -9, 9.5, 39, 20.16, 11.12, 3.87, 45.06],
+  // through the wheel; under the bells
+  [192.01, 'c', -30.5, -1, 9, -21.4, 7.4, 2.2, 58], [193.2, 'g', -29.5, -.6, 9.6, -19.5, 8.6, 3.6, 60],
+  [193.21, 'c', 4, 7, 43, 2, 10, 20, 46], [196.4, 'g', -2, 8.5, 41, -1, 11, 23, 44], [196.41, 'c', 3, -3.2, .4, 3, 8, 24, 62], [198.9, 'g', 1.6, -3, .6, 3, 8.4, 24, 60], [198.91, 'c', -8, 8, 42, 1, 9.6, 24, 44], [201, 'g', -6, 7, 43, 0, 9.4, 25, 42],
   // FLICK
   [201.01, 'c', 8, 1.5, 38, -0.03, 2.72, 22.61, 70], [203.5, 'g', 6, 4, 38, 0.45, 7.85, 19.95, 44], [205.4, 'g', -16, 24, 14, -27.79, 34.2, -22.1, 44], [207.99, 'g', -41, 37, -26, -50.09, 44.38, -54.13, 34.88],
   // two bangs
-  [208, 'c', 0, 12, 52, 0, 12, -14, 58], [209.2, 'g', 0, 14, 57, 0, 14, -14, 58],
-  [209.21, 'c', -64, 43, -24, -49.5, 39.8, -58, 48], [212, 'g', -61.5, 42.5, -28, -50.5, 39.4, -58, 48],
+  [208, 'c', -42, 25, -30, -34, 43, -57, 60], [209.2, 'g', -44, 26, -31, -35, 43, -57, 58],
+  [209.21, 'c', -63, 42.5, -25, -50.5, 37.6, -58, 52], [212, 'g', -61.5, 42.5, -27, -50.5, 37.2, -58, 52],
   // the way out
   [212.01, 'c', 2.5, 8, 5, -6.5, 14, -13, 62], [214.8, 'g', 1, 7.5, 6, -5.8, 16.5, -11, 66], [216.6, 'g', 0.4, 7.3, 6, -5, 34, -9, 70],
-  [216.61, 'c', 2.4, 3, -3, -4.5, 7, -11.5, 58], [218.5, 'g', 0.6, -2.9, -6.2, -5.4, -3.7, -11, 50], [223.4, 'g', -0.7, -2.9, -6.7, -4.9, -4.75, -11, 40],
+  [216.61, 'c', 5, 2.6, -10.6, -4.5, 5.5, -10.3, 56], [217.5, 'g', 4, 1.6, -10.9, -4.5, 1.4, -10.3, 58], [218.5, 'g', 1.2, .2, -11.5, -4.5, -3.6, -10.2, 58], [219.4, 'g', -1.6, -1.8, -11.8, -4.5, -5.3, -10, 56], [221, 'g', -3.1, -2.9, -11.8, -4.55, -5.4, -9.95, 50], [223.4, 'g', -3.3, -3.1, -11.8, -4.55, -5.4, -9.9, 48],
 ];
 
 export const _form = { SLEEP, WAKE, FLIGHT, FLIGHT_D, BUZZ, BUZZ_D, CLIMB, LAND, HUM, SWAT, FLEE, RECAP, RECAP_D, HIGH, FALL, TAUNT, FLICK, TOP, CHORD, LAST, END,
@@ -403,15 +421,18 @@ export default {
     kalimba: [0, 23, 0], tonguedrum: [17.5, 26, -.45], bass: [-25.5, 24.5, .6],
   },
   master: { near: .25, trim: .5, fade: .8,             // (the bus evens things out: the arc is drawn again here)
-    gain: [[0, 1.6], [WAKE - .1, 1.6], [WAKE, -1.9], [FLIGHT, -0.9], [BUZZ - .1, -.9], [BUZZ, 0], [CLIMB - .1, .2], [CLIMB, -1.9], [LAND, -0.9], [HUM, 1.6], [SWAT - .1, 1.6], [SWAT - .02, 3.8],
+    gain: [[0, 1.6], [WAKE - .1, 1.6], [WAKE, -1.9], [FLIGHT, -0.9], [BUZZ - .1, -.9], [BUZZ, 0], [CLIMB - .1, .2], [CLIMB, -1.9], [LAND, -0.9], [HUM, 1.6], [HUM + 4.7, 1.6], [HUM + 5.1, 4.2], [HUM + 7.4, 4.2], [SWAT - .1, 1.6], [SWAT - .02, 3.8],
       [SWAT + .5, 3.8], [SWAT + .85, -17], [SWAT + 2.6, -17], [SWAT + 2.72, 1.8], [FLEE - .1, 1.8],                          // the empty bar is EMPTY
-      [FLEE, -4], [RECAP - .1, 1.5], [RECAP, -2.4], [RECAP_D, -2.6], [HIGH - .1, -2.6],
-      [HIGH, -4.4], [B(78) - .1, -3.8], [B(78), -2.4], [B(82) - .1, -1.6], [B(82), .4], [182.9, .4], [183, -5], [183.96, -5], [FALL - .01, 3.4], [FALL + .6, 2.4], [FALL + 1.5, -1], [FALL + 6, -1.4],   // three steps, a hole, the blow
-      [TAUNT, -5], [TAUNT + 8.3, 1], [FLICK, -.9], [TOP, -0.4], [CHORD, -0.4], [LAST, -0.4], [LAST + 3, 1.5], [END, 0]] },
+      [FLEE, -4], [RECAP - .1, 1.5], [RECAP, -2.4], [RECAP_D, -2.6], [B(70) - .05, -2.8], [B(70), -7], [B(72), -5], [HIGH - .1, -2.5],                                       // (a valley: the top has to be climbed to)
+      [HIGH, -3], [B(78) - .1, -2.8], [B(78), -1.9], [B(82) - .1, -1.9], [B(82), -1.3], [B(84) - .1, -1.4], [B(84), -2.3], [182.9, -2], [183, -6], [183.96, -6], [FALL - .01, 8], [FALL + .95, 8], [FALL + 1.5, -1], [FALL + 6, -1.4],   // three steps, a hole, the blow
+      [TAUNT, -5], [TAUNT + 8.3, 1], [FLICK, -4.5], [FLICK + 2, -1.8], [TOP - 1, 1.6], [TOP - .1, 3], [TOP, -0.4], [CHORD, -0.4], [LAST, -0.4], [LAST + 3, 1.5], [END, 0]] },
   filmCarry: true,
   film: FILM,
   // the bee, for the room: every sixteenth [beat, note, who, loudness], and the beats of the form
-  world: { form: _form, drain: [-4.5, -10.5], bass: P.bass.filter(e => e[2] > .2).map(([b, n, v]) => [b, n, v]), line: [...LINE].flatMap(([b, l]) => l.map((n, i) => n && [B(b) + i / 4, n, HAND[WHO.get(b)[i]] || 'marimba', v2(loud(b + i / 8))]).filter(Boolean)) },
+  world: { form: _form, drain: [-4.5, -10.5],
+    // the gold marble's way in and out (scripts/album-shoot.mjs info): the room is lit by it as it passes
+    hero: { port: [-8.57, 13.45, -10.1], pad: [-8.57, 3.01, -11.5], dock: [-9.22, 12.1, -13.1], home: [-4.5, 10.58, -13.1], drain: [-4.5, -5.5, -10.5], beats: { fall: -14.62, pad: -11.26, dock: -8.12, last: LAST, release: LAST + 2.85, gone: LAST + 7.02 } },
+    bass: P.bass.filter(e => e[2] > .2).map(([b, n, v]) => [b, n, v]), line: [...LINE].flatMap(([b, l]) => l.map((n, i) => n && [B(b) + i / 4, n, HAND[WHO.get(b)[i]] || 'marimba', v2(loud(b + i / 8))]).filter(Boolean)) },
   melody: lead,
   parts: P,
   drums: D,
