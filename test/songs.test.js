@@ -46,6 +46,7 @@ const EXPECTED_KEYS = [
   'backbeat',
   'canon-orchestra',
   'carol-of-the-bells',
+  'snowglobe',
   'morning-mood',
   'bald-mountain',
   'danse-macabre',
@@ -76,10 +77,12 @@ describe('SONGS catalogue', () => {
     expect(shelves.at(-1)).toEqual(['More', ['new-song']]);
     expect(songShelves().some(([l]) => l === 'More')).toBe(false);
   });
-  it('the opening song is seasonal: Danse Macabre in October, else the Daybreak Engine', () => {
+  it('the opening song is seasonal: Danse Macabre in October, the Snow Globe in December, else the Daybreak Engine', () => {
     expect(defaultSongKey(new Date(2026, 9, 6))).toBe('danse-macabre');
     expect(defaultSongKey(new Date(2026, 9, 31))).toBe('danse-macabre');
     expect(defaultSongKey(new Date(2026, 10, 1))).toBe(DEFAULT_SONG);
+    expect(defaultSongKey(new Date(2026, 11, 24))).toBe('snowglobe');
+    expect(defaultSongKey(new Date(2027, 0, 1))).toBe(DEFAULT_SONG);
     expect(defaultSongKey(new Date(2026, 5, 19))).toBe('daybreak-engine');
   });
   it('no catalogue key collides with the runtime-song rule (Yours shelf / no ?song= link)', () => {
