@@ -278,6 +278,16 @@ const tidy = (l, id) => { const m = new Map(); for (const e of l){ const k = id(
 for (const k in P) P[k] = tidy(P[k], e => e[0] + e[1]);
 for (const k in K){ const m = new Map(); for (const e of K[k]) if (!m.has(e[0]) || m.get(e[0])[1] < e[1]) m.set(e[0], e); K[k] = [...m.values()].sort((a, b) => a[0] - b[0]); }
 
+/* THE TWO HANDS, for the street (src/rooms/nightstreet.js): the right hand's top line and its climb (which carries its own
+   height, 0..1), the left hand's octaves (oom) and chords (pah). [beat, midi, velocity, length, height | chord?] */
+const HANDS = { right: [], left: [] };
+{ let b = 0; for (const [n, d, v] of lead){ if (!between(b, [CL1 - .1, TUTTI - .1], [CL2 - .1, BACK - .1])) HANDS.right.push([r4(b), num(n), v2(v), Math.min(d, 2)]); b += d; }
+  for (const at of [CL1, CL2]) CLIMB.forEach(([s, n], i) => HANDS.right.push([at + s * .25, num(n), v2(lv(at + s * .25)), .5, r4(i / 15)]));
+  for (const e of low8) if (e.b < 174) HANDS.left.push([e.b, isOom(e) ? num(e.ns[1]) : num(e.ns.at(-1)), v2(lv(e.b)), e.d, isOom(e) ? 0 : 1]);
+  for (const [b, n, v, d] of P.bass) if (b < A || b >= 174) HANDS.left.push([b, num(n), v, d, 0]);
+  for (const b of [4.5, 5.5, 6.5]) HANDS.left.push([b, 55, .5, .4, 1]);
+  HANDS.left.push([175.5, 56, .8, 2, 1]); }
+
 export default {
   label: 'Maple Leaf Rag', sub: 'Scott Joplin, 1899 · midnight, after rain',
   bpm: 96, barBeats: 2,
@@ -296,8 +306,16 @@ export default {
   },
   master: { near: .25, trim: .6, fade: 1.4, gain: [[0, 1], [A, 0], [TUTTI - .1, 0], [TUTTI, -1.2], [B, -1.8], [A2 - .1, -1.8], [A2, -.6], [BACK - .1, -.6], [BACK, -1.2], [D - .1, -1.2], [D, -.7], [STOP, -.7], [D2, -.7], [END, -.4]] },
   film: [],
+  // the stage, by hand: a clear lane of wet asphalt down the middle for the belt and the marble; the band on both pavements
+  stage: {
+    belt: [0, -8, 0], bells: [19, -25, -.25, 6], staircase: [-22, -24, .3, 6], horns: [-28, -9, .55, 1.5], drums: [26, -8, -.45, 5.5],
+    bass: [24, 9, -.6], dulcimer: [-22, 8, .5], marimba: [-28, 23, .75], strum: [27, 23, -.55], kalimba: [15.5, 20, -.3],
+  },
   /* for the room: what the street can be played by (beats) */
   world: {
+    hands: HANDS, agree: [STOP, D2], agreeOn: [STOP, STOP + .5, STOP + 1, STOP + 1.5], last: LAST, end: END,          // the two hands; where the two cities agree
+    tune: P.bells.filter(e => e[0] >= A2 && e[0] < A2 + 8).map(e => [e[0], num(e[1].replace('stab:', '')), e[3]]),
+    awake: [[0, .1], [A, .14], [TUTTI, .3], [B, .38], [A2 - .1, .45], [A2, .2], [BACK, .4], [C, .34], [D, .55], [D2 - .1, .65], [D2, .95], [END, .95]],     // how much of the town is up
     strains: [[INTRO, 'intro'], [A, 'A'], [B, 'B'], [A2, 'A2'], [C, 'C'], [D, 'D'], [D2, 'D2'], [LAST, 'out']],
     train: [[INTRO, 8], [B, 8], [C, 8], [D2, 8]],                                              // [beat, how long it takes to pass]; the first is heard (floor tom)
     climb: [[CL1, 4], [CL2, 4]],                                                               // low to high, five octaves in sixteenths

@@ -47,3 +47,12 @@ songTime of beat b = 2.6 + .625 b. Straight sixteenths; a tied sixteenth is the 
 ## For the room and the film: `world`
 `strains`, `train` [beat, length], `climb`, `clock` [beat, note], `rain` [beat, amount], `windows` (= `LEVEL`), `stops` (every tutti hit),
 `harmony` [beat, chord] by eighths. Machines on stage: belt (2 voices), dulcimer, bass, strum, horns, marimba, staircase, bells, kalimba, drums.
+
+## The room: `nightstreet` (Maple Leaf Street)
+A wet street after midnight. The city above the water plays the right hand (a note is a row of warm windows, pitch is height); its reflection plays the
+left hand (bass: the left wall, gas green; chord: the right wall, rose). They disagree until `STOP`, step together on its four hits, and are one city from `D2`.
+- Pure score: `src/rooms/nightstreet-score.js`. `world.hands`, `agreeOn`, `last`, `end`, `tune`, `awake` feed it, beside the fields above.
+- The train on the viaduct: a car a beat. The leaf: one neon tube a strain (8, 40, 72, 96, 128, 160). The clock tower: the marble's six notes light six windows.
+  The crossing is a keyboard of 88 keys, both hands on it. After the last chord the street floods to one mirror.
+- Where: water y -5.5; walls x +-46 (kerb 39.5); crossing street z -40..-67; viaduct deck y 22.5; leaf (0, 46, -58.5); clock (35, 63, -150); keyboard z 45.6..56.6.
+- The marble, with this `stage`: port (.79, 13.45, -3.63), pad (.79, 3.01, -5.03), drain (1.5, -5.5, -4.03).

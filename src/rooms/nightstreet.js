@@ -1,0 +1,71 @@
+import * as THREE from 'three';
+import { STAGE, radialTex } from './common.js';
+import { makePulse } from './pulse.js';
+import { makeSpine } from '../album/spine.js';
+import { solveStreet, NR, NL, SEGS } from './nightstreet-score.js';
+import { makeU, cityMaterial, windowMaterial, NIGHT } from './nightstreet-shade.js';
+import { signAtlas, peopleAtlas } from './nightstreet-kit.js';
+import { makeFacades, yOfHeight } from './nightstreet-facades.js';
+import { makeEl } from './nightstreet-el.js';
+import { makeSign } from './nightstreet-sign.js';
+import { makeStreet, makeKeys, MAX_PAD } from './nightstreet-street.js';
+import { makeSky, makeRain, makeHalos, makeClock } from './nightstreet-air.js';
+import { streetStyle } from './nightstreet-footing.js';
+/* ============================================================
+   MAPLE LEAF STREET: midnight, 1899, after rain. THE TWO CITIES.
+   Ragtime is a steady left hand under a right hand that will not land with it, and here you can see the two disagree
+   across one line, the street. The city over the asphalt is lit by the RIGHT hand: a note lights its own windows, and pitch
+   is height. The city hanging under it in the wet is lit by the LEFT: oom (green gaslight, the left side), pah (rose, the
+   right side). A window burns in one city or the other, never in both, until the last strain, when they agree.
+   The machines, the marbles, the train and the sign are simply reflected.
+     · the CROSSING in front is a keyboard: both hands press its real keys
+     · the elevated TRAIN passes at the head of a strain, one car a beat, its wheels on the floor tom's da-dum
+     · the neon MAPLE LEAF is struck a tube at a time, one a strain; the last tube is the stem and the name
+     · every machine owns a SHOP, dark until it first plays
+     · in the quiet place the town clock rings the marble's tune, and six windows under it light, once
+     · after the last chord the puddles join into one sheet: the next world is the sea
+   ============================================================ */
+const SHOPKEYS = ['dulcimer', 'bass', 'horns', 'marimba', 'strum', 'bells', 'kalimba', 'staircase', 'drums', 'belt'], OTHER = 23;
+
+export default {
+  key: 'nightstreet', label: 'Maple Leaf Street',
+  build(scene, { envMap, renderer }){
+    const group = new THREE.Group(), floor = STAGE.FLOOR; group.name = 'nightstreet';
+    const U = makeU(), dot = radialTex(128, [[0, 1], [.12, .55], [.35, .16], [.7, .03], [1, 0]]); U.uAtlas.value = signAtlas(); U.uSil.value = peopleAtlas();
+    const city = cityMaterial(U), panes = windowMaterial(U), size = new THREE.Vector2(1280, 720); let pr = 1; if (renderer?.getSize){ renderer.getSize(size); pr = renderer.getPixelRatio(); }
+    const walls = makeFacades(floor, city, panes, SHOPKEYS), el = makeEl(floor, city), sign = makeSign(U, city), street = makeStreet(U, floor, size.x * pr, size.y * pr), keys = makeKeys(U, floor), sky = makeSky(U), rain = makeRain(U, floor), halos = makeHalos(U, walls.lamps, dot), clock = makeClock(U, floor, city, [75, 80, 79, 75, 77, 72]);
+    const brass = new THREE.MeshStandardMaterial({ color: 0x9c7a42, metalness: .86, roughness: .36, envMap, envMapIntensity: 1.1, emissive: 0x2a1a0a, emissiveIntensity: .8 }), iron = new THREE.MeshStandardMaterial({ color: 0x3d5a50, metalness: .6, roughness: .5, envMap, emissive: 0x0b1512, emissiveIntensity: .8 });
+    const spine = makeSpine({ envMap, floor, top: 172, brass, iron }); spine.group.position.set(0, 0, -64); spine.group.traverse(o => { if (o.userData.boxes) o.userData.boxes = [[-6, 6, floor, 172, -70, -58]]; });
+    // the headset's street: no second drawing of the whole set for each eye
+    const plain = new THREE.Mesh(street.mesh.geometry, new THREE.MeshStandardMaterial({ color: 0x15191b, metalness: .5, roughness: .32, envMap, envMapIntensity: .6 })); plain.rotation.copy(street.mesh.rotation); plain.position.copy(street.mesh.position); plain.visible = false; plain.userData.boxes = []; plain.name = 'nightstreet:plain';
+    group.add(sky, walls.group, el.group, sign.group, clock.group, spine.group, street.mesh, plain, keys.mesh, halos.mesh, rain.mesh);
+    const footing = streetStyle(), col = new THREE.Color(), wash = new Float32Array(8), kbuf = new Float32Array(176); let G = null, seen = null, shops = [], pads = [];
+    function score(cues){ if (G && cues === seen) return; seen = cues; G = solveStreet(cues); }
+
+    return { group, ...STAGE, far: 1900, fog: new THREE.FogExp2(0x1b2a2c, .0036), background: new THREE.Color(0x0c161a),
+      mood: { ambient: [0x4a5a60, 1.15], hemi: [0x7fa0ac, 0xc07a3c, .85] }, footing,
+      place(anchors){
+        const live = anchors.filter(a => a.cue?.length).slice(0, MAX_PAD); pads = live.map((a, i) => { col.set(a.color || '#ffd9a0'); const l = Math.max(col.r, col.g, col.b, .01), hung = a.kind === 'hung' || a.kind === 'belt'; street.own.uPad.value[i].set(a.x, a.z + (hung ? 4 : 0), Math.max(5, Math.max(a.w || 6, a.d || 6) * .8)); return { key: a.key, r: col.r / l, g: col.g / l, b: col.b / l, pulse: makePulse(a.cue, { P: a.P, start: a.start, decay: .42 }), first: a.cue.reduce((m, c) => Math.min(m, c.t), Infinity), P: a.P }; });
+        street.own.uN.value = pads.length;
+        shops = SHOPKEYS.map((k, i) => pads.find(p => p.key === k) || (pads.length ? pads[(i * 3) % pads.length] : null)); shops.forEach((p, i) => { if (p) U.uShopC.value[i].set(p.r, p.g, p.b); });
+      },
+      update(dt, songTime, camera, energy, cues){
+        score(cues); const t = songTime, tau = t < 0 ? t : t % G.P, awake = G.awake(t), flood = G.flood(t), agree = G.agree(t), out = 1 - .92 * flood;
+        U.uTime.value = t; U.uStep.value = Math.max(0, G.beatOf(t)); U.uAgree.value = agree; U.uAwake.value = awake; U.uFlood.value = flood; U.uCut.value = flood > 0 && tau >= G.lastT ? -9 + 74 * flood : -99; U.uLamp.value = (.92 + .08 * awake) * (1 - .72 * flood);
+        for (let i = 0; i < NR; i++) U.uR.value[i] = G.right(i, t) * out; for (let i = 0; i < NL; i++) U.uL.value[i] = G.left(i, t) * out;
+        G.wash(t, wash); for (let i = 0; i < 4; i++) U.uWash.value[i].set(yOfHeight(wash[i * 2]), wash[i * 2 + 1] * out); const st = G.stride(t); U.uStride.value.set(st[0] * out, st[1] * out);
+        let leaf = 0; for (let i = 0; i < SEGS; i++){ const v = sign.seg[i] = G.seg(i, t); leaf += v; } U.uLeaf.value = leaf / SEGS;
+        for (let i = 0; i < 23; i++){ const p = shops[i]; let v = 0; if (p && tau >= p.first) v = (.34 * Math.min(1, (tau - p.first) / .2) + .66 * p.pulse.at(t)) * out; U.uShop.value[i] = v; } U.uShop.value[OTHER] = .22 * awake * out;
+        for (let i = 0; i < MAX_PAD; i++){ const v = street.own.uPadC.value[i], p = pads[i]; if (!p){ v.set(0, 0, 0); continue; } const e = .05 + .55 * p.pulse.at(t) + .10 * p.pulse.next(t); v.set(p.r * e, p.g * e, p.b * e); }
+        G.key(t, kbuf); for (let i = 0; i < 88; i++) keys.own.uKey.value[i].set(kbuf[i * 2], kbuf[i * 2 + 1]);
+        el.update(G, t, U, halos); spine.update(G.beatOf(t));
+        const r = G.rain(t), s = street.own; s.uRain.value = r; s.uWetT.value = .35 + .5 * r; s.uRing.value = t; rain.own.uRain.value = r * r * .9 + .08 * r; rain.own.uFall.value = G.fall(t); rain.own.uV.value = rain.rate(r);
+        for (let i = 0; i < 6; i++){ const b = Math.floor(Math.max(0, G.beatOf(t)) * 2), k = b - ((b - i) % 6 + 6) % 6, age = (Math.max(0, G.beatOf(t)) * 2 - k) / 6 * 2.2; s.uDrip.value[i].set(i % 2 ? 11.5 : -11.5, r > .02 && t > 0 && t < G.lastT ? age : 1); }
+        clock.own.uHour.value = G.hour(t); clock.own.uBell.value = G.clock(t); for (let i = 0; i < 6; i++) clock.own.uTune.value[i] = G.tune(i, t);
+      },
+      resize(w, h, p){ street.size(w * p, h * p); },
+      xr(on){ street.mesh.visible = !on; plain.visible = on; },
+      dispose(){ footing.dispose(); spine.dispose(); brass.dispose(); iron.dispose(); dot.dispose(); U.uAtlas.value.dispose(); U.uSil.value.dispose(); }, nightstreet: { U, el, walls, get G(){ return G; } } };
+  },
+};
+void NIGHT;
