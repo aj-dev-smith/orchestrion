@@ -75,10 +75,10 @@ export function makeWalls(U, envMap){
         float n = n2(vQ * .55) * .55 + n2(vQ * 1.9 + 7.) * .3 + n2(vQ * 6.) * .15;                          // the pour of the glass
         vec3 back = normalize(vec3(V.x, abs(V.y) * .5 + .05, V.z)); vec3 sky = ctSky(back) * .55 + (uHor * .6 + uMid * .4) * .45;
         float fw = max(dot(V, uSun), 0.); vec3 c = sky * (.30 + .34 * n) * (.80 + .40 * hs) * vec3(.94, 1., .97) * rose;
-        c += uSunC * uDisc * (.010 + .034 * pow(fw, 6.) + .075 * pow(fw, 60.)) * (.6 + .6 * n) * (.8 + .4 * hs);  // sunlight held in the opal
-        vec3 inSun = uSunC * ctLight(vW + vN * .4) * max(0., dot(vN, uSun)); c += inSun * .20 * vec3(1., .97, .92);                                             // another dial's shadow on this one
-        float edge = 1.; { float ah = abs(fract(a * 12. + .5) - .5) * 2.; edge = 1. - .35 * smoothstep(.72, 1., ah) * (1. - minuteT); }
-        float lit = 0.; if (minuteT + rose5 < .5) lit = uPane[int(hr + .5)] * edge * (.72 + .5 * n) * (.75 + .35 * smoothstep(33., 38., r)); c += lit * mix(vec3(1.10, .44, .09), vec3(1.42, .66, .17), min(1., lit)) * 1.12;
+        float hours = (1. - minuteT) * (1. - rose5); c *= 1. - .50 * uDisc * hours; c += uSunC * uDisc * (.010 + .034 * pow(fw, 6.) + .075 * pow(fw, 60.)) * (.6 + .6 * n) * (.8 + .4 * hs) * (1. - .58 * hours);  // sunlight held in the opal
+        vec3 inSun = uSunC * ctLight(vW + vN * .4) * max(0., dot(vN, uSun)); c += inSun * .20 * vec3(1., .97, .92) * (1. - .5 * hours);                                             // another dial's shadow on this one
+        float rimL = 0., edge = 1.; { float ah = abs(fract(a * 12. + .5) - .5) * 2.; edge = 1. - .35 * smoothstep(.72, 1., ah) * (1. - minuteT); rimL = max(smoothstep(.80, .90, ah), max(smoothstep(33.2, 32.7, r), smoothstep(41.1, 41.6, r))); }
+        float lit = 0.; if (minuteT + rose5 < .5) lit = uPane[int(hr + .5)] * edge * (.72 + .5 * n) * (.75 + .35 * smoothstep(33., 38., r)); { vec3 am = mix(vec3(1.10, .44, .09), vec3(1.42, .66, .17), min(1., lit)) * 1.12; c = mix(c + lit * am, am * mix(1.45, 1.9, min(1., lit)) * (.78 + .30 * n) + vec3(.9, .55, .2) * rimL, uDisc * smoothstep(.04, .42, lit)); }   // by day a lit hour is amber glass, not a brighter white
         if (minuteT > .5) c += vec3(1., .70, .34) * .22 * step(mn + .5, uMinute) * (1. - .7 * uDisc);         // the minutes this hour has had
         gl_FragColor = vec4(min(c, vec3(2.2)), .93); }` });
   const pane = new THREE.RingGeometry(FACE.IN0, FACE.RIM + 1.4, 128, 1), rp = [pane, ...ROSES.map(([x, y, q]) => new THREE.CircleGeometry(q, 40).translate(x, y, -1.2))];

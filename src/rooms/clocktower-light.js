@@ -55,7 +55,7 @@ export function makeUniforms(){
   return { uSun: { value: v3(0, .1, -1) }, uSunC: { value: v3() }, uDisc: { value: 0 }, uDialT: { value: dialTexture() }, uHand: { value: new THREE.Vector2() },
     uGear: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -999, -70, 1)) }, uGearA: { value: Array.from({ length: 4 }, () => new THREE.Vector2(0, 5)) }, uBob: { value: new THREE.Vector4(0, 18, -62, 4) },
     uZen: { value: v3() }, uMid: { value: v3() }, uHor: { value: v3() }, uEast: { value: v3() }, uAmb: { value: v3() }, uDay: { value: 0 }, uT: { value: 0 },
-    uPane: { value: new Float32Array(12) }, uMinute: { value: 0 }, uWave: { value: new Float32Array(6) }, uGlow: { value: new Float32Array(12) } };
+    uPane: { value: new Float32Array(12) }, uMinute: { value: 0 }, uWave: { value: new Float32Array(10) }, uKeep: { value: 1 }, uWarm: { value: 0 }, uGlow: { value: new Float32Array(12) } };
 }
 
 /* ---- the sky by the hour: linear light, before the tone curve ---- */
@@ -81,7 +81,7 @@ export const NOISE = /* glsl */`
   float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); }
 `;
 export const GLSL = /* glsl */`
-  uniform vec3 uSun, uSunC, uZen, uMid, uHor, uEast, uAmb; uniform float uDisc, uDay, uT, uMinute; uniform sampler2D uDialT; uniform vec2 uHand; uniform vec4 uGear[4]; uniform vec2 uGearA[4]; uniform vec4 uBob; uniform float uPane[12];
+  uniform vec3 uSun, uSunC, uZen, uMid, uHor, uEast, uAmb; uniform float uDisc, uDay, uT, uMinute, uKeep, uWarm; uniform sampler2D uDialT; uniform vec2 uHand; uniform vec4 uGear[4]; uniform vec2 uGearA[4]; uniform vec4 uBob; uniform float uPane[12];
   vec3 ctSky(vec3 d){
     float h = max(d.y, 0.); vec2 a = normalize(d.xz + vec2(1e-5)), s = normalize(uSun.xz); float az = dot(a, s) * .5 + .5, e2 = az * az * az;
     vec3 hor = mix(uHor, uEast, e2 * exp(-h * 5.2)), c = mix(hor, uMid, 1. - exp(-h * 4.6)); c = mix(c, uZen, smoothstep(.10, .85, h));
@@ -109,11 +109,15 @@ export const GLSL = /* glsl */`
     for (int i = 0; i < 4; i++){ float g = (p.z - uGear[i].z) / sz; if (g > 1.8) L *= ctGear((p + uSun * g).xy - uGear[i].xy, uGear[i].w, uGearA[i], 0.06 + g * .0045); }
     float b = (p.z - uBob.z) / sz; if (b > 7.) L *= smoothstep(uBob.w - .5, uBob.w + .5, length((p + uSun * b).xy - uBob.xy));
     return L * uDisc; }
+  /* before the sun the glass is the lamp: the east dial, a disc of dawn, falling on a face n at p; the panes the tune has lit are warm */
+  vec3 ctLamp(vec3 p, vec3 n){
+    vec3 d = vec3(p.x * .25, ${(DIAL.Y - 6).toFixed(1)}, ${DIAL.Z.toFixed(1)}) - p; float l2 = dot(d, d); d /= sqrt(l2); float k = max(0., dot(n, d) * .8 + .2) * smoothstep(-.05, .5, -d.z) * 7200. / (l2 + 2600.);
+    return ((uHor * .55 + uMid * .55) * .62 + uWarm * vec3(.085, .046, .016)) * k * (1. - .72 * uDisc); }
 `;
 
 /* a metal (or stone) that this room lights: a standard material + the sun through the dial + the sky in its sheen.
    glow: 'wheel' reads uGlow[aW] on aLit vertices (a wheel's rim answers its machine) */
-export function litMat(U, params, { glow = false, detail = '', sheen = 1, wrap = .18, cap = 9 } = {}){
+export function litMat(U, params, { glow = false, detail = '', sheen = 1, wrap = .18, cap = 9, lamp = 0 } = {}){
   const metalCap = cap.toFixed(1);
   const m = new THREE.MeshStandardMaterial(params);
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
@@ -125,7 +129,8 @@ export function litMat(U, params, { glow = false, detail = '', sheen = 1, wrap =
         #endif
         vGW = (modelMatrix * gw).xyz; ${glow ? 'vGl = aGlow;' : ''} }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vGW, vLP; ${glow ? 'varying vec2 vGl; uniform float uGlow[12];' : ''}\n${NOISE}\n${GLSL}`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${detail}`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${detail}`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= uKeep;`)      // (the room's fills are turned up for the machines before the sun: not for the walls)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 V = normalize(vViewPosition), S = normalize((viewMatrix * vec4(uSun, 0.)).xyz), H = normalize(V + S); vec3 F0 = mix(vec3(.045), diffuseColor.rgb, metalnessFactor);
           float nv = clamp(dot(normal, V), 0., 1.), nl = clamp((dot(normal, S) + ${wrap.toFixed(2)}) / ${(1 + wrap).toFixed(2)}, 0., 1.), L = ctLight(vGW), rr = clamp(roughnessFactor, .12, 1.), p = 2. / (rr * rr * rr * rr) ;
@@ -133,8 +138,8 @@ export function litMat(U, params, { glow = false, detail = '', sheen = 1, wrap =
           vec3 r = inverseTransformDirection(reflect(-V, normal), viewMatrix); r.y = abs(r.y) * .9 + .02;
           vec3 F = F0 + (1. - F0) * fr * (1. - rr) ;
           totalEmissiveRadiance += uSunC * L * (diffuseColor.rgb * (1. - .55 * metalnessFactor) * nl * .55 + F0 * sp * .55 + F * fr * max(0., dot(-V, S)) * .5)
-            + ctSky(normalize(r)) * F * (1. - .72 * rr) * ${(.62 * sheen).toFixed(2)} + diffuseColor.rgb * uAmb * (.55 + .45 * normal.y);
+            + ctSky(normalize(r)) * F * (1. - .72 * rr) * ${(.62 * sheen).toFixed(2)} + diffuseColor.rgb * uAmb * (.55 + .45 * normal.y)${lamp ? ` + diffuseColor.rgb * ctLamp(vGW, inverseTransformDirection(normal, viewMatrix)) * ${lamp.toFixed(2)}` : ''};
           ${glow ? 'totalEmissiveRadiance += vec3(1., .66, .26) * vGl.y * uGlow[int(vGl.x + .5)];' : ''} }`); };
-  m.customProgramCacheKey = () => `clocktower|${glow}|${sheen}|${wrap}|${detail.length}|${cap}`;
+  m.customProgramCacheKey = () => `clocktower|${glow}|${sheen}|${wrap}|${detail.length}|${cap}|${lamp}`;
   return m;
 }

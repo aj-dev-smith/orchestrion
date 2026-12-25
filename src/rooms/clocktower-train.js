@@ -10,7 +10,9 @@ import { instanced, trs } from './common.js';
    All of it only moves as clocktower-score.js says.
    ============================================================ */
 const TAU = Math.PI * 2;
-export const KEY = { x: 40, y: 45, z: -45 }, SPINE_AT = [40, -56], PIVOT = { x: 0, y: 112, z: -62 };
+const BIG = TRAIN.map((w, k) => k).sort((a, b) => TRAIN[b].R - TRAIN[a].R).slice(0, 4);                 // (the four whose shadows reach the floor)
+export const DRAWN = 4.6;                                                     // a wheel out of mesh stands this far forward on its arbor
+export const KEY = { x: 40, y: 45, z: -42 }, SPINE_AT = [40, -56], PIVOT = { x: 0, y: 112, z: -62 };
 
 /* a wheel: bevelled rim with cycloidal teeth, curved crossings, a hub, a ring of light let into the rim */
 function wheelGeometry(w, k){
@@ -31,21 +33,36 @@ function escapeGeometry(){                                                   // 
   const s = new THREE.Shape(), n = 16, R = 9.2, r = 7.0; for (let i = 0; i < n; i++){ const a = i / n * TAU, b = TAU / n; const P = [[0, r], [.10, R], [.17, R], [.42, r + .15]]; P.forEach(([u, q], j) => { const x = Math.cos(a + u * b) * q, y = Math.sin(a + u * b) * q; i || j ? s.lineTo(x, y) : s.moveTo(x, y); }); }
   s.closePath(); const h = new THREE.Path(); h.absarc(0, 0, 5.9, 0, TAU, true); s.holes.push(h); const L = [ext(s, .8, .1, 0, 40)]; for (let i = 0; i < 5; i++) L.push(ext(quadShape([[-.32, 0], [.32, 0], [.24, 6.1], [-.24, 6.1]]), .6, .08).rotateZ(i / 5 * TAU)); L.push(new THREE.CylinderGeometry(1.3, 1.3, 1.2, 28).rotateX(Math.PI / 2)); return merge(L);
 }
-function anchorGeometry(){                                                   // the anchor: two pallets on a bow, astride the wheel
-  const s = new THREE.Shape(); s.absarc(0, -1, 7.6, Math.PI * 1.10, Math.PI * 1.90, false); s.lineTo(9.6, -5.4); s.absarc(0, 1.2, 9.4, Math.PI * 1.86, Math.PI * 1.14, true); s.lineTo(-9.6, -5.4); s.closePath();
-  const q = [ext(s, 1.1, .16, 0, 40).rotateZ(Math.PI).translate(0, -9.2, 0)]; void s; q.push(new THREE.CylinderGeometry(1.2, 1.2, 1.9, 28).rotateX(Math.PI / 2)); q.push(ext(quadShape([[-.7, -2.4], [.7, -2.4], [.45, 1], [-.45, 1]]), 1, .12)); return merge(q);
+/* the anchor stands so that the lines from its pivot to the two pallets touch the wheel's tooth circle, three and a half teeth apart: as one
+   pallet goes in between two teeth the other comes out */
+const PITCH = TAU / 16, HALF = 3.5 * PITCH / 2, ESC_R = 9.2, UP = ESC_R / Math.cos(HALF);
+const ESC_OFF = Math.PI / 2 + HALF - .40 * PITCH;                            // (a tooth rests against the entry pallet)
+function palletGeometry(){ const px = ESC_R * Math.sin(HALF), py = ESC_R * Math.cos(HALF) - UP, X = k => v => k * v; return merge([-1, 1].map(k => { const x = X(k); return ext(quadShape([[x(px + .56), py - .42], [x(px + 1.05), py + .60], [x(px + .10), py + 1.1], [x(px - .62), py + .16]]), 1.7, .06); })); }   // two rubies
+function anchorGeometry(){
+  const px = ESC_R * Math.sin(HALF), py = ESC_R * Math.cos(HALF) - UP, q = [];
+  for (const k of [-1, 1]){ const s = new THREE.Shape(), X = v => k * v; s.moveTo(X(.3), .95); s.quadraticCurveTo(X(px + 1.4), 1.5, X(px + 1.15), py + .7); s.lineTo(X(px + .42), py - .25); s.lineTo(X(px - .50), py + .30); s.lineTo(X(px + .1), py + 1.3); s.quadraticCurveTo(X(px - .5), -.1, X(.3), -.75); s.closePath(); q.push(ext(s, 1.1, .12, 0, 24)); }
+  q.push(new THREE.CylinderGeometry(1.35, 1.35, 1.9, 32).rotateX(Math.PI / 2), new THREE.TorusGeometry(1.0, .16, 10, 32).translate(0, 0, .95)); return merge(q);
 }
-/** the key: a butterfly bow with pierced wings on a long square-shouldered stem, facing the room (+z) */
+/** the key: two flat leaves, each pierced with a drop, on a square shaft that goes into the spine. A clock key and nothing else */
+const LEAF = [[.9, 1.6], [3.2, 2.0, 3.6, 7.6, 8.2, 8.6], [11.6, 9.3, 14.4, 6.0, 14.4, 0], [14.4, -6.0, 11.6, -9.3, 8.2, -8.6], [3.6, -7.6, 3.2, -2.0, .9, -1.6]];
+const DROP = [[5.0, 0], [6.6, .8, 7.0, 3.7, 9.2, 3.7], [10.9, 3.7, 11.6, 1.9, 11.6, 0], [11.6, -1.9, 10.9, -3.7, 9.2, -3.7], [7.0, -3.7, 6.6, -.8, 5.0, 0]];
+const trace = (s, P) => { s.moveTo(...P[0]); for (const c of P.slice(1)) s.bezierCurveTo(...c); s.closePath?.(); return s; };
+const SHAFT = 11.2;                                                          // from the leaves back to the keyhole
 function keyGeometry(){
-  const wing = new THREE.Shape(); wing.moveTo(1.0, 1.5); wing.bezierCurveTo(2.6, 2.4, 3.6, 6.9, 8.2, 6.9); wing.bezierCurveTo(12.0, 6.9, 13.9, 3.6, 13.9, 0); wing.bezierCurveTo(13.9, -3.6, 12.0, -6.9, 8.2, -6.9); wing.bezierCurveTo(3.6, -6.9, 2.6, -2.4, 1.0, -1.5); wing.closePath();
-  const h = new THREE.Path(); h.absarc(9.0, 0, 2.7, 0, TAU, true); wing.holes.push(h);
-  const L = [ext(wing, 1.7, .42, 0, 36), ext(wing, 1.7, .42, 0, 36).rotateZ(Math.PI)]; 
-  L.push(new THREE.CylinderGeometry(2.2, 2.2, 2.6, 48).rotateX(Math.PI / 2), new THREE.TorusGeometry(2.2, .34, 12, 48).translate(0, 0, 1.1), new THREE.SphereGeometry(1.35, 32, 20).scale(1, 1, .6).translate(0, 0, 1.4));
-  L.push(new THREE.CylinderGeometry(1.25, 1.25, 9, 32).rotateX(Math.PI / 2).translate(0, 0, -5.4)); for (const z of [-2.4, -4, -8.4]) L.push(new THREE.TorusGeometry(1.35, .36, 12, 40).translate(0, 0, z));
+  const wing = trace(new THREE.Shape(), LEAF); wing.holes.push(trace(new THREE.Path(), DROP)); const L = [];
+  for (const a of [0, Math.PI]) L.push(ext(wing, .95, .26, 0, 40).rotateZ(a));
+  L.push(new THREE.CylinderGeometry(1.75, 1.75, 1.9, 48).rotateX(Math.PI / 2), new THREE.SphereGeometry(1.1, 32, 16).scale(1, 1, .55).translate(0, 0, 1.0));
+  L.push(new THREE.CylinderGeometry(1.45, 1.75, 1.6, 40).rotateX(Math.PI / 2).translate(0, 0, -1.7), new THREE.TorusGeometry(1.5, .28, 12, 40).translate(0, 0, -2.6));
+  L.push(new THREE.BoxGeometry(1.7, 1.7, SHAFT - 2.6).translate(0, 0, -2.6 - (SHAFT - 2.6) / 2));                             // the square
   return merge(L);
 }
-/** its brass: an eyelet through each wing, a beaded edge let into the steel */
-function keyTrim(){ const L = []; for (const s of [-1, 1]){ for (const z of [-.85, .85]) L.push(new THREE.TorusGeometry(3.0, .40, 14, 56).translate(9 * s, 0, z), new THREE.TorusGeometry(5.6, .13, 8, 72).scale(.92, 1, 1).translate(8.7 * s, 0, z)); L.push(new THREE.CylinderGeometry(2.72, 2.72, 1.8, 48, 1, true).rotateX(Math.PI / 2).translate(9 * s, 0, 0)); } L.push(new THREE.TorusGeometry(1.5, .22, 10, 40).translate(0, 0, 1.45)); return merge(L); }
+/** blued steel let into it: a bead round each piercing, a second one following the leaf's edge, collars on the square */
+function keyTrim(){ const L = []; class Bead extends THREE.Curve { constructor(p, k, at, z, s){ super(); Object.assign(this, { p, k, at, z, s }); } getPoint(t, o = new THREE.Vector3()){ const q = this.p.getPoint(t % 1); return o.set(this.s * (this.at + (q.x - this.at) * this.k), this.s * q.y * this.k, this.z); } }
+  const d = trace(new THREE.Path(), DROP), e = trace(new THREE.Path(), LEAF); for (const s of [-1, 1]) for (const z of [-.5, .5]){ L.push(new THREE.TubeGeometry(new Bead(d, 1.06, 8.8, z, s), 64, .22, 6, true), new THREE.TubeGeometry(new Bead(e, .84, 8.6, z, s), 80, .13, 6, true)); }
+  for (const z of [-3.6, -6.4]) L.push(new THREE.BoxGeometry(2.1, 2.1, .5).translate(0, 0, z)); return merge(L); }
+/** the keyhole plate, screwed to the spine: a disc with the hole through it */
+function plateGeometry(){ const L = [ext(annulus(1.45, 5.2), .8, .16, 0, 64), new THREE.TorusGeometry(4.9, .32, 12, 72).translate(0, 0, .35), new THREE.TorusGeometry(1.6, .26, 12, 48).translate(0, 0, .45)];
+  for (let i = 0; i < 8; i++){ const a = (i + .5) / 8 * TAU; L.push(new THREE.SphereGeometry(.42, 14, 8).scale(1, 1, .6).translate(Math.cos(a) * 3.4, Math.sin(a) * 3.4, .5)); } return merge(L); }
 
 export function makeTrain(U, envMap, floor, walls){
   const group = new THREE.Group(); group.name = 'movement';
@@ -56,7 +73,7 @@ export function makeTrain(U, envMap, floor, walls){
 
   // the wheels
   const wheels = TRAIN.map((w, k) => { const g = new THREE.Group(); g.position.set(w.x, w.y, w.z); M(wheelGeometry(w, k), brass, `wheel ${w.N}`, g); group.add(g); return g; });
-  const jewels = TRAIN.map(w => trs(w.x, w.y, w.z + 2.0, 0, 0, 0, w.R * .055 + .28, w.R * .055 + .28, .5)); const jw = none(instanced(new THREE.SphereGeometry(1, 24, 14), ruby, jewels)); jw.name = 'rubies'; group.add(jw);
+  const jewels = TRAIN.map(w => trs(w.x, w.y, w.z + 2.0, 0, 0, 0, w.R * .055 + .28, w.R * .055 + .28, .5)); const jw = none(instanced(new THREE.SphereGeometry(1, 24, 14), ruby, jewels)); jw.name = 'rubies'; jw.frustumCulled = false; group.add(jw);
   // their frames: two iron plates of open work, with the arbors through them, ladders and a gallery a clockmaker could walk
   const F = [], pipe = (a, b, r = .5) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), l = d.length(); F.push(new THREE.CylinderGeometry(r, r, l, 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2)); };
   for (const c of [0, 1]){ const W = TRAIN.filter(w => w.chain === c), z = W[0].z, sx = c ? -1 : 1, xo = sx * 60;
@@ -69,7 +86,7 @@ export function makeTrain(U, envMap, floor, walls){
 
   // the escapement, in front of the first wheel
   const e0 = TRAIN[0], esc = M(escapeGeometry(), plain, 'escape wheel'); esc.position.set(e0.x, e0.y, e0.z + 4.6);
-  const anc = M(anchorGeometry(), blue, 'anchor'); anc.position.set(e0.x, e0.y + 12.6, e0.z + 4.6);
+  const anc = M(anchorGeometry(), plain, 'anchor'); M(palletGeometry(), ruby, 'pallets', anc); anc.position.set(e0.x, e0.y + UP, e0.z + 4.6);
 
   // THE SPINE, its stair, and THE KEY
   const spine = makeSpine({ envMap, floor: -75, top: 150, brass: plain, iron }); spine.group.position.set(SPINE_AT[0], 0, SPINE_AT[1]); spine.group.traverse(o => { if (o.isMesh) o.userData.boxes = [[SPINE_AT[0] - 8, SPINE_AT[0] + 8, floor, 150, SPINE_AT[1] - 8, SPINE_AT[1] + 8]]; }); group.add(spine.group);
@@ -78,8 +95,9 @@ export function makeTrain(U, envMap, floor, walls){
     const T = none(instanced(new THREE.BoxGeometry(r1 - r0, .10, 1.25), iron, tr)), Q = none(instanced(new THREE.CylinderGeometry(.045, .045, 1.5, 6), plain, post)); T.name = 'stair'; Q.name = 'stair posts'; group.add(T, Q);
     class Helix extends THREE.Curve { getPoint(t, o = new THREE.Vector3()){ const i = t * (n - 1), a = i * da + 1.2; return o.set(SPINE_AT[0] + Math.cos(a) * r1, floor + 1.7 + i * dy, SPINE_AT[1] + Math.sin(a) * r1); } }
     H.push(new THREE.TubeGeometry(new Helix(), 420, .085, 6)); { const y = floor + .2 + n * dy; H.push(ext(annulus(SPINE.R * 1.2, r1 + .5), .3, .06, 0, 48).rotateX(-Math.PI / 2).translate(SPINE_AT[0], y, SPINE_AT[1])); for (const h of [.8, 1.5]) H.push(new THREE.TorusGeometry(r1 + .3, .07, 8, 72).rotateX(Math.PI / 2).translate(SPINE_AT[0], y + h, SPINE_AT[1])); for (let i = 0; i < 24; i++) H.push(new THREE.CylinderGeometry(.05, .05, 1.5, 6).translate(SPINE_AT[0] + Math.cos(i / 24 * TAU) * (r1 + .3), y + .75, SPINE_AT[1] + Math.sin(i / 24 * TAU) * (r1 + .3))); } M(merge(H), plain, 'stair rail'); }
-  const key = M(keyGeometry(), litMat(U, { color: 0x141c33, metalness: .9, roughness: .27, envMap, envMapIntensity: 1.1 }, { sheen: 1.9 }), 'the key'); key.position.set(KEY.x, KEY.y, KEY.z); key.scale.setScalar(1.15); M(keyTrim(), plain, 'key brass', key);
-  M(merge([new THREE.CylinderGeometry(3.2, 4.4, 2.2, 48).rotateX(Math.PI / 2).translate(KEY.x, KEY.y, -51.6), new THREE.TorusGeometry(3.6, .5, 12, 56).translate(KEY.x, KEY.y, -50.6), ...Array.from({ length: 8 }, (_, i) => new THREE.SphereGeometry(.34, 12, 8).translate(KEY.x + Math.cos(i / 8 * TAU) * 3.6, KEY.y + Math.sin(i / 8 * TAU) * 3.6, -50.2))]), plain, 'key boss');
+  const gilt = litMat(U, { color: 0xe2a94e, metalness: .92, roughness: .26, envMap, envMapIntensity: 1.5, emissive: 0x6b3c10, emissiveIntensity: .42 }, { sheen: 1.7, lamp: .6 });
+  const key = M(keyGeometry(), gilt, 'the key'); key.position.set(KEY.x, KEY.y, KEY.z); M(keyTrim(), blue, 'key trim', key);
+  { const z = KEY.z - SHAFT + 1.2; M(merge([plateGeometry().translate(KEY.x, KEY.y, z), new THREE.CylinderGeometry(3.5, 4.2, z + 56 - 2.6, 48, 1, true).rotateX(Math.PI / 2).translate(KEY.x, KEY.y, (z - 56 + 2.6) / 2)]), gilt, 'keyhole plate'); M(new THREE.CircleGeometry(1.7, 32).translate(KEY.x, KEY.y, z - .3), iron, 'the hole'); }
 
   // THE PENDULUM: a brass lens on a gridiron rod
   const pend = new THREE.Group(); pend.position.set(PIVOT.x, PIVOT.y, PIVOT.z); group.add(pend); pend.name = 'the great pendulum';
@@ -94,13 +112,15 @@ export function makeTrain(U, envMap, floor, walls){
   const mt = new THREE.Matrix4(), sc = new THREE.Vector3(1, 1, 1), qi = new THREE.Quaternion(), pv = new THREE.Vector3();
   return { group, spine, wheels,
     update(G, t, wakes){
-      TRAIN.forEach((w, k) => { const teeth = G.wheel(k, t, wakes[k]), s = G.slip(k, t, wakes[k]), g = wheels[k]; g.rotation.z = w.phase + w.dir * (teeth % w.N) / w.N * TAU; g.position.z = w.z - 2.6 * s; });
-      esc.rotation.z = wheels[0].rotation.z; anc.rotation.z = .085 * G.tick(t);
+      for (let k = 0; k < TRAIN.length; k++){ const w = TRAIN[k], teeth = G.wheel(k, t, wakes[k]), s = G.slip(k, t, wakes[k]), f = G.flash(k, t, wakes[k]), g = wheels[k], r = w.R * .055 + .28;
+        g.rotation.z = w.phase + w.dir * (teeth % w.N) / w.N * TAU; g.position.z = w.z + DRAWN * s + .55 * f * Math.sin(Math.min(1, (1 - f) * 2.2) * Math.PI);      // (it seats with a small bounce)
+        jw.setMatrixAt(k, mt.compose(pv.set(w.x, w.y, g.position.z + 2.0), qi, sc.set(r, r, .5))); } jw.instanceMatrix.needsUpdate = true;
+      const u = G.free(t); esc.rotation.z = ESC_OFF + wheels[0].rotation.z - TRAIN[0].phase; anc.rotation.z = -.085 * G.tick(t) * (1 - u); anc.position.y = e0.y + UP + 1.5 * u;    // (when the train runs, the anchor is lifted clear of it)
       key.rotation.z = -G.key(t); spine.update(G.turn(t));
       const a = G.pendulum(t); pend.rotation.z = a; rods.scale.y = G.rod - 5; bob.position.y = -G.rod;
-      const y = -12 + 62 * G.weight(t); for (const i of [0, 1]){ const x = i ? WX : -WX; wt.setMatrixAt(i, mt.compose(pv.set(x, y, WZ), qi, sc.set(1, 1, 1))); ch.setMatrixAt(i, mt.compose(pv.set(x, 118, WZ), qi, sc.set(1, 118 - y - 11, 1))); } wt.instanceMatrix.needsUpdate = ch.instanceMatrix.needsUpdate = true;
+      const y = -12 + 90 * G.weight(t); for (const i of [0, 1]){ const x = i ? WX : -WX; wt.setMatrixAt(i, mt.compose(pv.set(x, y, WZ), qi, sc.set(1, 1, 1))); ch.setMatrixAt(i, mt.compose(pv.set(x, 118, WZ), qi, sc.set(1, 118 - y - 11, 1))); } wt.instanceMatrix.needsUpdate = ch.instanceMatrix.needsUpdate = true;
       U.uBob.value.set(PIVOT.x + Math.sin(a) * G.rod, PIVOT.y - Math.cos(a) * G.rod, PIVOT.z, 5.6);
-      [9, 8, 4, 5].forEach((k, i) => { const w = TRAIN[k]; U.uGear.value[i].set(w.x, w.y, w.z, w.R); U.uGearA.value[i].set(wheels[k].rotation.z % TAU, w.arms); });
+      BIG.forEach((k, i) => { const w = TRAIN[k]; U.uGear.value[i].set(w.x, w.y, wheels[k].position.z, w.R); U.uGearA.value[i].set(wheels[k].rotation.z % TAU, w.arms); });
     },
     dispose(){ spine.dispose(); } };
 }

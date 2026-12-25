@@ -25,10 +25,10 @@ function inlay(){                                                            // 
       for (let j = 0; j < 3; j++){ x.beginPath(); x.arc(4.9, 29 + 5 * j, 2.1 - .35 * j, -.4, 4.2); x.stroke(); x.beginPath(); x.arc(-4.9, 29 + 5 * j, 2.1 - .35 * j, Math.PI - 4.2, Math.PI + .4); x.stroke(); } x.restore(); } }, { srgb: false });
 }
 function floorMat(U, envMap){
-  const u = { ...U, uInlay: { value: inlay() }, uPad: { value: Array.from({ length: MAX_PAD }, () => new THREE.Vector4(0, 0, 1, 1)) }, uPadR: { value: new Float32Array(MAX_PAD) }, uPadH: { value: new Float32Array(MAX_PAD) }, uPadC: { value: Array.from({ length: MAX_PAD }, () => new THREE.Vector3()) }, uN: { value: 0 } };
+  const u = { ...U, uInlay: { value: inlay() }, uPad: { value: Array.from({ length: MAX_PAD }, () => new THREE.Vector4(0, 0, 1, 1)) }, uPadR: { value: new Float32Array(MAX_PAD) }, uPadH: { value: new Float32Array(MAX_PAD) }, uPadC: { value: Array.from({ length: MAX_PAD }, () => new THREE.Vector3()) }, uN: { value: 0 }, uRing: { value: new Float32Array(8) }, uSink: { value: 0 } };
   const m = new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, fog: false,
     vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `varying vec3 vW; ${NOISE} ${GLSL} uniform sampler2D uInlay; uniform vec4 uPad[${MAX_PAD}]; uniform float uPadR[${MAX_PAD}], uPadH[${MAX_PAD}]; uniform vec3 uPadC[${MAX_PAD}]; uniform int uN;
+    fragmentShader: `varying vec3 vW; ${NOISE} ${GLSL} uniform sampler2D uInlay; uniform vec4 uPad[${MAX_PAD}]; uniform float uPadR[${MAX_PAD}], uPadH[${MAX_PAD}]; uniform vec3 uPadC[${MAX_PAD}]; uniform int uN; uniform float uRing[8], uSink;
       float g2(vec2 q){ return n2(q * 3.1) * .5 + n2(q * 9.7) * .3 + n2(q * 23.) * .2; }
       void main(){ vec2 q = vW.xz - vec2(${TERRACE.x.toFixed(1)}, ${TERRACE.z.toFixed(1)}); vec3 I = texture2D(uInlay, q / ${(2 * TERRACE.R + 2).toFixed(1)} * vec2(1., -1.) + .5).rgb;
         vec3 V = normalize(vW - cameraPosition); float dist = length(vW - cameraPosition), br = smoothstep(.25, .75, I.r), jt = I.g * (1. - br), n = n2(q * .22) * .6 + n2(q * 1.3) * .4, walk = n2(q * .07 + 5.);
@@ -38,15 +38,20 @@ function floorMat(U, envMap){
           ao *= 1. - .62 * exp(-e * .55); float along = dot(d, away), acr = abs(d.x * away.y - d.y * away.x), w = (h.x + h.y) * .42; sh *= 1. - .42 * smoothstep(w + 1. + along * .16, w - 1. - along * .1, acr) * smoothstep(-1., 2., along) * smoothstep(min(uPadH[i] * len, 26.) + 4., 0., along);
           glow += uPadC[i] * exp(-e * .30); }
         vec3 base = mix(vec3(.030, .036, .047) * (.55 + .9 * I.b) * (.75 + .5 * n), vec3(.50, .31, .11) * (.55 + .5 * n), br) * (1. - .7 * jt);
-        float sun = ctLight(vW + vec3(0., .02, 0.)) * sh; vec3 L = uAmb * 3.0 * ao + uSunC * sun * 1.55 + glow * .9;
-        vec3 c = base * L + uSunC * sun * .011; 
+        float sun = ctLight(vW + vec3(0., .02, 0.)) * sh; vec3 L = uAmb * 3.0 * ao + ctLamp(vW, vec3(0., 1., 0.)) * (.35 + .65 * ao) * 11. + uSunC * sun * 1.55 + glow * .9;
+        vec3 c = base * L + uSunC * sun * .011;
+        // the big hits go out through the inlay; and when the harmony gives way the floor goes out, ring by ring from the middle
+        float rq = length(q), fr0 = 0.; for (int i = 0; i < 4; i++){ if (uRing[2 * i] > 9.) break; float x = (rq - uRing[2 * i] * 46.) / 3.4, a = exp(-uRing[2 * i] * 1.1) * uRing[2 * i + 1]; fr0 += a * (x > 0. ? exp(-x * x * 5.) : exp(x * .55)); }
+        c += (vec3(1.6, .86, .32) + uSunC * uDisc * .22) * fr0 * (br * 1.7 + .10 + .05 * n) * (.45 + .55 * ao);
+        float ri = rq < 7.5 ? 0. : rq < 15. ? 7.5 : rq < 24. ? 15. : rq < 34. ? 24. : rq < 44.4 ? 34. : 44.4, go = smoothstep(ri, ri + 7., uSink), lipS = go * exp(-max(0., (ri < 1. ? 7.5 : ri < 8. ? 15. : ri < 16. ? 24. : ri < 25. ? 34. : ri < 35. ? 44.4 : 58.) - rq) * .55);
+        c *= 1. - .84 * go; c += vec3(1.7, .62, .16) * br * exp(-pow((uSink - ri - 2.5) / 3.6, 2.)) * step(.01, uSink); c *= 1. - .6 * lipS;
         // the reflection: the ripple of old polish, stretched as it goes away
         vec2 rp = vec2(g2(q * .5) - .5, g2(q * .5 + 40.) - .5) * mix(.008, .030, walk) * (1. - br * .3); vec3 R = normalize(vec3(V.x + rp.x, -V.y + rp.y * .8, V.z + rp.y)); float fr = mix(.045, 1., pow(1. - clamp(-V.y, 0., 1.), 4.2)) * mix(.9, .55, walk) * (1. - .8 * jt); fr = mix(fr, max(fr, .42), br);
         vec3 sky = ctSky(R), seen = sky; if (R.z < -.02){ float t = (vW.z - (${DIAL.Z.toFixed(1)})) / -R.z; vec3 h = vW + R * t; vec2 p = h.xy - vec2(0., ${DIAL.Y.toFixed(1)}); float r = length(p), wall = step(length(vec2(h.x, max(0., h.y - 64.))), 70.), lod = .3 + t * .006 + 1.6 * walk;
           vec3 wl = uAmb * .10; if (r < ${FACE.EXT.toFixed(1)}){ vec2 x = textureLod(uDialT, p / ${(2 * FACE.EXT).toFixed(1)} + .5, log2(max(1., lod * 9.8))).rg; float hd = max(ctHand(p, uHand.x, ${DIAL.MIN.toFixed(1)}, .85, .3), ctHand(p, uHand.y, ${DIAL.HOUR.toFixed(1)}, 1.35, .3)), hr = mod(floor(atan(p.x, p.y) / 6.2831853 * 12. + .5) + 12., 12.);
             vec3 gl = (uHor * .5 + uMid * .35) * .6 + uSunC * uDisc * .08 + uPane[int(hr + .5)] * step(r, ${FACE.OUT0.toFixed(1)}) * vec3(1.5, .74, .24); vec3 op = mix(sky, gl, min(1., x.g)); wl = mix(op, uAmb * .06, max(x.r, hd)); }
           float dy = h.y; seen = mix(sky, wl, wall * step(-75., dy)); }
-        float seenA = mix(1., .25, clamp(1. - ao, 0., 1.)); c += min(seen, vec3(2.6)) * fr * mix(vec3(1.), vec3(1., .72, .38), br) * seenA;
+        float seenA = mix(1., .25, clamp(1. - ao, 0., 1.)); c += min(seen, vec3(2.6)) * fr * mix(vec3(1.), vec3(1., .72, .38), br) * seenA * (1. - .88 * go);
         // the sun's own glitter on the slate, where it gets through
         vec3 H = normalize(uSun - V); float sp = pow(max(H.y + (rp.x + rp.y) * .5, 0.), 90.) * 1.1; c += uSunC * sun * sp * mix(vec3(.16), vec3(.8, .55, .25), br);
         c = mix(c, uHor * .5 + uMid * .3, (1. - exp(-dist * dist * .0000085)) * .6);
