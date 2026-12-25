@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Bag, slab, bar, forgeMat, at, F, PIT, NOISE, HEAT, LIT, OUT } from './furnace-light.js';
 import { BAYS, ROWS, choirTable } from './furnace-score.js';
 const PER = 9, CELL = 2 * Math.PI * PIT.R / (BAYS * PER);
-const FRAG = /* glsl */`varying vec3 vW; uniform sampler2D uTab; uniform float uTick, uFlash; ${NOISE} ${HEAT} ${LIT}
+const FRAG = /* glsl */`varying vec3 vW; uniform sampler2D uTab; uniform float uTick; ${NOISE} ${HEAT} ${LIT}
   void main(){
     vec2 c = vW.xz - vec2(${PIT.x.toFixed(1)}, ${PIT.z.toFixed(1)}); float an = atan(c.x, -c.y) / 6.2831853; an = fract(an); vec3 N0 = normalize(vec3(-c.x, 0., -c.y)), Tn = vec3(-N0.z, 0., N0.x), V = normalize(cameraPosition - vW);
     float bay = an * ${BAYS.toFixed(1)}, gx = bay * ${PER.toFixed(1)}, ro = (vW.y - ${PIT.Y0.toFixed(1)}) / ${PIT.DY.toFixed(1)}; vec2 id = floor(vec2(gx, ro)); vec2 q = vec2((fract(gx) - .5) * ${CELL.toFixed(3)}, fract(ro) * ${PIT.DY.toFixed(1)}); bool in_ = ro > 0. && ro < ${ROWS.toFixed(1)};
@@ -25,7 +25,7 @@ const FRAG = /* glsl */`varying vec3 vW; uniform sampler2D uTab; uniform float u
     float aa = px * .7 + .012, hole = 1. - smoothstep(-aa, aa, d); float glow = .05 + .05 * rnd;
     if (hole > .001){ vec3 v = -V; vec3 l = vec3(dot(v, Tn), v.y, -dot(v, N0)); l.z = max(l.z, .05); float t1 = 2.6 / l.z; vec3 hp = vec3(q, 0.) + l * t1; float side = max(abs(hp.x) - W, 0.); float tx = side > 0. ? (W - sign(l.x) * q.x) / max(abs(l.x), 1e-3) : t1; hp = vec3(q, 0.) + l * tx; float z = clamp(hp.z / 2.6, 0., 1.);
       float fl = fbm(vec3(clamp(hp.x, -2., 2.) * 1.3 + rnd * 30., clamp(hp.y, -2., 5.) * 1.1 - uT * (2.2 + rnd), hp.z + uT * .7)); float T = (.25 + .60 * op) * (.62 + .62 * fl) * mix(.72, 1., z) * (1.08 - .16 * clamp(hp.y, 0., 3.2)) * (.80 + .35 * uHeat);
-      vec3 fire = heat(T * (.86 + .30 * tb.r) + .30 * uFlash) * (1.3 + .5 * uFlash); float lip = y0 + op * 2.35 + .07 * uHeat; float plate = smoothstep(-aa * .6, aa * .6, q.y - lip); vec3 sh = lit(vW, normalize(N0 + .3 * vec3(0., sin(q.y * 9.), 0.) * (1. - far)), V, vec3(.055, .052, .056) * (.7 + .5 * rnd), .3, .3); sh += heat(.42) * exp(-(q.y - lip) * 7.) * step(lip, q.y) * uHeat * (.35 + op);
+      float fw = tb.b * (.72 + .5 * rnd); vec3 fire = heat(T * (.86 + .30 * tb.r * (1. - .6 * tb.b)) * (1. - .25 * tb.b) + .20 * fw) * (1.3 - .35 * tb.b); float lip = y0 + op * 2.35 + .07 * uHeat; float plate = smoothstep(-aa * .6, aa * .6, q.y - lip); vec3 sh = lit(vW, normalize(N0 + .3 * vec3(0., sin(q.y * 9.), 0.) * (1. - far)), V, vec3(.055, .052, .056) * (.7 + .5 * rnd), .3, .3); sh += heat(.42) * exp(-(q.y - lip) * 7.) * step(lip, q.y) * uHeat * (.35 + op);
       col = mix(col, mix(fire, sh, plate), hole); }
     // what spills: light on the stone round an open mouth, and metal over its lip
     float sp1 = op * tb.r; col += alb * heat(.95) * sp1 * exp(-max(d, 0.) * 1.5) * 4.2 * (1. - hole);
@@ -35,7 +35,7 @@ const FRAG = /* glsl */`varying vec3 vW; uniform sampler2D uTab; uniform float u
 export function makeWall(U, envMap){
   const group = new THREE.Group(); group.name = 'furnace:wall'; void envMap;
   const data = new Uint8Array(ROWS * BAYS * 4), tab = new THREE.DataTexture(data, BAYS, ROWS, THREE.RGBAFormat, THREE.UnsignedByteType); tab.magFilter = tab.minFilter = THREE.NearestFilter; tab.wrapS = THREE.RepeatWrapping; tab.needsUpdate = true;
-  const uFlash = { value: 0 }, H = PIT.TOP - F, wall = new THREE.Mesh(new THREE.CylinderGeometry(PIT.R, PIT.R, H, 240, 1, true), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...U, uTab: { value: tab }, uFlash }, vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: FRAG })); wall.position.set(PIT.x, F + H / 2, PIT.z); group.add(wall);
+  const H = PIT.TOP - F, wall = new THREE.Mesh(new THREE.CylinderGeometry(PIT.R, PIT.R, H, 240, 1, true), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...U, uTab: { value: tab } }, vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: FRAG })); wall.position.set(PIT.x, F + H / 2, PIT.z); group.add(wall);
 
   const stone = forgeMat(U, { col: [.082, .068, .062], rg: .6, f0: .06, rust: .25, scale: .2, side: THREE.DoubleSide }), iron = forgeMat(U, { col: [.06, .058, .064], rg: .3, f0: .3, rust: .6, scale: .3 });
   const ang = b => b / BAYS * Math.PI * 2, spot = (b, r, y) => [PIT.x + Math.sin(ang(b)) * r, y, PIT.z - Math.cos(ang(b)) * r], face = (b, r, y) => { const m = new THREE.Matrix4().makeRotationY(-ang(b)); return m.setPosition(...spot(b, r, y)); };   // (local +z looks at the shaft's middle)
@@ -57,5 +57,5 @@ export function makeWall(U, envMap){
   const rb = new Bag(); for (let b = 0; b < BAYS; b++){ const p = spot(b, PIT.R - 2, RY), q = spot(b, r1, RY + hR); bar(rb, p, q, 2.4, 3.6); } for (const [r, y] of [[r1, RY + hR], [98, RY + 30]]) rb.add(new THREE.TorusGeometry(r, 2, 8, 72).rotateX(Math.PI / 2), at(PIT.x, y, PIT.z)); const ribs = new THREE.Mesh(rb.geo(), iron); group.add(ribs);
   const sky = new THREE.Mesh(new THREE.CircleGeometry(r1, 48).rotateX(Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { uAmb: U.uAmb, uCold: U.uCold }, vertexShader: 'varying vec2 vQ; void main(){ vQ = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 vQ; uniform float uAmb, uCold; ${NOISE} void main(){ vec3 c = mix(vec3(.10, .17, .27), vec3(.20, .30, .42), uCold); float s = step(.985, h2(floor(vQ * 1.6))); gl_FragColor = vec4(c * uAmb * (.8 + .3 * vn(vec3(vQ * .1, 1.))) + s * .5, 1.); ${OUT} }` })); sky.position.set(PIT.x, RY + hR, PIT.z); group.add(sky);
   group.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
-  return { group, update(G, t){ choirTable(G, t, data); tab.needsUpdate = true; uFlash.value = G.flash(t); }, dispose(){ tab.dispose(); } };
+  return { group, update(G, t){ choirTable(G, t, data); tab.needsUpdate = true; }, dispose(){ tab.dispose(); } };
 }

@@ -5,12 +5,12 @@
    cool for the seven bars after it, the ladles on their rails, slag, anvils, ingots; all outside every footprint. */
 import * as THREE from 'three';
 import { Bag, slab, bar, rod, forgeMat, at, F, PIT, NOISE, HEAT, LIT, OUT } from './furnace-light.js';
-import { SUN, STEPS } from './furnace-score.js';
+import { SUN, STEPS, FLOW_N } from './furnace-score.js';
 import { rng } from './common.js';
 import { basin } from './furnace-falls.js';
 export const SPINE = [47, -95];
-export const MAX_PAD = 16, WELL = 41, SOW = 41.5, SLUG = 46;
-const FRAG = /* glsl */`varying vec3 vW; uniform vec4 uPad[${MAX_PAD}]; uniform vec3 uPadC[${MAX_PAD}]; uniform int uNP; uniform vec4 uDrain; uniform float uSow; ${NOISE} ${HEAT} ${LIT}
+export const MAX_PAD = 16, WELL = 41, SOW = 41.5, ROWS_F = MAX_PAD + 2, HOLE_R = 1.02;
+const FRAG = /* glsl */`varying vec3 vW; uniform vec4 uPad[${MAX_PAD}]; uniform vec3 uPadC[${MAX_PAD}]; uniform int uNP; uniform vec4 uDrain, uLand; uniform float uSow; ${NOISE} ${HEAT} ${LIT}
   void main(){ vec2 p = vW.xz; if (distance(p, vec2(${SUN.x.toFixed(1)}, ${SUN.z.toFixed(1)})) < ${WELL.toFixed(1)}) discard; vec3 V = normalize(cameraPosition - vW); float px = max(fwidth(p.x) + fwidth(p.y), 1e-3), fine = 1. - smoothstep(.1, .5, px);
     float iron = smoothstep(43.6, 44., abs(p.x)); iron = max(iron, smoothstep(-32., -33., p.y)); iron = max(iron, smoothstep(47., 48., p.y));
     float n1 = vn(vec3(p * .13, 1.)), n2 = vn(vec3(p * .9, 2.)), n3 = vn(vec3(p * 5., 3.));
@@ -24,21 +24,24 @@ const FRAG = /* glsl */`varying vec3 vW; uniform vec4 uPad[${MAX_PAD}]; uniform 
     for (int i = 0; i < ${MAX_PAD}; i++){ if (i >= uNP) break; vec2 d = p - uPad[i].xy; float r = uPad[i].z; c += alb * uPadC[i] * exp(-dot(d, d) / (r * r)) * 7.; }
     float sd = abs(abs(p.x) - ${SOW.toFixed(1)}); c += alb * heat(.75) * uSow * exp(-sd * .55) * smoothstep(-24., -14., p.y) * smoothstep(40., 30., p.y) * 5.;
     float wd = distance(p, vec2(${SUN.x.toFixed(1)}, ${SUN.z.toFixed(1)})) - ${WELL.toFixed(1)}; c += alb * heat(.2 + .6 * uHeat) * uHeat * exp(-wd * .12) * 2.;
-    float dd = distance(p, uDrain.xy); c += alb * vec3(1., .68, .28) * uDrain.z * exp(-dd * dd / 14.) * 3.5;
+    float dd = distance(p, uDrain.xy); c += alb * vec3(1., .66, .26) * uDrain.z * exp(-dd * dd / 5.) * 6.;
+    // where the marble comes down on its pad: a pool of its own light, and a ring that runs out through the sand
+    float ld = distance(p, uLand.xy); c += alb * vec3(1., .60, .22) * uLand.w * exp(-ld * ld / 9.) * 14.; if (uLand.z >= 0. && uLand.z < 2.5){ float rr = exp(-pow((ld - .5 - 8.5 * uLand.z / (1. + .5 * uLand.z)) / (.22 + .5 * uLand.z), 2.)) * exp(-uLand.z * 1.9); c += (alb * 26. + .22 * smoothstep(.45, .8, n3)) * vec3(1., .60, .22) * rr; }
     gl_FragColor = vec4(air(c, vW), 1.); ${OUT} }`;
 const VW = 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
 /* a runner: one flat strip that is a channel: metal in the middle, a lip of sand each side, light on the sand beyond.
    aR: across −1..1, the way still to go to the pad (u), whose it is */
-const RUN_F = /* glsl */`varying vec3 vW, vR; uniform vec4 uRun[${MAX_PAD + 2}]; ${NOISE} ${HEAT} ${LIT}
-  void main(){ int i = int(vR.z + .5); vec4 S = uRun[i]; float go = vR.y, tap = i == ${MAX_PAD - 1} ? 1. : 0., a = abs(vR.x) / mix(1., mix(.42, 1., smoothstep(0., 7., go)), tap); float slug = exp(-pow((go - S.y) / 1.7, 2.)) * S.z + .55 * S.z * exp(-max(0., go - S.y) / 7.) * step(S.y, go), lvl = max(S.x * (.75 + .25 * vn(vec3(go * .7 + uT * 3., vR.z, 1.))), 0.);
-    float e = .20 + .035 * vn(vec3(go * 1.3, vR.z * 7., 2.)), in_ = 1. - smoothstep(e - .02, e + .01, a); float n = vn(vec3(vW.xz * 2.6 + vec2(0., 0.), uT * .8)); float T = .20 + .55 * lvl + .55 * slug + .16 * (n - .5); T *= smoothstep(.0, .12, uHeat + S.w) * (1. - tap * uCold); vec3 m = heat(T) * (1. + .5 * slug);
-    vec3 V = normalize(cameraPosition - vW); vec3 crust = lit(vW, normalize(vec3((n - .5) * .3, 1., (vn(vec3(vW.xz * 2.6, 5.)) - .5) * .3)), V, vec3(.05), .10, .6); m = max(m, crust); float run = vn(vec3(go * 1.1 + uT * 2.6, vR.x * 9., 3.)), run2 = vn(vec3(go * .35 + uT * 1.5, vR.x * 4., 8.)); m += S.w * vec3(.50, .60, .74) * smoothstep(.0, .5, uCold) * (.10 + .95 * run * run + .35 * run2) * (1. - .55 * smoothstep(.0, .22, a));   // (moonlight, running to the tap hole)
+const RUN_F = /* glsl */`varying vec3 vW, vR; uniform vec4 uRun[${ROWS_F}]; uniform sampler2D uFlow; ${NOISE} ${HEAT} ${LIT}
+  void main(){ int i = int(vR.z + .5); vec4 S = uRun[i]; float go = vR.y, tap = i == ${MAX_PAD - 1} ? 1. : 0., a = abs(vR.x) / mix(1., mix(.42, 1., smoothstep(0., 7., go)), tap); float way = i >= ${MAX_PAD} ? -go : go, ry = (vR.z + .5) / ${ROWS_F.toFixed(1)}; vec4 fl = 2. * texture2D(uFlow, vec2((go + .5) / ${FLOW_N.toFixed(1)}, ry)); float moonl = S.w + fl.b;
+    float slug = min(1.2, fl.g + .45 * 2. * texture2D(uFlow, vec2((max(0., go - 3.) + .5) / ${FLOW_N.toFixed(1)}, ry)).g + .24 * 2. * texture2D(uFlow, vec2((max(0., go - 6.) + .5) / ${FLOW_N.toFixed(1)}, ry)).g), lvl = max((S.x + fl.r) * (.80 + .20 * vn(vec3(way * .7 + uT * 3., vR.z, 1.))), 0.);
+    float e = .20 + .035 * vn(vec3(go * 1.3, vR.z * 7., 2.)), in_ = 1. - smoothstep(e - .02, e + .01, a); float n = vn(vec3(vW.xz * 2.6 + vec2(0., 0.), uT * .8)); float T = .20 + .55 * lvl + .55 * slug + .16 * (n - .5); T *= smoothstep(.0, .12, uHeat + moonl) * (1. - tap * uCold); vec3 m = heat(T) * (1. + .5 * slug);
+    vec3 V = normalize(cameraPosition - vW); vec3 crust = lit(vW, normalize(vec3((n - .5) * .3, 1., (vn(vec3(vW.xz * 2.6, 5.)) - .5) * .3)), V, vec3(.05), .10, .6); m = max(m, crust); float run = vn(vec3(way * .9 + uT * 7., vR.x * 11., 3.)), run2 = vn(vec3(way * .28 + uT * 4., vR.x * 5., 8.)); m += moonl * vec3(.46, .58, .76) * smoothstep(.0, .5, uCold) * (.05 + 1.9 * pow(run, 4.) + .60 * run2 * run2 * run2 + .30 * smoothstep(.11, .17, a)) * (1. - smoothstep(e - .035, e - .01, a));   // (moonlight, running to the tap hole)
     float lip = smoothstep(e + .01, e + .05, a) * (1. - smoothstep(.40, .50, a)); vec3 sand = lit(vW, normalize(vec3(sign(vR.x) * (a < .36 ? -.9 : .9), 1., 0.)), V, vec3(.062, .054, .052), .5, .06) + vec3(.09, .05, .03) * heat(T) * (a < .36 ? 2.6 : .4);
     float glow = exp(-(a - .3) * 5.) * (1. - smoothstep(.7, 1., a)); vec3 g = heat(T * .85) * glow * .16 * smoothstep(.3, .6, T);
     float al = max(in_, lip); vec3 c = mix(sand, m, in_) * al + g * (1. - al); gl_FragColor = vec4(mix(c, air(c, vW), al), al); ${OUT} }`;
 export function makeFloor(U){
   const group = new THREE.Group(); group.name = 'furnace:floor';
-  const u = { uPad: { value: Array.from({ length: MAX_PAD }, () => new THREE.Vector4(0, 0, 1, 1)) }, uPadC: { value: Array.from({ length: MAX_PAD }, () => new THREE.Vector3()) }, uNP: { value: 0 }, uDrain: { value: new THREE.Vector4(4.5, 6, 0, 0) }, uSow: { value: 0 }, uBar: { value: new THREE.Vector4(0, 0, 0, 0) } };
+  const u = { uPad: { value: Array.from({ length: MAX_PAD }, () => new THREE.Vector4(0, 0, 1, 1)) }, uPadC: { value: Array.from({ length: MAX_PAD }, () => new THREE.Vector3()) }, uNP: { value: 0 }, uDrain: { value: new THREE.Vector4(4.5, 6, 0, 0) }, uSow: { value: 0 }, uBar: { value: new THREE.Vector4(0, 0, 0, 0) }, uLand: { value: new THREE.Vector4(9, 1, -1, 0) } };
   const fl = new THREE.Mesh(new THREE.CircleGeometry(PIT.R, 96).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { ...U, ...u }, vertexShader: VW, fragmentShader: FRAG })); fl.position.set(PIT.x, F, PIT.z); group.add(fl);
   // the well: a kerb, a brick throat, and the melt far down
   const iron = forgeMat(U, { col: [.07, .066, .07], rg: .26, f0: .34, rust: .5, scale: .4 }), brick = forgeMat(U, { col: [.10, .062, .046], rg: .6, f0: .05, rust: .4, scale: .3, side: THREE.BackSide, plates: 3 }), cast = forgeMat(U, { col: [.055, .052, .056], rg: .36, f0: .24, rust: .55, scale: .6 }), hot = { value: 0 }, warm = forgeMat(U, { col: [.07, .06, .058], rg: .4, f0: .15, rust: .4, scale: .7, hot });
@@ -76,18 +79,36 @@ export function makeFloor(U){
   const chains = new THREE.InstancedMesh(link, iron, CH.length); CH.forEach((m, i) => chains.setMatrixAt(i, m)); group.add(chains);
   group.add(new THREE.Mesh(T.geo(), iron), new THREE.Mesh(CAST.geo(), cast), new THREE.Mesh(W.geo(), warm));
 
+  // THE TAP HOLE: a bronze sleeve that goes down for ever. One disc in the marble's ring; its shader looks down the pipe:
+  // the wall in rings, the moonlight running in over the lip, and the marble's own light going down it
+  const uHole = { value: new THREE.Vector4(0, -9, 0, 0) }, hole = new THREE.Mesh(new THREE.CircleGeometry(HOLE_R, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { ...U, uDrain: u.uDrain, uHole }, vertexShader: VW, fragmentShader: /* glsl */`varying vec3 vW; uniform vec4 uDrain, uHole; ${NOISE} ${LIT}
+    void main(){ vec2 q = vW.xz - uDrain.xy; vec3 d = normalize(vW - cameraPosition); const float R = ${HOLE_R.toFixed(2)}; float a = max(dot(d.xz, d.xz), 1e-5), b = dot(q, d.xz), k = (-b + sqrt(max(0., b * b - a * (dot(q, q) - R * R)))) / a; vec3 h = vec3(q.x, 0., q.y) + d * k; float z = -h.y; vec3 n = -vec3(h.x, 0., h.z) / R; float an = atan(h.x, h.z);
+      float rib = abs(fract(z / 1.25) - .5) * 2., lap = smoothstep(.80, .95, rib), flute = .5 + .5 * cos(an * 16.); vec3 alb = vec3(.26, .15, .055) * (.40 + .45 * flute + .5 * lap) * (.7 + .5 * vn(vec3(an * 5., z * 1.4, 2.)));
+      vec3 c = alb * (uMoonC * (.10 + 1.1 * max(0., dot(n, normalize(vec3(-.55, .2, .76))))) + vec3(.03, .035, .05)) * exp(-z * .42);
+      float ym = uHole.y, dz = z - ym; if (ym > -3.){ float I = uHole.x / (R * R + dz * dz); c += alb * vec3(1., .62, .22) * I * (R / sqrt(R * R + dz * dz) + .35) * 5.5; }
+      for (int s = 0; s < 2; s++){ float o = an - (s == 0 ? 1.45 : -1.45) - .10 * sin(z * .8 + float(s)); float w = .34 * exp(-z * .05), st = (1. - smoothstep(w * .75, w, abs(o))) * (.25 + 1.1 * pow(vn(vec3(o * 9. + float(s) * 7., z * .9 - uT * 9., 4.)), 2.)); c += uHole.z * vec3(.46, .58, .76) * st * exp(-z * .16) * 1.3; }
+      if (ym > -.4){ vec3 oc = vec3(q.x, ym, q.y); float tm = -dot(oc, d), e = length(oc + d * tm); if (tm > 0.){ float r = uHole.w; c += uHole.x * (vec3(1., .74, .34) * 1.6 * (1. - smoothstep(r * .82, r * 1.02, e)) + vec3(1., .60, .20) * .55 * exp(-pow(e / (r * 2.2), 2.))); } }
+      gl_FragColor = vec4(c, 1.); ${OUT} }` })); hole.name = 'furnace:tap hole'; group.add(hole);
+
+  // where the marble lands: a ring of light and dust that jumps off its pad, flat in the air, and the pad's own small glow before it
+  const landM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uLand: u.uLand }, vertexShader: 'varying vec2 vQ; void main(){ vQ = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: /* glsl */`varying vec2 vQ; uniform vec4 uLand; ${NOISE}
+    void main(){ float r = length(vQ), s = uLand.z, a = atan(vQ.x, vQ.y); vec3 c = vec3(1., .62, .24) * uLand.w * .20 * exp(-r * r / .9) * smoothstep(4., 3., r); if (s >= 0. && s < 2.2){ float R = .5 + 4.6 * s / (1. + 1.1 * s), w = .05 + .32 * s; c += vec3(1., .66, .28) * exp(-pow((r - R) / w, 2.)) * exp(-s * 2.4) * (.55 + .8 * pow(vn(vec3(a * 9., r * 3., 3.)), 2.)) * .85; } if (r > 4.) discard; gl_FragColor = vec4(c, 1.); }` }), landing = new THREE.Mesh(new THREE.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), landM); landing.renderOrder = 6; landing.name = 'furnace:landing'; group.add(landing);
+
   // THE RUNNERS (a constant buffer: place() refills it)
   const MAXV = 6 * 3400, rp = new Float32Array(MAXV * 3), rr = new Float32Array(MAXV * 3), rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('aR', new THREE.BufferAttribute(rr, 3)); rg.setDrawRange(0, 0);
-  const run = Array.from({ length: MAX_PAD + 2 }, () => new THREE.Vector4()), rm = new THREE.Mesh(rg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...U, uRun: { value: run } }, vertexShader: 'attribute vec3 aR; varying vec3 vR, vW; void main(){ vR = aR; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: RUN_F })); rm.renderOrder = 1; rm.name = 'furnace:runners'; group.add(rm);
+  const flow = new Uint8Array(FLOW_N * ROWS_F * 4), flowT = new THREE.DataTexture(flow, FLOW_N, ROWS_F, THREE.RGBAFormat, THREE.UnsignedByteType); flowT.magFilter = flowT.minFilter = THREE.LinearFilter; flowT.needsUpdate = true;
+  const run = Array.from({ length: ROWS_F }, () => new THREE.Vector4()), rm = new THREE.Mesh(rg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...U, uRun: { value: run }, uFlow: { value: flowT } }, vertexShader: 'attribute vec3 aR; varying vec3 vR, vW; void main(){ vR = aR; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: RUN_F })); rm.renderOrder = 1; rm.name = 'furnace:runners'; group.add(rm);
   let len = [];
-  /** paths: [{ id, pts: [[x, z]…] }] from the sow to the pad */
+  /** paths: [{ id, pts: [[x, z]…], from }] from the sow to the pad. A machine's way is counted down to its pad; the sow's (id >= MAX_PAD) up from the foot of the stair, `from` = how far that already is where the path begins */
   function lay(paths){ let v = 0; len = []; const HWID = 2.5;
-    for (const { id, pts, w = HWID } of paths){ const P = []; for (let i = 0; i < pts.length - 1; i++){ const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 1.2)); for (let k = i ? 1 : 0; k <= n; k++) P.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
+    for (const { id, pts, w = HWID, from = 0 } of paths){ const P = []; for (let i = 0; i < pts.length - 1; i++){ const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 1.2)); for (let k = i ? 1 : 0; k <= n; k++) P.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
       for (let pass = 0; pass < 6; pass++) for (let i = 1; i < P.length - 1; i++) P[i] = [(P[i - 1][0] + 2 * P[i][0] + P[i + 1][0]) / 4, (P[i - 1][1] + 2 * P[i][1] + P[i + 1][1]) / 4];
-      const go = new Array(P.length).fill(0); for (let i = P.length - 2; i >= 0; i--) go[i] = go[i + 1] + Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); len[id] = go[0];
+      const go = new Array(P.length).fill(0); for (let i = P.length - 2; i >= 0; i--) go[i] = go[i + 1] + Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); len[id] = Math.max(len[id] ?? 0, go[0]); if (id >= MAX_PAD){ const L = go[0]; for (let i = 0; i < go.length; i++) go[i] = from + L - go[i]; }
       const side = i => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * w, (b[0] - a[0]) / l * w]; };
       for (let i = 0; i < P.length - 1 && v + 6 <= MAXV; i++){ const s0 = side(i), s1 = side(i + 1), y = F + .035 + .004 * (id % 5); const C = [[P[i], s0, -1, go[i]], [P[i], s0, 1, go[i]], [P[i + 1], s1, 1, go[i + 1]], [P[i], s0, -1, go[i]], [P[i + 1], s1, 1, go[i + 1]], [P[i + 1], s1, -1, go[i + 1]]]; for (const [p, s, k, g] of C){ rp[v * 3] = p[0] + s[0] * k; rp[v * 3 + 1] = y; rp[v * 3 + 2] = p[1] + s[1] * k; rr[v * 3] = k; rr[v * 3 + 1] = g; rr[v * 3 + 2] = id; v++; } } }
     rg.attributes.position.needsUpdate = rg.attributes.aR.needsUpdate = true; rg.setDrawRange(0, v); }
   group.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
-  return { group, u, run, hot, lay, gutters, length: id => len[id] ?? 0, foot: s => { const b = basin(s, STEPS - 1); return [b[0], b[2] + 6]; } };
+  /** one row of what runs in the sand (ch 0 the sow's metal, 1 a slug, 2 moonlight) */
+  const put = (id, ch, a) => { for (let i = 0; i < FLOW_N; i++) flow[(id * FLOW_N + i) * 4 + ch] = Math.min(255, a[i] * 127.5); };
+  return { group, u, run, hot, hole, landing, uHole, put, sent: () => { flowT.needsUpdate = true; }, dispose: () => flowT.dispose(), lay, gutters, length: id => len[id] ?? 0, foot: s => { const b = basin(s, STEPS - 1); return [b[0], b[2] + 6]; } };
 }
