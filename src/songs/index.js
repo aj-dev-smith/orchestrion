@@ -11,6 +11,7 @@ import diesIrae from './dies-irae.js';
 import backbeat from './backbeat.js';
 import canonOrchestra from './canon-orchestra.js';
 import carolOfTheBells from './carol-of-the-bells.js';
+import snowglobe from './snowglobe.js';
 import morningMood from './morning-mood.js';
 import baldMountain from './bald-mountain.js';
 import danseMacabre from './danse-macabre.js';
@@ -38,6 +39,7 @@ export const SONGS = {
   'backbeat': backbeat,
   'canon-orchestra': canonOrchestra,
   'carol-of-the-bells': carolOfTheBells,
+  'snowglobe': snowglobe,
   'morning-mood': morningMood,
   'bald-mountain': baldMountain,
   'danse-macabre': danseMacabre,
@@ -58,6 +60,7 @@ export const SONGS = {
    from the menu just because nobody shelved it. */
 export const SONG_GROUPS = [
   ['Showcase', ['daybreak-engine']],
+  ['December', ['snowglobe']],
   ["Tonight's machines", ['finale', 'forge', 'mars', 'toccata-loft', 'entertainer', 'winter', 'scarborough', 'campfire']],
   ['The Orchestra', ['canon-orchestra', 'carol-of-the-bells', 'morning-mood']],
   ['October', ['danse-macabre', 'bald-mountain', 'marionette']],
@@ -81,7 +84,7 @@ export function songShelves(songs = SONGS){
    main overrides it with ?song= and pins the Daybreak Engine under ?debug (dev frames
    must not depend on the calendar). */
 export const DEFAULT_SONG = 'daybreak-engine';
-export const SEASONAL = [{ month: 9, song: 'danse-macabre' }];   // month: 0-based (9 = October)
+export const SEASONAL = [{ month: 9, song: 'danse-macabre' }, { month: 11, song: 'snowglobe' }];   // month: 0-based (9 = October, 11 = December)
 export function defaultSongKey(date = new Date()){
   const s = SEASONAL.find(x => x.month === date.getMonth());
   return s && SONGS[s.song] ? s.song : DEFAULT_SONG;
