@@ -1,0 +1,235 @@
+/* CLAIR DE LUNE: THE MOON POOL. Claude Debussy, Suite bergamasque, no. 3 (Fromont, 1905; public domain).
+   Track 8 of the album: the marble has come through the fire and lies at the very bottom of the machine.
+
+   THE SCORE is Debussy's, followed bar by bar (every number below is a bar of HIS score), abridged by
+   whole bars only: nothing inside a bar is transposed, re-harmonised or made easier (docs/album/clair-de-lune.md
+   lists the handful of doubled notes that no machine had a string for). 43 of his 72 bars, and one
+   bar of ours (68): in the last page the pianist's right hand rests for a whole bar while the left goes
+   Db, F minor, Db. That silence is where the marble hums its own tune (5 1' 7 5 | 6 3), and it needs
+   one bar of B flat minor to finish, so his bar 68 (a repeat of 66) is that bar.
+
+     MOONRISE   1–8                   the falling thirds, alone; eight bowls step down the bass, Db to Eb
+     RUBATO     15 16 19 20 23–26     the chords climb; the bass climbs under them; two great slow chords
+     WATER      27–30 34              un poco mosso: the arpeggios start to flow
+     TIDE       37–42                 en animant, C sharp minor: the one loud place (41), and down
+     CALM       43 47 49 50           calmato: the tune is in the middle, low, over a rocking Ab
+     RETURN     51–54 63–65           the thirds again, an octave higher, ppp; the last climb, the cadence
+     LAST PAGE  66 68 69 70 71 72     "morendo jusqu'a la fin"; the marble's own tune; the last chord
+
+   TIME. The beat is an EIGHTH (9/8: nine to the bar). Nothing here is on a grid: TEMPO is a rubato written as a curve
+   (beats spent per written eighth), and every note of every machine goes through it, so they breathe
+   together. `_form.at(bar, eighth)` gives the beat of any place in Debussy's score.
+
+   WHO. The Marble Grand is the pianist. It has twenty strings; the Harp Column has the ones it lacks (all the
+   treble from C5 up), so an arpeggio starts in one and ends in the other. The belt sings the top line, and the
+   voice under it. The Glass Harp holds what a plucked note cannot. Bowls and String Bass are the depth; the
+   Bow Wheel ("con sordina") only plays where the music swells. No drums. */
+
+// ---- helpers -------------------------------------------------------------------------------------
+const SHARP = { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#', 'E#': 'F' };
+const say1 = n => n.replace(/^([A-G][b#]?)(\d)$/, (m, p, o) => (SHARP[p] || p) + o);            // his flats, the machines' sharps
+const PC = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
+const num = n => PC[n.slice(0, -1)] + 12 * (+n.slice(-1) + 1);
+const r4 = x => +x.toFixed(4), v2 = x => +Math.max(.04, Math.min(1, x)).toFixed(2);
+
+// ---- the form: which of his bars, in what order ----------------------------------------------------
+const BARS = [1, 2, 3, 4, 5, 6, 7, 8, 15, 16, 19, 20, 23, 24, 25, 26, 27, 28, 29, 30, 34, 37, 38, 39, 40, 41, 42,
+              43, 47, 49, 50, 51, 52, 53, 54, 63, 64, 65, 66, 68, 69, 70, 71, 72];
+const S = (bar, e = 0) => 9 * BARS.indexOf(bar) + e - 1;                 // a place in the score, in eighths (bar 1 opens with a rest: we start after it)
+const SEND = 9 * BARS.length - 1;
+const curve = pts => { const P = pts.map(([b, e, v]) => [S(b, e), v]); return s => {     // straight lines between [bar, eighth, value]
+  let i = 0; while (i < P.length - 2 && P[i + 1][0] <= s) i++; const [a, x] = P[i], [b, y] = P[i + 1]; return x + (y - x) * Math.max(0, Math.min(1, (s - a) / (b - a))); }; };
+
+/* RUBATO: beats spent on each written eighth. 1 = 150 to the minute (a bar in 3.6 s) */
+const TEMPO = curve([
+  [1, 1, 1.15], [1, 6, 1.05], [2, 0, 1], [3, 3, .98], [4, 3, 1.06], [5, 0, 1.02], [5, 4, .95], [6, 3, 1.02], [7, 0, .96], [7, 5, .96], [8, 3, 1.1], [8, 8, 1.3],
+  [15, 0, 1.12], [15, 4, .9], [16, 2, .92], [16, 8, 1.08], [19, 1, .9], [20, 3, .84], [23, 0, .82], [24, 5, .82], [24, 8, 1.05], [25, 0, 1.12], [25, 6, 1.12], [26, 0, 1.1], [26, 8, 1.4],
+  [27, 0, .86], [27, 3, .8], [28, 0, .79], [29, 3, .75], [30, 0, .78], [30, 8, .84], [34, 0, .8], [34, 6, .84],
+  [37, 0, .78], [37, 6, .74], [38, 3, .76], [39, 0, .74], [40, 0, .8], [40, 8, .86], [41, 0, .92], [41, 3, .8], [42, 0, .88], [42, 8, 1.3],
+  [43, 0, 1], [43, 5, .95], [47, 0, .94], [47, 5, .9], [49, 0, .92], [50, 0, .98], [50, 8, 1.35],
+  [51, 0, 1.08], [51, 6, 1.06], [52, 3, 1.02], [53, 3, 1], [54, 0, 1.04], [54, 8, 1.2], [63, 0, 1.05], [63, 3, .98], [64, 0, .98], [64, 3, 1], [65, 0, 1.05], [65, 8, 1.4],
+  [66, 0, 1.02], [66, 3, 1], [68, 0, 1], [68, 8, 1.08], [69, 0, 1.02], [69, 8, 1.1], [70, 0, 1.12], [70, 8, 1.35], [71, 0, 1.05], [71, 8, 1.5], [72, 0, 1.4], [72, 8, 1.4]]);
+const WARP = (() => { const N = 40, w = [0]; for (let i = 0; i < SEND * N; i++) w.push(w[i] + TEMPO((i + .5) / N) / N); return s => { const x = Math.max(0, s) * N, i = Math.min(w.length - 2, Math.floor(x)); return w[i] + (w[i + 1] - w[i]) * (x - i); }; })();
+const at = (bar, e = 0) => r4(WARP(S(bar, e)));                          // … and in beats
+const T = r4(WARP(SEND));
+
+/* DYNAMICS: how loud the music is, for everybody (a part scales it) */
+const LOUD = curve([
+  [1, 1, .36], [1, 6, .44], [2, 3, .4], [3, 4, .52], [4, 3, .4], [5, 4, .45], [6, 3, .4], [7, 4, .47], [8, 3, .34], [8, 8, .3],
+  [15, 1, .36], [16, 6, .38], [19, 0, .42], [19, 4, .5], [20, 3, .52], [23, 4, .68], [24, 0, .64], [24, 8, .82], [25, 0, .95], [25, 6, .78], [26, 0, .66], [26, 8, .4],
+  [27, 0, .4], [27, 7, .5], [28, 0, .44], [28, 7, .52], [29, 0, .5], [30, 0, .68], [30, 5, .5], [34, 0, .6], [34, 6, .56],
+  [37, 0, .6], [37, 8, .76], [38, 0, .82], [38, 6, .74], [39, 0, .74], [39, 8, .84], [40, 0, .74], [40, 8, .92], [41, 0, 1], [41, 8, .8], [42, 0, .7], [42, 8, .36],
+  [43, 0, .36], [43, 4, .44], [47, 0, .38], [47, 5, .5], [49, 0, .46], [50, 0, .38], [50, 8, .28],
+  [51, 0, .28], [51, 3, .34], [53, 4, .4], [54, 3, .3], [63, 0, .32], [63, 3, .4], [64, 3, .43], [65, 3, .47], [65, 8, .34],
+  [66, 0, .34], [68, 0, .34], [69, 0, .28], [70, 6, .28], [71, 0, .24], [71, 8, .2], [72, 0, .26], [72, 8, .26]]);
+const pulse = s => { const e = ((s + 1) % 9 + 9) % 9; return e < 1e-6 || e > 8.999 ? 1.05 : Math.abs(e % 3) < 1e-6 ? 1 : e % 1 ? .86 : .93; };      // the lilt of 9/8
+
+/* A PHRASE: 'Ab5:4 F5:4 Eb5 F5 Eb5:7' (a length in eighths, 1 if not said; + a chord, - a rest). */
+const phrase = (bar, e, text) => { let s = S(bar, e); return text.trim().split(/\s+/).map(w => { const [n, d = '1'] = w.split(':'), x = { s, n: n === '-' ? [] : n.split('+').map(say1), d: +d }; s += x.d; return x; }); };
+const sing = (k, ...a) => phrase(...a).map(x => ({ ...x, k }));                                                                       // …a little out of the texture
+const run = (bar, e, text) => phrase(bar, e, text.trim().split(/\s+/).map(n => n + ':.5').join(' '));                                  // sixteenths
+
+// ---- THE BELT: the top line, exactly as written ------------------------------------------------------
+const LEAD = [
+  // moonrise
+  ...phrase(1, 1, 'Ab4 Ab5:4 F5:4 Eb5 F5 Eb5:7 Db5 Eb5 Db5:1.5 F5:3 Db5:2.5 C5 Db5 C5:7'),
+  ...phrase(5, 1, 'Bb4 C5 Bb4 Eb5 Bb4 Ab4 Bb4 Ab4:2 Gb4 Ab4 Gb4:3 F4:4 F4 Gb4 F4 Bb4 F4 Eb4 F4 Eb4:2 Db4 Eb4 Db4:3 C4:4.5'),
+  // tempo rubato
+  ...phrase(15, 1.5, 'F6:2.5 Eb6 Eb6 Eb6 Db6 Db6 Db6 C6 C6 C6:1.5 Db6:1.5 Bb5:3'),
+  ...phrase(19, 0, 'Bb5:1.5 Gb5:1.5 Ab5:1.5 C6:1.5 Bb5:1.5 Gb5:2.5 Gb5 Gb5 Gb5 Gb5 Ab5 Gb5:4.5'),
+  ...phrase(23, 1.5, 'Gb5:1.5 Ab5:1.5 Eb6:1.5 Db6:1.5 Bb5:2.5 Bb5 Bb5 Bb5 Bb5 C6 Bb5 Db6 Eb6 Ab6:6 Ab6:3 Ab6:6 Ab5:3'),
+  // un poco mosso
+  ...sing(1.25, 27, 0, 'Ab4:6 B4:2 Db5 Ab4:6 B4:2 Ab4 Db5:2 Eb5 F5:3 Db5:2 F5 G5 F5 Db5 Db5:6 Bb5:6 Ab5:3'),
+  // en animant
+  ...phrase(37, 0, 'C#6:2 G#5 E6:2 C#6 G#6:2 E6 G#6:3 F#6:6 F#6:6 A6:2 C#7 F#5:6 A5:2 C#6 E6 D#6 C#6 B5:1.5 A5:2.5 G#5 F#5 E5 D#5 C#5 B4 A4 G#4:2 F#4 E4'),
+  // calmato: the tune is the middle voice, then the held notes over it
+  ...phrase(43, 0, 'Gb3:2 Ab3 Bb3:2 Db4 C4:3 Eb5:6 Gb5:2 Bb5 Eb6:12 Db6:3 Eb6:6'),
+  // a tempo primo, an octave up
+  ...phrase(51, 3, 'Ab6:3 F6:4 Eb6 F6 Eb6:7 Db6 Eb6 Db6:1.5 F6:3 Db6:2.5 C6 Db6 C6:7'),
+  ...phrase(63, 1, 'Db4 Eb4 Bb4:3 F4:4 Gb4 Ab4 Db5:3 Bb4:4 Bb4 C5 F5:3 Ab4:3'),
+  // the last page: THE MARBLE'S TUNE (5 1' 7 5 | 6 3) where the right hand rests, then his last three notes
+  ...sing(1.3, 66, 0, 'Ab5:2 Db6 C6:3 Ab5:3 Bb5:6 F5:6'),
+  ...sing(1.15, 69, 3, 'B5:3 Db6:3 B5:3 Db6:3 E6:3 Ab6:9 Ab6:9'),
+];
+const UNDER = [                                                          // the second voice
+  ...phrase(1, 2, 'F5:4 Db5:4 C5 Db5 C5:7 Bb4 C5 Bb4:7 Ab4 Bb4 Ab4:6 Gb4:6 Gb4:3 Eb4:6 Eb4:3 Db4:9 Bb3:6 Ab3:4.5'),
+  ...phrase(15, 1.5, 'F5:2.5 Eb5 Eb5 Eb5 Db5 Db5 Db5 C5 C5 C5:1.5 Db5:1.5 Bb4:3'),
+  ...phrase(19, 0, 'Bb4:1.5 Gb4:1.5 Ab4:1.5 C5:1.5 Bb4:1.5 Gb4:2.5 Gb4 Gb4 Gb4 Gb4 Ab4 Gb4:4.5'),
+  ...phrase(23, 1.5, 'Gb4:1.5 Ab4:1.5 Eb5:1.5 Db5:1.5 Bb4:2.5 Bb4 Bb4 Bb4 Bb4 C5 Bb4 Db5 Eb5 Db6:6 Db6:3 Db6:6 Eb5:3'),
+  ...phrase(27, 0, 'F4:6 Ab4:3 F4:6 Ab4:3 F4:2 Ab4 Db5:3 F4:2 Db5 Eb5 Db5 Bb4 G4 F4 Db4 Db4:1.5 Bb3:1.5 D4:3 Eb4:3 Ab3:3'),
+  ...phrase(37, 0, 'B3:3 C#4:3 E4:3 G#4:3 F#4:3 E#4:3 E4:3 D#4:3 C#4:3 B3:3 A3:3 G#3:3'),                      // the bass that walks down nine steps under the tide …
+  ...phrase(41, 0, 'C#6 B5 A5 G#5:1.5 F#5:2.5 E5 D#5 C#5 B4 A4 G#4 F#4 E4:2 D#4 C#4'),                             // … and at the top of it, his thirds
+  ...phrase(43, 0, 'Eb4:6 Gb4:2 Bb4 Gb3:2 Ab3 Bb3:2 Db4 C4:3 Gb4:9 Gb4:9'),
+  ...phrase(51, 0, 'F4:3 F6:7 C6 Db6 C6:7 Bb5 C6 Bb5:1.5 Db6:3 Bb5:2.5 Ab5 Bb5 Ab5:7 Ab3:2 Db4:3 Db4:4 Db4:2 Gb4:3 Gb4:4 Gb4:2 Ab4:3 Gb4:3'),
+  ...phrase(66, 0, 'F4:9 Db4:12 Ab5:6 Ab5:9 F6:9 F6:9'),
+];
+/** a chain of phrases → the belt's [note, beats, vel] (each note begins where the last one ends, or this throws) */
+const chain = (line, k) => line.map((x, i) => { const next = i + 1 < line.length ? line[i + 1].s : SEND;
+  if (Math.abs(x.s + x.d - next) > 1e-6) throw new Error(`clair-de-lune: the line breaks after ${x.n} at eighth ${x.s} (${x.s + x.d} → ${next})`);
+  return [x.n[0], r4(r4(WARP(next)) - r4(WARP(x.s))), v2(LOUD(x.s) * pulse(x.s) * k * (x.k || 1))]; });
+
+// ---- THE PARTS -----------------------------------------------------------------------------------------
+const P = { dulcimer: [], harpcolumn: [], glassharp: [], bowls: [], bowwheel: [], bass: [] };
+const TOUCH = { dulcimer: 1.4, harpcolumn: 1.95 };                         // the pianist leads: these two are played, the rest are light
+/** pin phrases to a machine. k: its share of the loudness · hold: the eighth it lets go (a pedal), or how much of each note is held · roll: a rolled chord, its top note on the beat */
+const put = (key, line, k = 1, { hold = 1, until = null, roll = 0 } = {}) => { for (const x of line) x.n.forEach((n, i) => {
+  const b = r4(WARP(x.s) + roll * (i + 1 - x.n.length)), end = WARP(until ? until(x.s) : x.s + x.d * hold), m = typeof key === 'function' ? key(n) : key;
+  P[m].push([b, n, v2(LOUD(x.s) * pulse(x.s) * k * (TOUCH[m] || 1) * (1 - .02 * i)), r4(Math.max(.2, end - b))]); }); };
+/* THE PIANIST: one pair of hands on two machines */
+const GRAND = new Set(['C#2', 'F2', 'G#2', 'C3', 'C#3', 'D#3', 'F3', 'F#3', 'G#3', 'A3', 'A#3', 'C4', 'C#4', 'D#4', 'E4', 'F4', 'F#4', 'G#4', 'A4', 'A#4']);
+const HARP = new Set(['A#2', 'E3', 'G3', 'B3', 'G4', 'B4', 'C5', 'C#5', 'D#5', 'E5', 'F5', 'F#5', 'G#5', 'A5', 'A#5', 'B5', 'C6', 'C#6']);
+const hands = n => { if (GRAND.has(n)) return 'dulcimer'; if (HARP.has(n)) return 'harpcolumn'; throw new Error(`clair-de-lune: neither the grand nor the harp has ${n}`); };
+const by3 = s => 3 * Math.floor((s + 1) / 3 + 1e-6) + 3 - 1;               // the pedal: to the end of the dotted quarter …
+const by9 = s => 9 * Math.floor((s + 1) / 9 + 1e-6) + 9 - 1;               // … or of the bar
+
+// MOONRISE (1–8): the left hand's thirds, then four voices walking down
+put(hands, phrase(1, 1, 'F4+Ab4:8 Gb4+A4:9 F4+Ab4:9 Eb4+Gb4:9'), .82);
+put(hands, phrase(5, 0, 'Db4+Eb4+Gb4:6 C4+Eb4+Gb4:3 Bb3+Db4+Eb4:6 A3+C4+Eb4:3 Ab3+Bb3+Db4:6 Gb3+Bb3+Db4:3 F3+Ab3+Bb3:6 Eb3+Gb3+Ab3:1.5 Ab2:3'), .62);
+// RUBATO: the chords under the climbing octaves
+put(hands, phrase(15, 1.5, 'F4+Gb4+Bb4:2.5 Eb4+Gb4+Bb4 Eb4+Gb4+Bb4 Eb4+Gb4+Bb4 Db4+Gb4+Bb4 Db4+Gb4+Bb4 Db4+Gb4+Bb4 C4+Gb4+Bb4 C4+Gb4+Bb4 C4+Gb4+Bb4:1.5 Db4+Gb4+Bb4:1.5 Bb3+Db4+Gb4:3'), .52);
+put(hands, phrase(19, 1.5, 'Gb3:1.5 Ab3:1.5 C4:1.5 Bb3:1.5 Gb3:2.5 Gb3+C4+Eb4 Gb3+C4+Eb4 Gb3+C4+Eb4 Gb3+C4+Eb4 Ab3+C4+Eb4 Gb3+C4+Eb4:3'), .74);
+put(hands, phrase(23, 1.5, 'Gb3:1.5 Ab3:1.5 Eb4:1.5 Db4:1.5 Bb3:2.5 Bb3+Db4+Gb4 Bb3+Db4+Gb4 Bb3+Db4+Gb4 Bb3+Db4+Gb4 C4+Eb4+Ab4 Bb3+Db4+Gb4 Db4+Gb4+Bb4 Eb4+Gb4+Bb4'), .76);
+// … and the notes inside the right hand's octaves: a harp's
+put(hands, phrase(15, 1.5, 'Bb5:2.5 Bb5 Bb5 Bb5 Bb5 Bb5 Bb5 Gb5+Bb5 Gb5+Bb5 Gb5+Bb5:1.5 Bb5:1.5 Gb5:3'), .46);
+put(hands, phrase(19, 0, 'Gb5:3 Eb5:3 Gb5:4 C5+Eb5 C5+Eb5 C5+Eb5 C5+Eb5 C5+Eb5 C5+Eb5:3'), .5);
+put(hands, phrase(23, 1.5, 'Db5:4.5 Gb5+Bb5:3'), .46);
+put(hands, phrase(24, 1, 'Gb5 Gb5 Gb5 Gb5 Ab5 Gb5 Bb5 Bb5'), .5);
+put(hands, phrase(25, 0, 'F4+Ab4+Db5+F5+Ab5:6 E4+Ab4+Bb4+Db5+E5+Ab5:3 Eb4+Gb4+Ab4+Db5+Eb5+Ab5:6 Eb4+Gb4+C5:3'), .84, { roll: .11 });
+// WATER: the arpeggios, a pedal to each dotted quarter
+const flow2 = (bar, e, text, k = .58, until = by3) => put(hands, run(bar, e, text), k, { until }), flow = (bar, ...a) => flow2(bar, 0, ...a);
+flow(27, 'Db2 Ab2 Db3 F3 Ab3 Db4  F2 C3 F3 Ab3 C4 F4  Ab2 E3 Ab3 B3 E4 Ab4');
+flow(28, 'Db2 Ab2 Db3 F3 Ab3 Db4  F2 C3 F3 Ab3 C4 F4  Ab2 E3 Ab3 B3 Ab4 E4');
+flow(29, 'Db2 Ab2 Db3 F3 Ab3 Db4  F4 Ab4 F4 Db4 Ab3 F3  Ab3 F3 Db3 Ab2 Db3 Ab2');
+put(hands, run(30, .5, 'Bb2 Eb3 G3 Bb3 Eb4  G4 Eb4 Bb3 G3 Eb3 Bb2'), .7, { until: by9 }); put(hands, run(30, 6.5, 'Bb2 Eb3 G3 Eb3 Bb2'), .7, { until: by9 });     // (its Eb2s are the bass's)
+put(hands, [...run(34, .5, 'Gb4 Bb4'), ...run(34, 2, 'Gb5 Bb5'), ...run(34, 3.5, 'Gb4 Bb4'), ...run(34, 5, 'Gb5 Bb5'), ...run(34, 6, 'C4 E4 Ab4 C5 E5 Ab5')], .72, { until: by3 });
+// TIDE: C sharp minor, the echo an octave under the tune, the figures under that
+put(hands, [...run(37, 1.5, 'C#5 G#5 E5'), ...run(37, 4.5, 'E5'), ...run(37, 5.5, 'G#5'), ...run(37, 7.5, 'E5+G#5'), ...run(37, 8.5, 'B5')], .66);
+put(hands, [...run(37, 0, 'C#4 E4 G#4 B4'), ...run(37, 3, 'E4 G#4 B4 C#5'), ...run(37, 6, 'G#4 B4 C#5')], .7, { until: by3 });
+flow(38, 'G#4 A4 C#5 G#5 C#6 A5  F#4 A4 C#5 F#5 C#6 A5  F#4 A4 C#5 F#5 C#6 A5', .72);
+flow(39, 'F#4 A4 C#5 F#5 C#6 A5  F#4 A4 C#5 F#5 C#6 A5  E4 A4 C#5 E5 C#6 C#5', .72);
+put(hands, [...run(40, 0, 'B3 D#4 F#4'), ...run(40, 2, 'C#5 A4')], .76, { until: by3 });      // (its F#4 is written twice, a sixteenth apart: one hammer, once)
+flow2(40, 3, 'A3 C#4 E4 F#4 C#5 A4  G#3 C#4 E4 A4 E5 A5', .76);
+flow(41, 'F#3 C#4 E4 F#4 A4 C#5 E5 F#5 E5 C#5 A4 F#4 E4 F#4 E4 C#4 A3 F#3', .8, by9);
+put(hands, run(42, .5, 'C#3 E3 F#3 A3 C#4 E4 C#4 A3 F#3 E3 C#3'), .74, { until: by9 }); put(hands, [6.5, 7.5, 8.5].flatMap(e => run(42, e, 'C#3')), .7);
+put(hands, phrase(42, 6, 'A3:3'), .7);
+// CALM: the Ab rocks; the tune lies over it, in the belt's hands
+put(hands, run(43, 0, 'Ab2 Eb3 Ab2 Eb3 Ab2 Eb3 Ab2 Eb3 Ab2 Eb3 Ab2 Eb3 Ab2 Eb3 Ab2 Eb3 Ab2 Eb3'), .56, { until: s => s + 1 });
+put(hands, phrase(43, 0, 'Db4:6'), .5);
+put(hands, [...run(47, .5, 'Eb4 Gb4 Bb4 Gb4 Eb4'), ...run(47, 3.5, 'Eb4 Gb4 Bb4 Gb4 Eb4')], .6, { until: by3 });
+put(hands, run(47, 6, 'C4 Eb4 Gb4 Bb4 C5 Eb5'), .62, { until: by3 });
+flow(49, 'Gb4 Bb4 Db5 Eb5 Gb5 Bb5  Gb4 Bb4 Db5 Eb5 Gb5 C6  Gb4 Bb4 Db5 Eb5 Gb5 Bb5', .66);
+flow(50, 'Gb4 A4 Db5 Eb5 Gb5 A5  Gb4 A4 Db5 Eb5 Gb5 B5  Gb4 A4 Db5 Eb5 Gb5 A5', .64);
+// RETURN: one arpeggio opens each bar, and is left to ring
+put(hands, [...run(51, 0, 'F4 Ab4 C5 F5 Ab5 C6'), ...run(52, 0, 'F4 A4 C5 Eb5 F5 A5'), ...run(53, 0, 'F4 Ab4 Bb4 Db5 F5 Ab5'), ...run(54, 0, 'Eb4 Gb4 Ab4 C5 Eb5 Gb5')], .72, { until: by9 });
+put(hands, phrase(63, 1, 'Ab3:2 Db4+F4:3 Ab3+Db4+F4:3'), .66);
+put(hands, phrase(64, 1, 'Bb3+Db4:2 Eb3+Gb4+Bb4:3 Eb4+Db4+Gb4:3'), .68);
+put(hands, phrase(65, 0, 'Ab2:1.5 Eb3:1.5'), .7, { until: by3 }); put(hands, phrase(65, 1, 'C4+Gb4:2 C5+Ab4:3 C4+Gb4+Ab3:3'), .68); put(hands, phrase(65, 3, 'Ab5:3'), .7);
+// THE LAST PAGE
+flow(66, 'Db2 Ab2 Db3 F3 Ab3 Db4  F2 C3 F3 Ab3 C4 F4  Db2 Ab2 Db3 F3 Ab3 Db4', .56);
+flow(68, 'Bb2 F3 Bb3 Db4 F4 Bb4  Db3 F3 Bb3 Db4 F4 Bb4  Bb2 F3 Bb3 Db4 F4 Bb4', .56);                                            // (ours: B flat minor, for the tune's 6 and 3)
+flow(69, 'F3 C4 F4 Ab4 C5 F5  Ab3 B3 E4 Ab4 B4', .78); put(hands, phrase(69, 5.5, 'E5:3.5'), .8);
+put(hands, run(70, 0, 'Ab3 B3 E4 Ab4 B4'), .8, { until: s => by9(s) - 3 }); put(hands, phrase(70, 2.5, 'E5:3.5 Ab2:3'), .8);
+put(hands, [...run(71, 0, 'Db2 Ab2 Db3 F3 Ab3 Db4'), ...phrase(71, 3, 'F4 Ab4 Db5 F5 Ab5 Db6')], .9, { until: by9 });
+put(hands, phrase(72, 0, 'Db4+Ab4+Db5+F5+Ab5+Db6:9'), 1, { roll: .16 });
+
+// GLASS HARP (twelve glasses): the light on the long notes
+const glass = (bar, e, text, k = .8) => put('glassharp', phrase(bar, e, text), k, { hold: .97 });
+glass(1, 2, 'Ab5:4 F5:4 -:2 Eb5:7 -:3.5 F5:3 Db5:2.5 -:2 C5:6', .7);                                                         // (under the moving eighths, nothing: they are the belt's alone)
+glass(25, 0, 'F5+Ab5:6 Db5+Ab5:3 Db5+Ab5:6 C5+Eb5:3', .5);
+glass(47, 0, 'Eb5:6 Gb5:3 Eb6:12 - - - Eb6:3', .8);
+glass(51, 3, 'Ab5:3 F6:4 -:2 Eb6:7 -:3.5 F6:3 -:4.5 C5:6', .74);
+glass(66, 0, 'Ab4:2 Db5 C5:3 Ab4:3 Bb4:6 F4:4', 1.05);                                                                 // the marble's tune
+glass(71, 0, 'F5+Ab5:9 Db5+F5+Ab5:8.5', .9);
+
+// BOWLS (eight, Db4 down to Eb3): Debussy's bass line, one bowl a step; at the end, home
+const bowl = (bar, e, text, k = .8) => put('bowls', phrase(bar, e, text), k, { hold: .92 });
+bowl(5, 0, 'Db4:6 C4:3 Bb3:6 A3:3 Ab3:6 Gb3:3 F3:6 Eb3:3', .8);
+bowl(15, 0, 'Eb3:9 Eb3:9 Ab3:9 A3:9', .55);
+bowl(43, 0, 'Ab3:9 Ab3:9 Gb3:9 Gb3:9', .8);
+bowl(51, 0, 'F3:9 F3:9 F3:9 Eb3:9 F3:9 Eb3:9 Ab3:9', .55);
+bowl(66, 0, 'Db4:9 Bb3:9 F3:3 Ab3:6 Ab3:9 Db4+Ab3:9', .7); bowl(72, 0, 'Db4+F3+Ab3:8', .8);
+
+// BOW WHEEL, con sordina: it is only there when the water rises
+const bow = (bar, e, text, k = .6) => put('bowwheel', phrase(bar, e, text), k, { hold: .96 });
+bow(19, 0, 'C4+Eb4+Gb4:9 C4+Eb4+Gb4:9 Bb3+Db4+Gb4:9 Bb3+Db4+Gb4:9 Ab3+Db4+F3:6 Ab3+Db4+E4:3 Eb3+Ab3+Db4:6 Eb3+Ab3+C4:3', .6);
+bow(37, 0, 'G#3+C#4+E4:9 A3+C#4:3 A3+C#4+F#4:6 A3+C#4+F#4:9 A3+D#4+F#4:3 A3+C#4+E4:3 G#3+C#4+E4:3 A3+C#4+E4+F#4:9 A3+C#4+F#4:6', .62);
+
+// STRING BASS: the depth under the swells
+const low = (bar, e, text, k = .8) => put('bass', phrase(bar, e, text), k);
+low(15, 0, 'Eb2:18 Ab2:9 A2:9 Db2:9 Eb2:9 F2:9 Eb2:6 Ab2:3', .85);
+low(27, 0, 'Db2:3 F2:3 Ab2:3 Db2:3 F2:3 Ab2:3 Db2:9 Eb2:6 Eb2:3', .72);
+low(38, 3, 'F#2:12 - - - B1:3 A2:3 G#2:3 F#2:9 F#2:6 F#2 F#2 F#2', .62);
+low(49, 0, 'Gb2:18', .7); low(63, 0, 'F2:9 Eb2:9 Ab2:9 Db2:3 F2:3 Db2:3', .75); low(71, 0, 'Db2:9 Db2:9', .9);
+
+// (one strike per note per instant: where two lines meet on a pitch the louder one is played, held as long as the longer)
+for (const k of Object.keys(P)){ const best = new Map(); for (const e of P[k]){ const id = e[0].toFixed(3) + e[1], o = best.get(id); best.set(id, o ? [e[0], e[1], Math.max(o[2], e[2]), Math.max(o[3], e[3])] : e); }
+  P[k] = [...best.values()].sort((a, b) => a[0] - b[0] || num(a[1]) - num(b[1])); }
+
+const alto = chain(UNDER, .56);
+const SECTIONS = [['moonrise', at(1, 1)], ['descent', at(5)], ['rubato', at(15)], ['climb', at(19)], ['crest', at(25)], ['water', at(27)], ['tide', at(37)], ['peak', at(41)],
+                  ['calm', at(43)], ['return', at(51)], ['cadence', at(63)], ['tune', at(66)], ['farewell', at(69)], ['last', at(72)], ['end', T]];
+export default {
+  label: 'Clair de lune', sub: 'Debussy · the moon pool',
+  bpm: 150, barBeats: 9,
+  scale: ['C#', 'D#', 'F', 'F#', 'G#', 'A#', 'C'],
+  room: 'moonpool',
+  album: { n: 8, note: 'G#4' },
+  mix: {},
+  master: { near: .2, trim: 1.1, fade: 1.6,                                                        // (the shape of the whole, over the limiter)
+    gain: [[0, 0], [at(8), 0], [at(15), -1], [at(20), -.6], [at(25), 0], [at(42), 0], [at(43), -.6], [at(47), -1.4], [at(49), -2.2], [at(50, 8), -1], [at(51, 3), 0], [at(63), 0], [at(64), -1], [at(66), -2], [at(69), -1.2], [at(71), -1.6], [T, -2.2]] },
+  film: [],
+  melody: chain(LEAD, .78),
+  alto: { delay: r4(WARP(UNDER[0].s)), notes: alto },
+  parts: P,
+  // for the room (cues.world): all in beats
+  world: {
+    bars: BARS.map(b => [at(b), b]),                                     // [beat, the bar of his score]
+    sections: SECTIONS,
+    loud: Array.from({ length: 4 * BARS.length }, (_, i) => { const s = Math.max(0, i * 2.25 - 1); return [r4(WARP(s)), +LOUD(s).toFixed(3)]; }),      // the tide itself, 0..1
+    tune: phrase(66, 0, 'Ab4:2 Db5 C5:3 Ab4:3 Bb4:6 F4:3').map(x => [r4(WARP(x.s)), x.n[0]]),                                                  // the marble's own
+    descent: P.bowls.filter(e => e[0] >= at(5) && e[0] < at(15)).map(e => [e[0], e[1]]),                                                       // eight steps down
+    crest: at(25), peak: at(41), last: at(72), end: T,
+  },
+};
+/** at(bar, eighth) → beat, in Debussy's own bar numbers (only the bars in BARS) · every bar's beat · the sections */
+export const _form = { at, T, BARS, bars: BARS.map(b => [b, at(b)]), sections: Object.fromEntries(SECTIONS), tempo: s => TEMPO(s), loud: s => LOUD(s) };
