@@ -93,7 +93,7 @@ describe('the garden', () => {
     disposeTree(b.group); b.dispose();
   });
   it('a song that says nothing still works, and so does no song at all', () => {
-    const p = {}; for (const c of [CUES, { ...CUES, world: { open: 'x', three: [[1]], breath: [null], mist: [3] } }, null, undefined]){ const g = solveGarden(c); for (const t of [-2, 0, 5, 40]){ g.house(t, o); g.petal(3, t, p); for (const v of [o.inner, o.outer, p.level, g.breath(t), g.mist(t), g.grow(t), g.out(t), ...g.ripples(t, new Float32Array(8))]) expect(Number.isFinite(v)).toBe(true); } }
+    const p = {}; for (const c of [CUES, { ...CUES, world: { open: 'x', three: [[1]], breath: [null], mist: [3], dusk: 'x' } }, null, undefined]){ const g = solveGarden(c); for (const t of [-2, 0, 5, 40]){ g.house(t, o); g.petal(3, t, p); for (const v of [o.inner, o.outer, p.level, g.breath(t), g.mist(t), g.dusk(t), g.grow(t), g.out(t), ...g.ripples(t, new Float32Array(8))]) expect(Number.isFinite(v)).toBe(true); } }
   });
   it('a bed is shut until its machine first plays', () => {
     const { b } = buildRoom(room); b.place(CROWD, planOf(CROWD)); b.update(1 / 60, 2, null, 0, CUES); let bed = null; b.group.traverse(m => { if (m.name === 'beds') bed = m; });

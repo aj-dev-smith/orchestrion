@@ -19,12 +19,13 @@
        petal(k, t, out) → out           petal k is a PITCH CLASS (fifths round the house): out.age, out.v of its last
                                         note, out.level its glow
        mist(t) 0..1                     the cloud passing through
+       dusk(t) 0..1                     the cloud before the sun: how dark the glass is
        lotus: [{ t }]                   six
        birds: [{ fold, fly, midi, v }]  a sheet folded on a note of the song, flown on a note of the return
        ripples(t, out)                  the last bass notes: age, weight ×4 }
 
    Data (song.world), all in song beats: three, two, bass, notes: [[beat, midi, v]…], open: [[beat, beats, to]…],
-   breath: [[beat, beats, amount]…], mist: [[beat, 0..1]…], guest: [beat…], fold, fly: [[beat, midi, v]…].
+   breath: [[beat, beats, amount]…], mist, dusk: [[beat, 0..1]…], guest: [beat…], fold, fly: [[beat, midi, v]…].
    A song that says nothing still gets rain (its own melody, sorted by its fractions) and a shut, breathing house.
    ============================================================ */
 const PC = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
@@ -85,7 +86,7 @@ export function solveGarden(cues){
   const PT = by.map(l => Float64Array.from(l, n => n.t)), PV = by.map(l => Float64Array.from(l, n => n.v)), PL = by.map(l => { let s = 0, t = 0; return Float64Array.from(l, n => { s = s * Math.exp(-(n.t - t) / TAU) + n.v; t = n.t; return s; }); });
   const upto = (T, x) => { let lo = 0, hi = T.length; while (lo < hi){ const m = (lo + hi) >> 1; if (T[m] <= x) lo = m + 1; else hi = m; } return lo - 1; };
 
-  const mist = env((Array.isArray(W.mist) ? W.mist : []).map(p => Array.isArray(p) ? [at(p[0]), p[1]] : null));
+  const curve = l => env((Array.isArray(l) ? l : []).map(p => Array.isArray(p) ? [at(p[0]), p[1]] : null)), mist = curve(W.mist), dusk = curve(W.dusk);
   const lotus = (Array.isArray(W.guest) ? W.guest : []).filter(Number.isFinite).slice(0, 6).map(b => ({ t: at(b) }));
   const fold = thin(list(W.fold, [], 999), MAX_BIRDS), fly = list(W.fly, [], 999);
   const birds = fold.map((n, i) => ({ fold: n.t, fly: fly.length ? fly[Math.min(fly.length - 1, Math.floor(i * fly.length / fold.length))].t : P + 99, midi: n.midi, v: n.v }));
@@ -99,7 +100,7 @@ export function solveGarden(cues){
     breath(t){ const x = tau(t); let s = 0; for (const e of br){ const u = (x - e.t) / e.d; if (u > 0 && u < 1) s += e.a * Math.sin(Math.PI * u) ** 2; } return s; },
     petal(k, t, o){ const x = tau(t), i = x < 0 ? -1 : upto(PT[k], x); if (i < 0){ o.age = 99; o.v = 0; o.level = 0; return o; }
       const a = x - PT[k][i], q = out01(x); o.age = a; o.v = PV[k][i] * q; o.level = (1 - Math.exp(-.6 * PL[k][i] * Math.exp(-a / TAU))) * q; return o; },
-    mist: t => mist(Math.max(0, tau(t))),
+    mist: t => mist(Math.max(0, tau(t))), dusk: t => dusk(Math.max(0, tau(t))),
     ripples(t, o){ const x = tau(t); let i = x < 0 ? -1 : upto(BT, x); for (let k = 0; k < 4; k++, i--){ const ok = i >= 0; o[k * 2] = ok ? x - BT[i] : 99; o[k * 2 + 1] = ok ? bass[i].v : 0; } return o; },
   };
 }

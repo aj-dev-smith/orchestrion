@@ -63,3 +63,10 @@ A glasshouse above the clouds that is a flower on the album's spine. Shut, its t
 - **The twelve inner petals are the twelve notes in fifths**, F# straight behind the belt, E major's seven across the back.
 - Seam: vine bare, pool shut, sheets hung at both ends of the loop. If a machine's box covers a lily, that rain stands down (`rain.place`), so keep the organ's and bow wheel's boxes outside |x| 21.4.
 - Tests: `test/room-skygarden.test.js`.
+
+## The light and the film
+- **`world.dusk`** ([beat, 0..1], `uDusk` in the house's shaders): a cloud before the sun. The glass, floor and planting go to blue slate while the machines keep their own light, and the notes in the petals show three times as strongly. Blue when the marble arrives, morning by the tune (20), clouded for the song (93 to 114.8), clear at the C major (117.4), clouded for the echo, clear on the return, blue again on the last page. Both ends of the loop are .85.
+- **The film**: 48 shots, a cut on nearly every phrase, every shot moves. One frame comes back: straight up the spine to the crown, shut (8), cracked as the sun comes out (112 to 120), wide (188), closing a step a chord (230).
+- From outside: the bud (64), the crack (124), the cup (153), the open flower (192).
+- **`film` clock**: `main.js filmBeat` holds at beat -5.03 while songTime < 0, so the first camera is one fixed frame with port, pad and magnet in it. If that is ever fixed, the same entries drift slowly instead.
+- Render with `--secs 131`: `shootFilm` defaults to P seconds from `from`, so a film opened at -2.2 without it stops 2.2 s early and the marble never leaves.

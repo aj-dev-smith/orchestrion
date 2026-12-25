@@ -36,21 +36,23 @@ const VERT = /* glsl */`
     Nn = normalize(ac * ln.x + al * ln.y + sn * ln.z); vA = A; vHw = H.x;
   }`;
 export const SKYLIGHT = /* glsl */`
-  uniform vec3 uSun; uniform float uMist, uT, uDay;
+  uniform vec3 uSun; uniform float uMist, uT, uDay, uDusk;
+  /* a cloud before the sun: the glass goes to blue slate, and what the music lights can be seen to be lit */
+  vec3 veil(vec3 c, float k){ return c * mix(vec3(1.), vec3(.20, .32, .52), uDusk * k); }
   /* the light that comes through milky glass, looking along v (from the eye) */
   vec3 milk(vec3 v){ float m = max(dot(v, uSun), 0.);
     vec3 c = mix(vec3(.105, .170, .155), vec3(.190, .260, .225), smoothstep(-.25, .75, v.y)) + vec3(.52, .30, .13) * pow(m, 4.) * .95 + vec3(1., .72, .38) * pow(m, 34.) * .75;
-    return mix(c, vec3(.17, .215, .235) + vec3(.10, .09, .08) * m, uMist * .8); }
+    return veil(mix(c, vec3(.17, .215, .235) + vec3(.10, .09, .08) * m, uMist * .8), 1.); }
   /* daylight on a leaf, a petal, a painted bar: the sky, the sun, and the sun THROUGH it (back) */
   vec3 daylit(vec3 base, vec3 n, vec3 v, float back){ float s = dot(n, uSun), up = .5 + .5 * n.y;
     vec3 L = mix(vec3(.16, .20, .15), vec3(.46, .56, .56), up) + vec3(1.25, .92, .56) * max(s, 0.) * (.42 + .8 * uDay) * (1. - .7 * uMist);
     vec3 T = vec3(1.2, .95, .50) * back * (.25 + .75 * max(-s, 0.)) * (.30 + .9 * pow(max(dot(v, uSun), 0.), 2.)) * (.55 + .7 * uDay) * (1. - .6 * uMist);
-    return base * (L + T); }`;
+    return base * veil(L + T, .82); }`;
 
 export function makeHouse(){
   const group = new THREE.Group(); group.name = 'house';
   const lit = Array.from({ length: 12 }, () => new THREE.Vector3(99, 0, 0));          // age, velocity, level
-  const shared = { uSun: { value: SUN }, uMist: { value: 0 }, uT: { value: 0 }, uDay: { value: 0 }, uFog: { value: 1 }, uLit: { value: lit }, uC: { value: new THREE.Vector3(HOUSE.x, 0, HOUSE.z) }, uGain: { value: 1 } };
+  const shared = { uSun: { value: SUN }, uMist: { value: 0 }, uT: { value: 0 }, uDay: { value: 0 }, uDusk: { value: 0 }, uFog: { value: 1 }, uLit: { value: lit }, uC: { value: new THREE.Vector3(HOUSE.x, 0, HOUSE.z) }, uGain: { value: 1 } };
 
   // a petal's glass: a grid in (across, along)
   function glassGeo(nu, nv){ const p = [], ix = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) p.push(i / nu * 2 - 1, j / nv, 0);
@@ -110,7 +112,7 @@ export function makeHouse(){
           float drip = vnoise(vec2(a * vHw * 1.7, s * 6. + uT * .02)) * vnoise(vec2(a * vHw * 7., s * 90. - uT * .25)); c += .10 * uFog * smoothstep(.45, .8, drip) * (1. - s);
           // a note lights its petal: a warmth that climbs from the hinge
           float glow = 0.; if (uInner > .5){ vec3 l = uLit[int(vK + .5)]; float f = l.x * .75; glow = l.z * smoothstep(f + .06, f - .45, s) * (.35 + .65 * exp(-w * 1.8)) + l.y * exp(-l.x * 1.5) * exp(-pow((s - f) * 9., 2.)) * .9; }
-          c += tint * vec3(1., .74, .40) * glow * .42 * uGain * (1. - .45 * uDay);
+          c += tint * vec3(1., .74, .40) * glow * .42 * uGain * (1. - .45 * uDay) * (1. + 1.6 * uDusk);
           float al = mix(mix(.30, .97, uFog), 1., .55 * ref + .4 * bars + .16 * step(.80, h) * uDay) * uAlpha;
           gl_FragColor = vec4(c, clamp(al + sp * uDay * .5, 0., 1.));
           #include <tonemapping_fragment>
@@ -130,7 +132,7 @@ export function makeHouse(){
           c = mix(c, milk(v) * vec3(.62, .74, .72), .04 + .30 * smoothstep(50., 220., distance(vW, cameraPosition)) * (1. - .75 * uDay));
           if (uInner > .5){ vec3 l = uLit[int(vK + .5)]; float s = vQ.y + (vB.x > .5 ? 0. : 0.), f = l.x * .75;
             float g = l.y * exp(-l.x * 1.5) * (exp(-pow((s - f) * 11., 2.)) * 2.4 + smoothstep(f + .02, f - .30, s) * .55) + l.z * .34 * smoothstep(f + .05, f - .5, s);
-            c += vec3(1., .66, .26) * g * (vB.x < .5 ? 1.15 : .7) * uGain; }
+            c += vec3(1., .66, .26) * g * (vB.x < .5 ? 1.15 : .7) * uGain * (1. + 1.2 * uDusk); }
           gl_FragColor = vec4(c, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -146,7 +148,7 @@ export function makeHouse(){
     update(t, S){
       S.house(t, pose); const b = S.breath(t), day = Math.max(0, Math.min(1, (pose.outer - .12) / .5));
       set('inner', pose.inner, b); set('outer', pose.outer, b);
-      shared.uT.value = t; shared.uMist.value = S.mist(t); shared.uDay.value = day * day * (3 - 2 * day); shared.uFog.value = 1 - .9 * shared.uDay.value;
+      shared.uT.value = t; shared.uMist.value = S.mist(t); shared.uDusk.value = S.dusk(t) * (1 - .85 * day); shared.uDay.value = day * day * (3 - 2 * day); shared.uFog.value = 1 - .9 * shared.uDay.value;
       whorls.inner.u.uAlpha.value = .66 + .1 * shared.uDay.value; whorls.outer.u.uAlpha.value = 1.0;
       for (let k = 0; k < 12; k++){ const o = S.petal(k, t, tmp); lit[k].set(o.age, o.v, o.level); }
       return shared.uDay.value;

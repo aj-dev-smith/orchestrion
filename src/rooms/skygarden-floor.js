@@ -50,10 +50,10 @@ export function makeFloor(floor, shared, envMap){
         float rill = min((1. - uRill.x) * 99. + seg(p, vec2(${-RAINS.x}, ${RAINS.z + 1.5}), vec2(-13.6, -9.), vec2(-8.6, 1.)), (1. - uRill.y) * 99. + seg(p, vec2(${RAINS.x}, ${RAINS.z + 1.5}), vec2(13.6, -9.), vec2(8.6, 1.))) - .62;
         float wd = min(pool, rill), water = 1. - smoothstep(-.02, .03, wd), lip = smoothstep(.30 + fw, .30, wd) * (1. - water);
         // light
-        float day = uDay; vec3 lc = lace(p); float sunAmt = mix(1.35, 1.0, day) * (1. - .85 * uMist); vec3 beam = vec3(1.0, .74, .44) * mix(lc, vec3(1.), day * .72) * sunAmt;
+        float day = uDay; vec3 lc = lace(p); float sunAmt = mix(1.35, 1.0, day) * (1. - .85 * uMist) * (1. - .85 * uDusk); vec3 beam = vec3(1.0, .74, .44) * mix(lc, vec3(1.), day * .72) * sunAmt;
         float ao = 1.; vec3 G = vec3(0.); for (int i = 0; i < ${MAX_PAD}; i++){ if (i >= uN) break; vec4 P4 = uPad[i], T4 = uPadT[i]; vec2 q = p - P4.xy; q = vec2(T4.x * q.x - T4.y * q.y, T4.y * q.x + T4.x * q.y); vec2 b = abs(q) - P4.zw; float sd = length(max(b, 0.)) + min(max(b.x, b.y), 0.);
           ao *= 1. - .62 * exp(-max(sd, 0.) / (1.1 + .5 * T4.z)); G += uPadC[i] * exp(-max(sd, 0.) / 3.4); }
-        vec3 L = (mix(vec3(.55, .66, .62), vec3(.60, .72, .86), day) + beam) * ao; L = mix(L, vec3(.62, .72, .78) * ao, uMist * .5);
+        vec3 L = (mix(vec3(.55, .66, .62), vec3(.60, .72, .86), day) + beam) * ao; L = veil(mix(L, vec3(.62, .72, .78) * ao, uMist * .5), .9);
         alb = mix(alb, vec3(.24, .13, .034), lip); vec3 col = alb * L + alb * G * 2.4;
         // the polish: the house stands in it, faintly
         float fr = pow(1. - max(0., -v.y), 3.5); vec3 rv = reflect(v, normalize(vec3(.02 * (n2 - .5), 1., .02 * (n0 - .5)))); col += milk(rv) * (.035 + .46 * fr) * (.4 + .6 * ao) * (1. - brass * .3) + vec3(1., .74, .4) * brass * dome * (pow(max(dot(rv, uSun), 0.), 9.) * .55 + .05) * sunAmt;
