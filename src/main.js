@@ -6,6 +6,9 @@ import { makePerfGovernor } from './perfgov.js';
 import { singlePassFlats } from './perftune.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SONGS, DEFAULT_SONG, defaultSongKey } from './songs/index.js';
+import { ALBUM, ALBUM_TITLE } from './album/index.js';
+import { makeHero } from './album/hero.js';
+import { SONG_GROUPS } from './songs/index.js';
 import { fillSongMenu, addSongOption, isRuntimeSong } from './songmenu.js';
 import { G, UP, ROLL_T, DESCENT, noteHz } from './engine.js';
 import * as audio from './audio.js';
@@ -542,6 +545,14 @@ function mountJuggler(L, t){
   world.add(jug.group);
   tracks.forEach(tr => { tr.stage = jug.group; tr.machine.group = jug.frame; });
   if (L.solved) jugSpin = spinFor(t, jugBreath(L), LEAD_IN);
+  hero?.dispose(); hero = null;
+  if (L.solved && curAlbum){                              // THE ALBUM's marble: how it comes in and goes out (src/album/hero.js)
+    hero = makeHero(L.voices[0], 0, jugTime, L.P, ROOM.FLOOR - (STAGE_Y + UP.y), { envMap, glowTex });
+    jug.group.add(hero.group); jug.hero = hero;
+    const B = jug.balls.find(b => b.vi === 0 && b.b === hero.ball);
+    B.core.material = hero.core; B.halo.material = hero.halo; B.haloMat = hero.halo; B.coreMat = hero.core; B.glow.set(0xffc04a); B.halo.scale.multiplyScalar(1.7); B.k = 2.8;
+    hero.now = hero.at(t);
+  }
   jug.update(L.solved ? jugTime(t) : 0, 0, { skipStrikes: true });   // posed before anything measures it (pending: standing still)
   jug.group.updateMatrixWorld(true);
   if (xrOn) jug.xr(true);
@@ -552,6 +563,7 @@ function mountJuggler(L, t){
    nothing struck) — never the loop's last bar (Canon's would be 9 notes). A pure fn of songTime
    (scrub-exact); the chains and their plates slow together, slip-free. A build's plan spins up over
    the whole count-in (R = LEAD_IN); a worker's, landing mid-count-in, over what is left of it. */
+let hero = null, curAlbum = null;                        // (the album: src/album)
 let jugSpin = { R: LEAD_IN, d: 1.2 };
 const jugTime = t => spinTime(t, jugSpin);
 /* the voice's ball with the most time in the air per loop (what a manual RIDE follows) */
@@ -671,6 +683,7 @@ function buildWorld(keyName){
   BEAT = 60 / S.bpm; SCALE = S.scale;
   document.getElementById('songsub').textContent = S.sub;
 
+  curAlbum = S.album || null; hero?.dispose(); hero = null;
   if (jug){ jug.dispose(); jug = null; jplan = null; }   // (a pending solve for the old song is dropped: jplan moved on)
   if (world){
     scene.remove(world);
@@ -926,6 +939,7 @@ function buildWorld(keyName){
   rooms.cue({ storm: Array.isArray(S.storm) ? S.storm.filter(Number.isFinite) : null,
               sky: Array.isArray(S.sky) ? S.sky.filter(c => Array.isArray(c) && Number.isFinite(c[0]) && typeof c[1] === 'string') : null,
               globe: S.globe && typeof S.globe === 'object' ? S.globe : null,   // (the Snow Globe room's weather: rooms/snowglobe-score.js)
+              world: S.world && typeof S.world === 'object' ? S.world : null,   // (an album world's own score: docs/ALBUM.md)
               rollT: ROLL_T, beat: BEAT, P: ROLL_T + LOOP_T,
               drums: S.drums || null, melody: S.melody, loopBeats, start: ARM_AT });   // (the arena solves its pyro cues from these)
   curBuild = { S, view: stageView, wallW, P0, buildKit, kitMerge };
@@ -1629,6 +1643,7 @@ if (soloI && soloI.demo){
     melody: Array.from({ length: Math.round(beats / 4) }, (_, i) => [i % 2 ? 'G3' : 'C3', 4]),
     parts: { [soloKey]: part } };
 }
+if (Object.keys(ALBUM).length){ Object.assign(SONGS, ALBUM); SONG_GROUPS.unshift([ALBUM_TITLE, Object.keys(ALBUM)]); }   // THE ALBUM (src/album)
 fillSongMenu(sel, SONGS, isRuntimeSong);              // shelved <optgroup>s (songmenu.js)
 { // opening song: ?song=<key> > the seasonal house song (songs/index.js) — pinned under ?debug
   const q = new URLSearchParams(location.search), want = q.get('song');
@@ -1906,6 +1921,9 @@ function animate(){
 
   let leadRender = null;
   const marblePts = [];
+  if (hero){ hero.now = hero.at(songTime); hero.update(songTime, skipStrikes || !started, p => {   // (the album's marble lands on its welcome pad: the key note)
+    const w = jug.group.localToWorld(new THREE.Vector3(p.x, p.y, p.z)); spawnBurst(w, new THREE.Color(0xffc04a), 14, 3);
+    if (audio.isReady() && !muted && curAlbum.note) try { audio.playNote(curAlbum.note, false, placeAt(w), .7); } catch (e){} }); }
   if (jug){                                             // THE BELT (the juggler): one machine, every voice — a pure fn of songTime
     jug.update(jplan?.solved ? jugTime(songTime) : 0, dt, { skipStrikes, haloA, emi, onStrike: juggleStrike, onDock: juggleDock });   // (pending: standing still)
     tracks.forEach((tr, vi) => {                        // (the camera reads each voice: its focus + its next big moment)
@@ -2091,7 +2109,7 @@ function showRecCard(blob, what = 'ONE LOOP'){
 async function shootFilm({ shape = 'wide', short = 1080, fps = 60, from = 0, secs = null } = {}){
   if (shooting || xr.presenting || !jplan?.solved) return null;
   if (recState !== 'idle') abortRec();
-  const P = ROLL_T + LOOP_T, t0 = Math.max(0, Math.min(P - .1, from)), len = Math.min(P - t0, secs ?? P);
+  const P = ROLL_T + LOOP_T, t0 = Math.max(-LEAD_IN + .1, Math.min(P - .1, from)), len = Math.min(P - t0, secs ?? P);   // (from < 0: a film may open in the count-in)
   const [w, h] = frameSize(shape, short), { frames, sub } = planFilm({ P: len, fps }), step = 1 / (fps * sub);
   const back = { t: songTime, playing, rate: playRate, silent: muted }, ctl = new AbortController(), cv = renderer.domElement;
   const work = document.createElement('div'); work.className = 'fm-work';
@@ -2113,7 +2131,7 @@ async function shootFilm({ shape = 'wide', short = 1080, fps = 60, from = 0, sec
     // run in unseen: the count-in (every machine arms, the belt spins up), or a second before a later start
     playing = true; playRate = 1; skipStrikes = true; muted = false; clock.fixed = step;
     songTime = (t0 > 0 ? Math.max(0, t0 - 1) : -LEAD_IN); loopIndex = Math.floor(songTime / P);
-    if (t0 === 0) jugSpin = spinFor(songTime, jugBreath(jplan), LEAD_IN);
+    if (t0 <= 0) jugSpin = spinFor(songTime, jugBreath(jplan), LEAD_IN);
     audio.startTake(() => songTime - film0);
     for (let n = Math.round((t0 - songTime) / step) - 1; n > 0; n--) animate();
     audio.endTake();
@@ -2134,7 +2152,7 @@ async function shootFilm({ shape = 'wide', short = 1080, fps = 60, from = 0, sec
         if (back.silent) return null;
         const buf = await audio.renderTake(hits, frames / fps);
         const ch = [buf.getChannelData(0), buf.getChannelData(1)];
-        if (t0 === 0 && master) masterFilm(ch, buf.sampleRate, master, b => ROLL_T + b * BEAT);
+        if (t0 <= 0 && master) masterFilm(ch, buf.sampleRate, master, b => ROLL_T - t0 + b * BEAT);
         fadeTail(ch, buf.sampleRate);
         return buf;
       },
@@ -2343,6 +2361,10 @@ if (new URLSearchParams(location.search).has('debug')){
   document.body.appendChild(box);
   // dev handle for driving the scene from DevTools (look at a station, scrub, slow-mo)
   window.__dev = {
+    /** the album's marble: its plan in world space (docs/ALBUM.md) */
+    hero(t){ if (!hero) return null; const h = hero.plan, W = p => jug.group.localToWorld(new THREE.Vector3(p.x, p.y, p.z)).toArray().map(v => +v.toFixed(2)), B = s => +((s - ROLL_T) / BEAT).toFixed(2);
+      if (Number.isFinite(t)){ const q = hero.at(t) || jBallAt(jplan.voices[0], hero.ball, jugTime(t)); return q.gone ? null : W(q); }
+      return { ball: h.ball, port: W(h.port), pad: W(h.pad), dock: W(h.D), home: W(h.H), drain: W(h.drain), beats: { fall: B(h.t0), pad: B(h.tb), dock: B(h.td), last: B(h.last), release: B(h.tr), gone: B(h.te) }, spare: +(h.P - h.te).toFixed(2) }; },
     /** the whole loop's sound without its picture: every strike, logged as a film logs them */
     hits(){ const st = 1 / 120, back = songTime; audio.silence(); renderer.setAnimationLoop(null); shooting = { draw: false }; playing = true; playRate = 1; muted = false; clock.fixed = st;
       songTime = -LEAD_IN; loopIndex = -1; skipStrikes = true; for (let n = Math.round(LEAD_IN / st) - 1; n > 0; n--) animate();

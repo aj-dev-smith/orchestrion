@@ -226,7 +226,7 @@ export function makeJugglerShop({ envMap, floorY, rig }){   // rig: per role {r,
     const balls = [], lamps = [];
     let trail = null, prevT = null;
     const api = { group: root, frame, update, dispose, xr, focus: VS.map(() => new THREE.Vector3()), st: VS.map(() => null),
-                  rails, width: 2 * (XT + .6), lanes: xs, solved, balls };
+                  rails, width: 2 * (XT + .6), lanes: xs, solved, balls, hero: null };   // (hero: the album's marble, src/album/hero.js)
     if (!solved){ api.update = t => { poseFrame(t); }; return api; }   // (a layout still being solved: the machine stands ready, empty)
 
     /* ---------- plates (instanced over every voice): bar, rim, pins in the open; the carrier
@@ -426,18 +426,20 @@ export function makeJugglerShop({ envMap, floorY, rig }){   // rig: per role {r,
       let ti = 0;
       const next = VS.map(() => null), sum = VS.map(() => [0, 0, 0, 0]);
       for (const R of balls){
-        const { V, vi, b } = R, q = ballAt(V, b, t);
+        const { V, vi, b } = R, own = api.hero && api.hero.vi === vi && api.hero.ball === b ? api.hero.now : null;
+        if (own?.gone){ R.g.visible = false; continue; } R.g.visible = true;
+        const q = own ? { ...own, mode: 'held' } : ballAt(V, b, t);
         R.g.position.set(q.x, q.y, q.z);
         const sp = Math.hypot(q.vx, q.vy, q.vz);
         if (sp > .01) R.deform.quaternion.setFromUnitVectors(YAXIS, _v.set(q.vx / sp, q.vy / sp, q.vz / sp));
         // squash: a pure fn of the time since this ball's last contact (a strike, or a dock)
         const pc = V.pieces[b][Math.max(0, floorIdx(V.pieceT0[b], u))];
         const since = u - pc.t0;
-        const sq = pc.seg ? (pc.seg.kind === 'drop' ? 0 : Math.exp(-9 * since)) : pc.t0 > 0 ? .6 * Math.exp(-9 * since) : 0;
+        const sq = own ? 0 : pc.seg ? (pc.seg.kind === 'drop' ? 0 : Math.exp(-9 * since)) : pc.t0 > 0 ? .6 * Math.exp(-9 * since) : 0;
         const stretch = 1 + Math.min(sp * .014, .4), sxz = (1 / Math.sqrt(stretch)) * (1 - sq) + 1.3 * sq;
         R.deform.scale.set(sxz, stretch * (1 - sq) + .55 * sq, sxz);
         R.core.rotation.set(t * 6, 0, t * 3.4);
-        R.haloMat.opacity = haloA; R.coreMat.emissiveIntensity = emi + .1;
+        R.haloMat.opacity = haloA * (R.k || 1); R.coreMat.emissiveIntensity = (emi + .1) * (R.k ? 1.6 : 1);
         if (q.mode !== 'held'){
           const s = sum[vi]; s[0] += q.x; s[1] += q.y; s[2] += q.z; s[3]++;
           const tEnd = q.seg.kind === 'rise' ? Infinity : q.seg.t1;
