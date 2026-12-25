@@ -5,14 +5,19 @@
    version) simply misses the bake and is solved live (the worker). test/juggle.test.js fails when
    a baked plan is stale or missing: re-run this. Each plan carries its plates' HOLDS too (the
    pass after the search that decides how long each plate stays out before it folds).
-     node scripts/juggle-bake.mjs */
+     node scripts/juggle-bake.mjs          the whole catalog (minutes)
+     node scripts/juggle-bake.mjs --new    only the songs whose plan is missing (a note edit, a new song); the
+                                           rest are kept as they are — not after a change to juggle.js itself */
 import fs from 'node:fs';
 import { SONGS } from '../src/songs/index.js';
-import { layoutJuggler, solveJuggler, assembleJuggler, packSolve, JUGGLE_VERSION } from '../src/juggle.js';
+import { layoutJuggler, solveJuggler, assembleJuggler, packSolve, jugglerKey, JUGGLE_VERSION } from '../src/juggle.js';
 
+const file = new URL('../src/juggle-baked.json', import.meta.url), old = process.argv.includes('--new') ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
 const out = { v: JUGGLE_VERSION, plans: {} };
 let total = 0;
 for (const [key, song] of Object.entries(SONGS)){
+  const kept = old?.v === JUGGLE_VERSION && old.plans[jugglerKey(song)];
+  if (kept){ out.plans[jugglerKey(song)] = kept; continue; }
   const t0 = performance.now();
   const L = layoutJuggler(song), solved = solveJuggler(L), J = assembleJuggler(L, solved), ms = performance.now() - t0;
   total += ms;
@@ -20,5 +25,5 @@ for (const [key, song] of Object.entries(SONGS)){
   console.log(key.padEnd(22), String(Math.round(ms)).padStart(6), 'ms', solved.map(v => `${v.carr.length}b${v.bad ? ' bad' + v.bad : ''}`).join(' '));
 }
 const json = JSON.stringify(out);
-fs.writeFileSync(new URL('../src/juggle-baked.json', import.meta.url), json + '\n');
+fs.writeFileSync(file, json + '\n');
 console.log(`${Object.keys(out.plans).length} plans, ${(json.length / 1024).toFixed(0)} KB, ${(total / 1000).toFixed(1)} s of solving`);

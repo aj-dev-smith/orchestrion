@@ -33,6 +33,7 @@ import { parseMidi } from './midi/parse.js';
 import { convertToSong } from './midi/convert.js';
 import { makeFilm } from './film/panel.js';
 import { renderFilm, frameSize, planFilm, fadeTail } from './film/render.js';
+import { masterFilm, fadeAt } from './film/master.js';
 import { recSupported, startRecording } from './record.js';
 import { spatialize } from './spatial.js';
 import { velLook } from './dynamics.js';
@@ -142,7 +143,13 @@ scene.fog = new THREE.FogExp2(0x07060e, 0.026);
 let devPin = null;                                       // (__dev.pin)
 const cam = makeCameraRig({ stageY: STAGE_Y, fixedZMax: FIXED_ZMAX,
                             dom: renderer.domElement, camsEl: document.getElementById('cams'), pathBlocked, ridePose: rideCam, eyeGuard: guardEye,
-                            film: { has: () => !!(devPin || film?.count), at: t => devPin || film?.at(filmBeat(t)) } });
+                            film: { has: () => !!(devPin || film?.count), at: t => devPin || widen(film?.at(filmBeat(t))) } });
+/* a song's OWN film is framed for a wide screen: held upright, a phone sees a strip of it, so its lens opens
+   up to keep most of the width (a film somebody placed by hand on this page is left as they framed it) */
+function widen(f){
+  const a = cam.camera.aspect; if (!f?.eye || a >= 1.3 || !film.own) return f;
+  return { ...f, fov: Math.min(96, 2 * Math.atan(Math.tan(f.fov * Math.PI / 360) * Math.min(2, 1.45 / a)) * 180 / Math.PI) };
+}
 /* does the straight line a → b pass through any drawn machine part? (the director asks once
    per cut: a glide that would dolly through geometry becomes a hard cut) */
 function pathBlocked(a, b){
@@ -925,7 +932,7 @@ function buildWorld(keyName){
   placeRoom();
 
   audio.setBeat(BEAT);
-  const newFilm = film.load(editor.id, SONGS[keyName]?.film);   // (YOUR CAMERAS for this song — src/film)
+  const newFilm = film.load(editor.id, SONGS[keyName]?.film, !!SONGS[keyName]?.filmCarry);   // (YOUR CAMERAS for this song — src/film)
   cam.syncTracks(tracks, stageView);                    // reframe + rebuild the cam-button row for the new song
   syncDirector(S, stageView);
   fadeMats = collectFadeMats(world); fadeWarm = 3;
@@ -1124,7 +1131,9 @@ function placeAt(worldPos){
   camera.updateMatrixWorld();
   _spv.copy(worldPos).applyMatrix4(camera.matrixWorldInverse);
   const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect;
-  return spatialize(_spv.x, _spv.y, _spv.z, { tanH, focus: camera.position.distanceTo(cam.target) });
+  const sp = spatialize(_spv.x, _spv.y, _spv.z, { tanH, focus: camera.position.distanceTo(cam.target) }), M = SONGS[sel.value]?.master;
+  if (M) sp.gain = (1 - (M.near ?? 1) * (1 - sp.gain)) * (M.trim ?? 1);   // (a song that cuts a lot: the shot may not ride its faders)
+  return sp;
 }
 
 const noteEl = document.getElementById('note');
@@ -1921,6 +1930,7 @@ function animate(){
   expoKick *= (1 - dt*6);
   ensFlare *= Math.exp(-dt / .6);                       // the room's flare on an ensemble downbeat (~.6 s decay)
   renderer.toneMappingExposure = 1.15 + expoKick*.12 + ensFlare*.2;
+  if (shooting?.fade < 1) renderer.toneMappingExposure *= shooting.fade;   // (a film's last second)
 
   // CAMERA: the rig decides the pose (director / fixed / free-fly / follow) from the
   // live marbles. main just hands it the frame's state; physics stays untouched.
@@ -1931,6 +1941,7 @@ function animate(){
   else cam.update({ dt, time: clock.elapsedTime, songTime, tracks, marblePts, leadRender, reduceMotion, started });
 
   if (solvedRoom !== null && rooms.key !== solvedRoom){ solvedRoom = rooms.key; lastSolve = { ...resolveRoom(lastShots, shotCtx()), follow: followRig }; }   // the room changed: re-check every eye against it
+  if (camera.far !== rooms.far){ camera.far = rooms.far; camera.updateProjectionMatrix(); }
   rooms.update(dt, songTime, xr.presenting ? xr.viewer : camera, expoKick + ensFlare);         // room ambience (pure fn of songTime + the music's kick)
   // PERF: an additive glow at opacity 0 still costs a full draw call. Every machine keeps
   // dozens of flash halos parked dark between strikes (~260 in a full room), so skip them
@@ -2088,7 +2099,7 @@ async function shootFilm({ shape = 'wide', short = 1080, fps = 60, from = 0, sec
   stop.textContent = 'CANCEL'; stop.addEventListener('click', () => ctl.abort()); pill.append(say, bar, stop); work.append(pill); document.body.append(work);
   const keys = e => { e.stopImmediatePropagation(); if (e.key === 'Escape') ctl.abort(); };   // (nothing else may touch the take)
   addEventListener('keydown', keys, true); document.body.classList.add('filming');
-  let film0 = 0, result = null;
+  let film0 = 0, result = null; const master = SONGS[sel.value]?.master;   // (the song's own mastering: the whole loop only)
   audio.silence(); renderer.setAnimationLoop(null);
   try {
     shooting = { draw: false };
@@ -2113,7 +2124,7 @@ async function shootFilm({ shape = 'wide', short = 1080, fps = 60, from = 0, sec
       frame(i){
         for (let s = 0; s < sub; s++){                  // (frame i shows film time i / fps: its last step lands on it)
           if (i === 0 && s < sub - 1) continue;
-          shooting.draw = s === sub - 1;
+          shooting.draw = s === sub - 1; shooting.fade = master ? fadeAt(P - (t0 + i / fps) - 1 / fps, master.fade) : 1;
           songTime = t0 + (i * sub + s - (sub - 1) - 1) * step;   // (no drift: each step starts where the count says)
           animate();
         }
@@ -2122,7 +2133,9 @@ async function shootFilm({ shape = 'wide', short = 1080, fps = 60, from = 0, sec
         const hits = audio.endTake();
         if (back.silent) return null;
         const buf = await audio.renderTake(hits, frames / fps);
-        fadeTail([buf.getChannelData(0), buf.getChannelData(1)], buf.sampleRate);
+        const ch = [buf.getChannelData(0), buf.getChannelData(1)];
+        if (t0 === 0 && master) masterFilm(ch, buf.sampleRate, master, b => ROLL_T + b * BEAT);
+        fadeTail(ch, buf.sampleRate);
         return buf;
       },
       progress(f, what){

@@ -118,11 +118,11 @@ export default {
       const hue = col.copy(VIOLET).lerp(ROSE, hi).getHex();
       M.ball.position.set(s.x, y, 0);
       M.ballM.emissive.setHex(hue); M.ballM.emissiveIntensity = .08 + .7 * on + (r ? .9 * vel * Math.exp(-s.since * 8) : 0);
-      M.halo.position.set(s.x, y, 0); M.halo.material.color.setHex(hue); M.halo.material.opacity = .42 * on;
+      M.halo.position.set(s.x, y, 0); M.halo.material.color.setHex(hue); M.halo.material.opacity = .28 * on;
       M.halo.scale.setScalar(1.7 + .8 * on);
       M.trail.forEach((q, j) => {
         const tj = t - (j + 1) * TRAIL_DT, b = started && s.sliding && tj > start ? lineAt(M.line, tj, start) : null;
-        q.material.opacity = b && b.sliding ? .2 * (1 - j / TRAIL) : 0;
+        q.material.opacity = b && b.sliding ? .16 * (1 - j / TRAIL) * Math.min(1, Math.abs(b.x - s.x) / BALL_R / (j * .5 + 1)) : 0;   // (a ghost still under the marble adds nothing)
         if (b){ q.position.set(b.x, yOf(b), 0); q.material.color.setHex(hue); }
       });
       // the coils: the ones under the marble hold it up, the ones it is pushing on blaze (behind it to

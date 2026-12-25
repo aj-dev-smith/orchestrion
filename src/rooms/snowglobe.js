@@ -26,7 +26,7 @@ const MAX_PAD = 20;
 function groundMat(lamps){
   const u = { uPad: { value: Array.from({ length: MAX_PAD }, () => new THREE.Vector3(0, 0, 1)) }, uPadC: { value: Array.from({ length: MAX_PAD }, () => new THREE.Vector3()) }, uN: { value: 0 },
               uTree: { value: 0 }, uStar: { value: 0 }, uTime: { value: 0 }, uLamp: { value: lamps.concat(Array.from({ length: 16 - lamps.length }, () => [9999, 9999])).map(([x, z]) => new THREE.Vector2(x, z)) } };
-  const m = new THREE.MeshStandardMaterial({ color: 0xc9d8f2, roughness: .95, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ color: 0xc9d8f2, roughness: .95, metalness: 0, side: THREE.DoubleSide });
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vGW = (modelMatrix * vec4(position, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -48,7 +48,7 @@ function groundGeometry(R0, floor){
   const g = new THREE.CircleGeometry(1, 128), rings = 60, seg = 144, p = [], ix = []; g.dispose();
   const wob = (x, z) => Math.sin(x * .11 + 1.3) * Math.cos(z * .09) + .6 * Math.sin(x * .23 + z * .17);
   for (let i = 0; i <= rings; i++) for (let j = 0; j <= seg; j++){ const r = R0 * (i / rings) ** .8, a = j / seg * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const k = Math.max(0, Math.min(1, (Math.hypot(x, z + GLOBE.z) - RING - 2) / 30)), e = Math.max(0, (r - R0 * .9) / (R0 * .1)); p.push(x, floor - .02 + k * .5 * wob(x, z) + e * e * 3, z); }
+    const k = Math.max(0, Math.min(1, (Math.hypot(x, z + GLOBE.z) - RING - 2) / 30)), e = Math.max(0, (r - R0 * .9) / (R0 * .1)); p.push(x, floor - .02 + k * .5 * wob(x, z) * (1 - e) + e * e * .4, z); }
   for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++){ const a = i * (seg + 1) + j, b = a + seg + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); o.setIndex(ix); o.computeVertexNormals(); return o;
 }
@@ -67,7 +67,7 @@ export default {
 
     let G = null, seen = null, lit = [];
     const shake = snow.u.uShake.value, houseOf = new Int16Array(MAX_LIT), col = new THREE.Color();
-    function score(cues){ if (cues === seen) return; seen = cues; G = solveGlobe(cues); tree.score(G); }
+    function score(cues){ if (G && cues === seen) return; seen = cues; G = solveGlobe(cues); tree.score(G); }
 
     const resize = (w, h, pr) => { const v = h * pr / 2; snow.u.uPx.value = v; tree.px(v); };   // (a flake is a size in the world, whatever the picture's)
     if (renderer?.getSize){ const v = renderer.getSize(new THREE.Vector2()); resize(v.x, v.y, renderer.getPixelRatio()); }
@@ -87,7 +87,7 @@ export default {
         score(cues);
         const t = songTime, tau = t < 0 ? t : t % G.P, storm = G.storm(t), star = G.star(t), k = tree.update(t);
         for (let i = 0; i < MAX_PAD; i++){ const v = gm.u.uPadC.value[i], L = lit[i]; if (!L){ v.set(0, 0, 0); continue; } const e = .05 + .62 * L.pulse.at(t) + .12 * L.pulse.next(t); v.set(L.r * e, L.g * e, L.b * e); }
-        for (let s = 0; s < MAX_LIT; s++){ const L = lit[houseOf[s]]; let v = .0; if (L && tau >= L.first){ const w = Math.min(1, (tau - L.first) / .25), o = 1 - Math.max(0, Math.min(1, (tau - (G.P - 1.5 + (s % 5) * .15)) / .5)); v = (.42 * w + .95 * L.pulse.at(t)) * o; } village.lit[s] = v; }
+        for (let s = 0; s < MAX_LIT; s++){ const L = lit[houseOf[s]]; let v = .0; if (L && tau >= L.first){ const w = Math.min(1, (tau - L.first) / .25), o = 1 - Math.max(0, Math.min(1, (tau - (G.P - .5 + (s % 5) * .03)) / .3)); v = (.42 * w + .95 * L.pulse.at(t)) * o; } village.lit[s] = v; }
         village.update(t, G.hour(t), .55 + .5 * star + .5 * (lit[0] ? lit[0].pulse.at(t) : 0));
         const u = snow.u; u.uT.value = t; u.uFall.value = G.fall(t); u.uSwirl.value = G.swirl(t); u.uStorm.value = storm; u.uRate.value.set(fallRate(storm), swirlRate(storm)); lastShakes(G, t, shake);
         u.uTint.value.setRGB(.86 + .14 * star, .93 + .02 * star, 1 - .14 * star);

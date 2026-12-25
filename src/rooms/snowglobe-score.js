@@ -7,6 +7,7 @@
        P, bulbs: [{ t, on, midi, v }],   the garland: ONE BULB PER MELODY NOTE, bottom of the tree to top
        storm(t) 0..1      how hard it is snowing            fall(t), swirl(t)   its INTEGRALS (u, rad):
                           a flake's position is a function of the integral, never of a running sum
+       glow(t) 0..1       the tree's lights, turned down by hand (song.globe.glow; 1 = as they are)
        aurora(t) 0..1     star(t) 0..1   (the star on the tree; it lights on one chord)
        hour(t)            the church clock, in hours before midnight: it reaches 0 on cues.globe.midnight
        key(t)             the winding key's angle: wound up in the roll-in, unwinding while it plays
@@ -23,7 +24,7 @@ export const MAX_BULBS = 1100;
 const DT = .1;
 
 export function envelope(points){
-  const E = (points || []).filter(p => Array.isArray(p) && p.every(Number.isFinite)).sort((a, b) => a[0] - b[0]);
+  const E = (Array.isArray(points) ? points : []).filter(p => Array.isArray(p) && p.every(Number.isFinite)).sort((a, b) => a[0] - b[0]);
   return x => {
     if (!E.length) return 0;
     if (x <= E[0][0]) return E[0][1];
@@ -45,20 +46,21 @@ export function solveGlobe(cues){
   // the garland
   let b = 0; const all = [];
   for (const [n, d, v] of mel){ all.push({ t: at(b), midi: midiOf(n), v: v ?? 1, d: d * beat }); b += d; }
-  const step = Math.max(1, all.length / MAX_BULBS), bulbs = [];
-  for (let i = 0; i < all.length; i += step) bulbs.push(all[Math.floor(i)]);
+  const nb = Math.min(all.length, MAX_BULBS), bulbs = Array.from({ length: nb }, (_, i) => all[Math.floor(i * all.length / nb)]);
 
   // the weather
   const drums = cues?.drums || {};
-  let snowPts = G.snow;
+  let snowPts = Array.isArray(G.snow) ? G.snow : null;
   if (!snowPts){                                            // (nothing said: thicker where the drums are busy)
     const bars = Math.max(1, Math.ceil(loopBeats / 8)), n = new Array(bars).fill(0);
     for (const l of Object.values(drums)) for (const h of l){ const x = Array.isArray(h) ? h[0] : h, k = Math.floor(x / 8); if (k >= 0 && k < bars) n[k]++; }
     const top = Math.max(1, ...n);
     snowPts = n.map((c, i) => [i * 8 + 4, .22 + .4 * c / top]);
   }
-  const toT = pts => (pts || []).map(([x, v]) => [at(x), v]);
-  const sEnv = envelope(toT(snowPts)), aEnv = envelope(toT(G.aurora));
+  const list = l => Array.isArray(l) ? l.filter(p => Array.isArray(p) && p.every(Number.isFinite)) : null;   // (a share link's data is untrusted)
+  const toT = pts => (list(pts) || []).map(([x, v]) => [at(x), v]);
+  const sEnv = envelope(toT(snowPts)), aEnv = envelope(toT(G.aurora)), gEnv = list(G.glow)?.length ? envelope(toT(G.glow)) : () => 1;
+  const a0 = rollT - .2, rest = Number.isFinite(G.rest) ? at(G.rest) : at(loopBeats), slow = Math.max(a0, rest - 17);   // (the key: unwinding, then easing to a stop)
   const N = Math.ceil(P / DT) + 1, F = new Float64Array(N + 1), S = new Float64Array(N + 1);
   for (let i = 0; i < N; i++){ const s = sEnv(i * DT + DT / 2); F[i + 1] = F[i] + DT * fallRate(s); S[i + 1] = S[i] + DT * swirlRate(s); }
   const integral = A => t => {
@@ -70,7 +72,7 @@ export function solveGlobe(cues){
   const starT = at(Number.isFinite(G.star) ? G.star : loopBeats - (mel.at(-1)?.[1] ?? 1));
   const midT = Number.isFinite(G.midnight) ? at(G.midnight) : starT;
 
-  const shakes = (G.shake || (drums.crash || []).filter(h => (Array.isArray(h) ? h[1] ?? 1 : 1) >= .95).map(h => [Array.isArray(h) ? h[0] : h, .7]))
+  const shakes = (Array.isArray(G.shake) ? G.shake.filter(p => Array.isArray(p) && p.every(Number.isFinite)) : (drums.crash || []).filter(h => (Array.isArray(h) ? h[1] ?? 1 : 1) >= .95).map(h => [Array.isArray(h) ? h[0] : h, .7]))
     .map(([x, w]) => ({ t: at(x), w })).sort((p, q) => p.t - q.t);
 
   return {
@@ -78,12 +80,14 @@ export function solveGlobe(cues){
     storm: t => sEnv(Math.max(0, tau(t))),
     fall: integral(F), swirl: integral(S),
     aurora: t => aEnv(Math.max(0, tau(t))),
-    star: t => { const x = tau(t) - starT; return x < 0 ? 0 : smooth(x / .12) * (1 - smooth((x - (P - starT) + 1.1) / 1)); },
+    glow: t => gEnv(Math.max(0, tau(t))),
+    star: t => { const x = tau(t) - starT; return x < 0 ? 0 : smooth(x / .12) * (1 - smooth((x - (P - starT) + .45) / .4)); },
     hour: t => { const x = tau(t); const d = midT - Math.max(0, x), W = Math.min(9, midT / 2);
       return d <= 0 ? 0 : d < W ? .1 * d / W : .1 + .22 * (d - W) / (midT - W); },   // (nineteen minutes to midnight; the last six go in nine seconds)
     key: t => { const x = tau(t);
       if (x < rollT - .2){ const n = 6, u = Math.max(0, Math.min(1, (x - .1) / (rollT - .3))) * n, k = Math.floor(u); return (k + smooth((u - k) * 1.7)) / n * Math.PI * 4; }   // wound: 6 wrist turns
-      return Math.PI * 4 - (x - rollT + .2) * .42 * (1 - .5 * Math.max(0, (x - P * .9) / (P * .1))); },
+      const D = Math.max(.01, rest - slow), y = Math.max(0, Math.min(1, (x - slow) / D));
+      return Math.PI * 4 - .42 * (Math.min(x, slow) - a0 + D * (y - y * y / 2)); },
   };
 }
 

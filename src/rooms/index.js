@@ -288,6 +288,7 @@ export function makeRoomHost({ scene, envMap, renderer, lights = {}, initial }){
   const host = {
     frame: STAGE,                                             // FLOOR etc. — identical across rooms
     get key(){ return key; },
+    get far(){ return cur?.far || BASE.far; },                 // a room bigger than the stage (the snow globe's table and lights) brings its own far plane (main sets the camera)
     get group(){ return cur ? cur.group : null; },             // the live room's group (stage edit lifts its ceiling for the plan view; the director's shot solve sees its piers / graves)
     get room(){ return cur; },                                 // the live room object itself (dev probes: __dev.room())
     get footGroup(){ return foot().group; },                   // the live footing (the shot solve sees its towers: userData.boxes)
@@ -311,9 +312,6 @@ export function makeRoomHost({ scene, envMap, renderer, lights = {}, initial }){
     xr(on){ xrOn = !!on; if (cur && cur.xrOn !== xrOn){ cur.xr?.(xrOn); cur.xrOn = xrOn; } },
     update(dt, songTime, camera, energy){
       foot().update(songTime);                                 // the reactive edge (uniforms only)
-      // a room bigger than the stage (the snow globe's table and lights) brings its own far plane
-      const far = cur?.far || BASE.far;
-      if (camera && camera.far !== far){ camera.far = far; camera.updateProjectionMatrix(); }
       if (cur && cur.update) cur.update(dt, songTime, camera, energy, weather);
     },
     resize(w, h, pr){ for (const b of Object.values(built)) b.resize?.(w, h, pr); },

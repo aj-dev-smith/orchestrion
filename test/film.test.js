@@ -91,3 +91,13 @@ describe('storage + share links', () => {
     saveFilm(st, 'a', film(cam(1, 2))); expect(loadFilm(st, 'a')).toHaveLength(1);
   });
 });
+
+describe('a film that CARRIES its moves through its cuts (song.filmCarry)', () => {
+  const f = film(cam(0, 0), cam(4, 8, 'glide'), cam(4.01, 20), cam(8, 28, 'glide'), cam(12, 40, 'glide')), x = b => filmAt(f, b, true).eye[0], v = b => (x(b + 1e-4) - x(b)) / 1e-4;
+  it('is moving on both sides of a cut, still lands on its beats, and never turns back', () => {
+    expect(v(3.99)).toBeGreaterThan(1); expect(v(4.02)).toBeGreaterThan(1);
+    expect(x(4)).toBeCloseTo(8, 6); expect(x(8)).toBeCloseTo(28, 6);
+    for (let b = 4.01, last = -1; b <= 12; b += .05){ expect(x(b)).toBeGreaterThanOrEqual(last - 1e-9); last = x(b); }
+  });
+  it('still starts and ends the film at rest', () => { expect(v(0)).toBeLessThan(.01); expect(v(11.999)).toBeLessThan(.02); });
+});

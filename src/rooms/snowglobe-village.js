@@ -42,7 +42,7 @@ export function makeVillage(floor, edgeR, cx, cz){
   for (let ring = 0; ring < 2; ring++){ const n = ring ? 24 : 17; for (let i = 0; i < n; i++){
     const a = (i + (ring ? .5 : 0)) / n * TAU + .1 * (R() - .5), r = ring ? 84 + 5 * R() : 66 + 5 * R();
     const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
-    if (z < -28 && Math.abs(x) < 38) continue;              // (the tree's clearing)
+    if (z < -28 && x > -38 && x < 48) continue;              // (the tree's clearing)
     if (Math.hypot(x - CHURCH.x, z - CHURCH.z) < 17) continue;
     if (z > 36 && Math.abs(x) < 17) continue;               // (the way in, at the front)
     spots.push([x, z, ring]); } }
@@ -114,7 +114,7 @@ export function makeVillage(floor, edgeR, cx, cz){
     const pm = foliageMat(); const pines = instanced(g, pm, M); group.add(pines); }
 
   // street lamps in a ring just outside the stage; their pools of light are painted into the snow (index)
-  const lamps = []; for (let i = 0; i < 16; i++){ const a = (i + .5) / 16 * TAU, x = cx + Math.cos(a) * RING * .97, z = cz + Math.sin(a) * RING * .97; if ((z < -26 && Math.abs(x) < 34) || (z > 30 && Math.abs(x) < 14)) continue; lamps.push([x, z]); }
+  const lamps = []; for (let i = 0; i < 16; i++){ const a = (i + .5) / 16 * TAU, x = cx + Math.cos(a) * RING * .97, z = cz + Math.sin(a) * RING * .97; if ((z < -26 && Math.abs(x) < 34) || (z > 30 && Math.abs(x) < 14) || (Math.abs(x) < 39.5 && z > -35.5 && z < 43.5)) continue; lamps.push([x, z]); }
   const pole = new THREE.CylinderGeometry(.1, .17, 7, 8), hd = new THREE.CylinderGeometry(.55, .36, 1.2, 6), cap = new THREE.ConeGeometry(.85, .7, 6);
   const iron = new THREE.MeshStandardMaterial({ color: 0x1b2230, metalness: .6, roughness: .5 }), glassM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.5, .62) }), snowM = new THREE.MeshStandardMaterial({ color: SNOW, roughness: 1 });
   group.add(instanced(pole, iron, lamps.map(([x, z]) => trs(x, floor + 3.5, z))), instanced(hd, glassM, lamps.map(([x, z]) => trs(x, floor + 7.5, z))), instanced(cap, snowM, lamps.map(([x, z]) => trs(x, floor + 8.4, z))));

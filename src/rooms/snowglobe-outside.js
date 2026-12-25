@@ -57,11 +57,11 @@ export function makeOutside(C, Rg, floor, envMap){
   // the base: turned walnut, brass rings, an engraved plate
   const wood = canvasTex(1024, 256, (x, w, h) => { x.fillStyle = '#5a2f1a'; x.fillRect(0, 0, w, h); const q = rng(5);
     for (let i = 0; i < 420; i++){ const y = q() * h, a = .05 + .16 * q(); x.strokeStyle = q() < .6 ? `rgba(24,9,4,${a})` : `rgba(168,98,52,${a * .8})`; x.lineWidth = .6 + 2.4 * q(); x.beginPath(); x.moveTo(0, y); for (let k = 0; k <= 16; k++) x.lineTo(k * w / 16, y + 5 * Math.sin(k * .8 + i * .1) + 3 * Math.sin(k * 2.1 + i)); x.stroke(); } }, { repeat: [6, 1] });
-  const r0 = ringR, prof = [[r0 - 4, 1], [r0 + 1.5, 1], [r0 + 3, -.5], [r0 + 3, -3], [r0 - 1, -5], [r0 - 2.5, -9], [r0 + .5, -13], [r0 + 3, -17], [r0 + 4, -30], [r0 + 8, -33], [r0 + 13, -35], [r0 + 14, -38], [r0 + 14, -44], [r0 + 11, -45.5]].reverse().map(([r, y]) => new THREE.Vector2(r, y));
+  const r0 = ringR, prof = [[r0 - 14, .1], [r0 + 1.5, 1], [r0 + 3, -.5], [r0 + 3, -3], [r0 - 1, -5], [r0 - 2.5, -9], [r0 + .5, -13], [r0 + 3, -17], [r0 + 4, -30], [r0 + 8, -33], [r0 + 13, -35], [r0 + 14, -38], [r0 + 14, -44], [r0 + 11, -45.5]].reverse().map(([r, y]) => new THREE.Vector2(r, y));
   const walnut = new THREE.MeshStandardMaterial({ map: wood, color: 0xffffff, roughness: .3, metalness: .1, envMap, envMapIntensity: .9, emissive: 0x2a1006, emissiveIntensity: .55 });
   const base = new THREE.Mesh(new THREE.LatheGeometry(prof, 128), walnut); base.position.set(C.x, baseTop, C.z); group.add(far(base));
   const brass = new THREE.MeshStandardMaterial({ color: 0xe0a94e, metalness: 1, roughness: .22, envMap, envMapIntensity: 1.5, emissive: 0x4a2806, emissiveIntensity: .5 });
-  for (const [r, y, k] of [[r0 + 1.6, .7, .8], [r0 - .4, -5.6, .5], [r0 + 12.4, -35.6, .8]]){ const m = new THREE.Mesh(new THREE.TorusGeometry(r, k, 10, 128), brass); m.rotation.x = Math.PI / 2; m.position.set(C.x, baseTop + y, C.z); group.add(far(m)); }
+  for (const [r, y, k] of [[r0 + 1.6, .7, .8], [r0 - .4, -5.6, .5], [r0 + 13.4, -35.6, 1]]){ const m = new THREE.Mesh(new THREE.TorusGeometry(r, k, 10, 128), brass); m.rotation.x = Math.PI / 2; m.position.set(C.x, baseTop + y, C.z); group.add(far(m)); }
   const plate = canvasTex(2048, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#f4d08a'); g.addColorStop(.5, '#c8913e'); g.addColorStop(1, '#8a5a1e'); x.fillStyle = g; x.fillRect(0, 0, w, h);
     x.strokeStyle = '#4a2c0c'; x.lineWidth = 8; x.strokeRect(34, 34, w - 68, h - 68); x.lineWidth = 3; x.strokeRect(54, 54, w - 108, h - 108); x.fillStyle = '#3a2008'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = '600 178px Georgia, serif'; x.fillText('ORCHESTRION', w / 2, h * .43); x.font = 'italic 84px Georgia, serif'; x.fillText('Carol of the Bells', w / 2, h * .73); });
@@ -126,6 +126,6 @@ export function makeOutside(C, Rg, floor, envMap){
   return { group, ringR: r0, tableY,
     update(t, camera, G, storm, warm, flash = 0){
       const d = camera ? Math.hypot(camera.position.x - C.x, camera.position.y - C.y, camera.position.z - C.z) : 0, k = Math.max(0, Math.min(1, (d - Rg + 6) / 14)), out = k * k * (3 - 2 * k);
-      nu.uIn.value = 1 - out; nu.uAur.value = G ? G.aurora(t) : 0; nu.uT.value = t; nu.uStorm.value = storm; nu.uWarm.value = warm; gu.uA.value = out; gu.uT.value = t; gu.uStorm.value = storm; gu.uSw.value = G ? G.swirl(t) : 0; gu.uFl.value = flash; tu.uT.value = t; spin.rotation.z = -(G ? G.key(t) : 0);
-      return out; } };
+      const w = Math.max(0, Math.min(1, (d - Rg + 14) / 30)); nu.uIn.value = 1 - w * w * (3 - 2 * w); nu.uAur.value = G ? G.aurora(t) : 0; nu.uT.value = t; nu.uStorm.value = storm; nu.uWarm.value = warm; gu.uA.value = out; gu.uT.value = t; gu.uStorm.value = storm; gu.uSw.value = G ? G.swirl(t) : 0; gu.uFl.value = flash; tu.uT.value = t; spin.rotation.z = -(G ? G.key(t) : 0);
+      const j = Math.max(0, Math.min(1, (d - Rg + 40) / 90)); return j * j * (3 - 2 * j); } };   // (the snow comes to the glass and goes from it slowly: seen from the table every flake is drawn larger)
 }

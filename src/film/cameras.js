@@ -81,8 +81,11 @@ const flat = c => [...c.eye, ...c.aim, c.fov];
 export const glidesInto = (cams, i) => i > 0 && !!cams[i] && !cams[i].shot && cams[i].move === 'glide' && !cams[i - 1].shot;
 /* the travel's velocity as it passes entry i: 0 where a move starts or ends (it eases), and through a chain
    of glides a monotone one (harmonic mean of the two slopes): no stop at each camera, no overshoot past it */
-function tangent(cams, i, k){
-  if (!glidesInto(cams, i) || !glidesInto(cams, i + 1)) return 0;
+function tangent(cams, i, k, carry){
+  const from = glidesInto(cams, i), to = glidesInto(cams, i + 1);
+  if (carry && from !== to && i > 0 && i < cams.length - 1){   // CARRY: a move that starts or ends on a cut is already under way there
+    const j = to ? i : i - 1; return .75 * (flat(cams[j + 1])[k] - flat(cams[j])[k]) / (cams[j + 1].beat - cams[j].beat); }
+  if (!from || !to) return 0;
   const h0 = cams[i].beat - cams[i - 1].beat, h1 = cams[i + 1].beat - cams[i].beat;
   const p = flat(cams[i])[k], d0 = (p - flat(cams[i - 1])[k]) / h0, d1 = (flat(cams[i + 1])[k] - p) / h1;
   if (d0 * d1 <= 0) return 0;
@@ -90,7 +93,7 @@ function tangent(cams, i, k){
   return (w0 + w1) / (w0 / d0 + w1 / d1);
 }
 /** THE FILM at `beat`: { i, shot } | { i, eye, aim, fov } | null (before the first entry: the director) */
-export function filmAt(cams, beat){
+export function filmAt(cams, beat, carry = false){
   let i = -1;
   while (i + 1 < cams.length && cams[i + 1].beat <= beat + EPS) i++;
   if (i < 0) return null;
@@ -99,8 +102,8 @@ export function filmAt(cams, beat){
   if (!glidesInto(cams, i + 1)) return { i, eye: a.eye, aim: a.aim, fov: a.fov };
   const b = cams[i + 1], h = b.beat - a.beat, s = clamp((beat - a.beat) / h, 0, 1), s2 = s * s, s3 = s2 * s;
   const A = flat(a), B = flat(b);
-  const v = A.map((p, k) => (2 * s3 - 3 * s2 + 1) * p + (s3 - 2 * s2 + s) * h * tangent(cams, i, k)
-    + (3 * s2 - 2 * s3) * B[k] + (s3 - s2) * h * tangent(cams, i + 1, k));
+  const v = A.map((p, k) => (2 * s3 - 3 * s2 + 1) * p + (s3 - 2 * s2 + s) * h * tangent(cams, i, k, carry)
+    + (3 * s2 - 2 * s3) * B[k] + (s3 - s2) * h * tangent(cams, i + 1, k, carry));
   return { i, eye: v.slice(0, 3), aim: v.slice(3, 6), fov: v[6] };
 }
 

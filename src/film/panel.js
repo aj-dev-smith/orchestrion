@@ -26,7 +26,7 @@ const store = (() => { try { return window.localStorage; } catch (e){ return nul
 const el = (tag, cls, txt, title) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; if (title) e.title = title; return e; };
 
 export function makeFilm({ host }){
-  let cams = [], id = null, sel = -1, on = false, undo = [], drawn = '', lastDirty = null;
+  let cams = [], own = null, carry = false, id = null, sel = -1, on = false, undo = [], drawn = '', lastDirty = null;
 
   /* ---- the pill + the strip ---- */
   injectStyles();
@@ -195,13 +195,16 @@ export function makeFilm({ host }){
   }
 
   return {
-    /** a song was built: its film (the user's own, else the one it came with). → is it a new song */
-    load(songId, shipped){
+    /** a song was built: its film (the user's own, else the one it came with). → is it a new song.
+        carries: the shipped film's moves are already under way at their cuts (filmAt's carry) */
+    load(songId, shipped, carries = false){
       const fresh = songId !== id;
-      if (fresh){ id = songId; undo = []; sel = -1; cams = loadFilm(store, id) ?? sanitizeFilm(shipped); }
+      if (fresh){ id = songId; undo = []; sel = -1; const mine = loadFilm(store, id); cams = mine ?? sanitizeFilm(shipped); own = mine ? null : cams; carry = carries; }
       return fresh;
     },
-    at: beat => filmAt(cams, beat),
+    at: beat => filmAt(cams, beat, carry),
+    /** the song's own film, untouched here */
+    get own(){ return cams === own && cams.length > 0; },
     /** put the film in the song a share link carries */
     shareable(S){ const { film, ...rest } = S; return cams.length ? { ...rest, film: encodeFilm(cams) } : rest; },
     get count(){ return cams.length; }, get on(){ return on; }, get cams(){ return cams; },
