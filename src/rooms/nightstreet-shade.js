@@ -14,11 +14,11 @@ export function makeU(){
   return { uMirror: { value: 0 }, uAgree: { value: 0 }, uAwake: { value: .2 }, uLamp: { value: 1 }, uLeaf: { value: 0 }, uTime: { value: 0 }, uStep: { value: 0 }, uFlood: { value: 0 },
     uWash: { value: v2(4) }, uStride: { value: new THREE.Vector2() }, uTr: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, 0, 0, 0)) },
     uR: { value: new Float32Array(24) }, uL: { value: new Float32Array(12) }, uShop: { value: new Float32Array(24) }, uShopC: { value: Array.from({ length: 24 }, () => new THREE.Vector3(1, .7, .4)) },
-    uClimb: { value: new THREE.Vector2(-99, 0) }, uBand: { value: new THREE.Vector2(-99, 0) }, uDim: { value: 1 }, uLevel: { value: .7 },
+    uClimb: { value: new THREE.Vector2(-99, 0) }, uBand: { value: new THREE.Vector2(-99, 0) }, uDim: { value: 1 }, uLevel: { value: .7 }, uPane: { value: 1 }, uAxle: { value: 0 },
     uAtlas: { value: null }, uSil: { value: null }, uCut: { value: -99 } };
 }
 export const HEAD = /* glsl */`
-  uniform float uMirror, uAgree, uAwake, uLamp, uLeaf, uTime, uStep, uFlood, uCut, uDim, uLevel; uniform vec2 uWash[4], uStride, uClimb, uBand; uniform vec4 uTr[3];
+  uniform float uMirror, uAgree, uAwake, uLamp, uLeaf, uTime, uStep, uFlood, uCut, uDim, uLevel, uPane, uAxle; uniform vec2 uWash[4], uStride, uClimb, uBand; uniform vec4 uTr[3];
   float sq(float x){ return x * x; }                                                           // (never pow(x, 2.): a negative base is undefined in GLSL)
   float h1(float x){ return fract(sin(x * 127.1) * 43758.5453); }
   float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -38,8 +38,9 @@ export const HEAD = /* glsl */`
     L *= .42 + .58 * uDim; L += lampLight(p, n);
     vec3 d = vec3(${NIGHT.LEAF.map(f).join(', ')}) - p; float r2 = dot(d, d); L += NEON * uLeaf * (max(dot(n, d) / sqrt(r2 + .01), 0.) * .8 + .12) * 1500. / (r2 + 900.);
     for (int i = 0; i < 3; i++){ vec3 e = uTr[i].xyz - p; float q = dot(e, e); L += vec3(1., .80, .52) * uTr[i].w * (max(dot(n, e) / sqrt(q + .01), 0.) * .9 + .1) * 150. / (q + 60.); }
+    { vec3 e = vec3(0., 23.2, -47.6) - p; float q = dot(e, e); L += vec3(.62, .80, 1.) * uAxle * (max(dot(n, e) / sqrt(q + .01), 0.) * .9 + .1) * 60. / (q + 14.); }      // a wheel on the rail joint
     if (uMirror > .5) L *= mix(vec3(.30, .52, .56), vec3(1.), uAgree);                        // (the city below is a cooler, darker town until the two agree)
-    float wr = 0.; for (int i = 0; i < 4; i++){ float q = (p.y - uWash[i].x) / 3.4; wr += uWash[i].y * exp(-q * q); }
+    float wr = 0.; for (int i = 0; i < 4; i++){ float q = (p.y - uWash[i].x) / 3.4; wr += uWash[i].y * exp(-q * q); } wr = wr / (1. + .5 * wr);                      // (a glow, however many notes are ringing: never a slab)
     float wall = smoothstep(.4, .7, abs(n.x)) * smoothstep(30., 44., abs(p.x)) * smoothstep(-210., -120., p.z), lq = (p.y - 1.) / 12., low = exp(-lq * lq);
     vec3 above = WARM * wr * 1.7 * uDim, below = (GAS * uStride.x * low * step(p.x, 0.) * 2.1 + ROSE * uStride.y * low * step(0., p.x) * 3.6) * uDim;
     vec3 both = above + WARM * (uStride.x + uStride.y) * low * .55 * uDim; L += wall * mix(uMirror > .5 ? below : above, both, uAgree);
@@ -88,10 +89,11 @@ export function cityMaterial(U){
         if (k == 5){ vec4 t = texture2D(uAtlas, vU); int s = int(vK.y + .5); float on = s < 24 ? uShop[s] : .3; c = t.rgb * (L * .8 + (.16 + 1.25 * on) * (s < 24 ? mix(vec3(1., .72, .42), uShopC[s], .25) : WARM)); }
         else if (k == 7) c = vC * vK.z * uLamp;
         else if (k == 12){ int s = int(vK.y + .5); float ph = fract((vU.x - floor(uStep * 4.)) / 3.); c += vec3(1., .72, .36) * (uShop[s] * (ph < .34 ? 1.7 : .16) + .05); }
-        else if (k == 8){ vec2 w = fract(vU); float n = floor(vU.x) + floor(vK.w * 9.); vec4 sil = texture2D(uSil, vec2((mod(n, 8.) + clamp(w.x * 1.15 - .075, .01, .99)) / 8., .5 + .5 * clamp(w.y, .01, .99)));
-          float fr2 = step(.05, w.x) * step(w.x, .95) * step(.05, w.y) * step(w.y, .96); c = mix(alb * .1, vec3(1., .56, .20) * (.70 + .40 * w.y) * mix(1., .045, sil.a), fr2); }
+        else if (k == 8){ vec2 w = fract(vU); float n = floor(vU.x) + floor(vK.w * 9.); vec4 sil = texture2D(uSil, vec2((mod(floor(h1(n * 3.7) * 8.), 8.) + clamp(w.x * 1.12 - .06, .01, .99)) / 8., clamp(w.y * .94 - .02, .005, .99) / 3.)); sil.a *= step(.22, h1(n * 7.3));      // (who rides the last train; some seats are empty)
+         
+          float fr2 = step(.05, w.x) * step(w.x, .95) * step(.05, w.y) * step(w.y, .96); c = mix(alb * .1, vec3(1., .56, .20) * (.44 + .66 * w.y) * mix(1., .06, sil.a), fr2); }
         else if (k == 9 && abs(N.y) < .5){ vec2 g = floor(vU), w = fract(vU); float r = h2(g + floor(vK.y)), on = smoothstep(.20, .24, w.x) * smoothstep(.80, .76, w.x) * smoothstep(.22, .26, w.y) * smoothstep(.82, .78, w.y), px = clamp(1. - fwidth(vU.x) * 1.4, 0., 1.);
-          float a = r < .10 + .30 * uAwake + .55 * uAgree ? mix(.16, .55, uAgree) + mix(.26, .6, uAgree) * h1(r * 19.) : 0., b = r > .86 ? .3 : 0.; float flash = 0.; for (int i = 0; i < 4; i++){ float z = (vW.y - uWash[i].x) / 2.8; flash += uWash[i].y * exp(-z * z); } a += flash * step(.4, h1(r * 91.)) * 1.3; a = max(a * (1. - .85 * min(1., uBand.y * 1.3)), rows(vW.y) * step(.2, h1(r * 53.))); b += (vW.x < 0. ? uStride.x : uStride.y) * step(.4, h1(r * 37.)) * step(vW.y, 22.) * 1.2; a *= uDim; b *= uDim;
+          float a = r < .10 + .30 * uAwake + .55 * uAgree ? mix(.16, .55, uAgree) + mix(.26, .6, uAgree) * h1(r * 19.) : 0., b = r > .86 ? .3 : 0.; float flash = 0.; for (int i = 0; i < 4; i++){ float z = (vW.y - uWash[i].x) / 2.8; flash += uWash[i].y * exp(-z * z); } a += flash * step(.4, h1(r * 91.)) * 1.3; a = max(a * (1. - .85 * min(1., uBand.y * 1.3)), rows(vW.y) * step(.2, h1(r * 53.))); b += (vW.x < 0. ? uStride.x : uStride.y) * step(.4, h1(r * 37.)) * step(vW.y, 22.) * 1.2; a *= uDim * uPane; b *= uDim * uPane;
           vec3 A = WARM * a, B = mix(GAS, ROSE, step(0., vW.x)) * b; vec3 pick = uMirror > .5 ? mix(B, max(A, WARM * b), uAgree) : mix(A, max(A, WARM * b), uAgree);
           c = alb * grime * L + pick * smoothstep(uCut - 2., uCut + 2., vW.y) * mix(.26, on, px) * 1.1; }
         c = haze(c, vW); if (k == 7) c = max(c, vC * vK.z * uLamp * .5);
@@ -110,17 +112,17 @@ export function windowMaterial(U){
     fragmentShader: HEAD + /* glsl */`
       varying vec4 vWn; varying vec2 vU; centroid varying vec3 vW, vT; varying vec3 vNn; uniform sampler2D uSil; uniform float uR[24], uL[12], uShop[24]; uniform vec3 uShopC[24];
       void main(){
-        float sd = vWn.z, a = 0., b = 0.; int r = int(vWn.x + .5), l = int(vWn.y + .5); bool shop = vWn.x > 99.;
+        float sd = vWn.z, a = 0., b = 0., struck = 0.; int r = int(vWn.x + .5), l = int(vWn.y + .5); bool shop = vWn.x > 99.;
         // a: its light over the street (the right hand's) · b: in the wet street (the left's)
         // (while they disagree whoever is merely up keeps a low light, so that a struck row is news; when they agree nearly everybody is up)
         if (shop){ int s = r - 100; a = .20 + uShop[s] * 1.1; b = .10 + (l >= 0 ? uL[l] * 1.5 : 0.); }
         else { bool who = vWn.w > -.5; float up = sd < .06 + .30 * uAwake + .55 * uAgree ? mix(.05 + .10 * uAwake, .55, uAgree) + mix(.14 + .16 * uAwake, .60, uAgree) * h1(sd * 77.) : 0.;
-          a = who ? (vWn.w < 7.5 ? .85 : mix(.30, .62, uAgree)) : up; b = sd > .80 && !who ? .20 : 0.;
-          // a storey is 3.3 slots high: the neighbours too, so that every note is somebody's whole row
-          if (vWn.x > -.5){ float n = max(uR[r], max(.92 * max(r > 0 ? uR[r - 1] : 0., r < 23 ? uR[r + 1] : 0.), .72 * max(r > 1 ? uR[r - 2] : 0., r < 22 ? uR[r + 2] : 0.))); a += n * (2.3 + 2.4 * uLevel); }
+          float dusk = smoothstep(.14, .52, uAwake); up *= .20 + .80 * smoothstep(.14, .46, uAwake); a = who ? (vWn.w < 7.5 ? mix(.24, .92, dusk) : mix(.16, .44, dusk) + .18 * uAgree) : up; b = sd > .80 && !who ? .20 : 0.;
+          // a storey is 3.3 slots high: a little of the neighbours too, so that every note is somebody's whole row and only one row is the brightest
+          if (vWn.x > -.5){ float n = max(uR[r], max(.62 * max(r > 0 ? uR[r - 1] : 0., r < 23 ? uR[r + 1] : 0.), .24 * max(r > 1 ? uR[r - 2] : 0., r < 22 ? uR[r + 2] : 0.))); a += n * (3.5 + 1.8 * uLevel); struck = n; }
           if (vWn.y > -.5) b += (uL[l] * 1.6 + (vW.x < 0. ? uStride.x : uStride.y) * 2.) * (.75 + .5 * uLevel);
           float q = rows(vW.y); a = max(a * (1. - .85 * min(1., uBand.y * 1.3)), q * 1.9); }
-        a *= uDim; b *= uDim;
+        a = min(a, mix(4.6, 2.7, uAgree)) * uDim * uPane; b *= uDim * uPane;
         vec3 dirT = vT; float zz = max(dirT.z, .02);
         vec2 back = vU + dirT.xy / zz * .55; vec2 cl = clamp(back, 0., 1.); float inside = step(abs(back.x - .5), .5) * step(abs(back.y - .5), .5);
         vec3 paper = mix(vec3(.85, .60, .36), vec3(.62, .66, .42), h1(sd * 13.)) * (.75 + .25 * step(.5, fract(cl.x * 7.)));
@@ -132,8 +134,11 @@ export function windowMaterial(U){
         if (shop){ float sh = fract(vU.y * 3.2), col = floor(vU.x * 15.), g = h2(vec2(col, floor(vU.y * 3.2) + sd * 40.)); float goods = step(sh, .20 + .55 * g) * step(.12, abs(fract(vU.x * 15.) - .5) * -1. + .5 + .06 * g) * step(vU.y, .93); room *= mix(1., .30 + .25 * g, goods); room *= 1. - .7 * smoothstep(.05, .03, sh); }
         float cur = h1(sd * 57.) > .45 && !shop ? smoothstep(.20, .24, abs(vU.x - .5) - .10 * (1. - vU.y) * (1. - vU.y) + .02) : 0.;
         vec3 lit = mix(room, cloth, blind); if (vWn.w < -.5) lit = mix(lit, vec3(.80, .52, .34) * (.55 + .25 * sin(vU.x * 70.)), cur * (1. - blind) * .8);
-        if (vWn.w > -.5){ float n = vWn.w < 7.5 ? mod(vWn.w + floor(uStep * 2.), 8.) : vWn.w; vec4 s = texture2D(uSil, vec2((mod(n, 8.) + clamp(vU.x, .01, .99)) / 8., (vWn.w < 7.5 ? .5 : 0.) + .5 * clamp(vU.y, .01, .99))); lit = mix(lit, vec3(.05, .025, .02), s.a * .96); }
+        if (vWn.w > -.5){ // somebody at the window (nightstreet-people.js). The dancers change their pose on every half beat; every other couple dances the other way round. A lamp stands behind the blind
+          bool dances = vWn.w < 7.5; float n = dances ? mod(vWn.w + floor(uStep * 2.), 8.) : vWn.w - 8., ux = dances && mod(vWn.w, 2.) > .5 ? 1. - vU.x : vU.x; vec4 s = texture2D(uSil, vec2((n + clamp(ux, .012, .988)) / 8., ((dances ? 2. : 1.) + clamp(vU.y, .012, .988)) / 3.));
+          vec2 lq = (vU - vec2(.5, .60)) * vec2(.8, 1.); lit = cloth * (.34 + 1.05 * exp(-dot(lq, lq) * 6.5)); lit = mix(lit, vec3(.050, .022, .014), s.a * .97); }
         vec3 tintA = shop ? vec3(1., .62, .28) : mix(vec3(1., .47, .14), vec3(1., .70, .34), h1(sd * 5.)), tintB = l >= 8 || (vWn.y < -.5 && vW.x > 0.) ? ROSE * 1.15 : GAS;
+        tintA = mix(tintA, vec3(1., .88, .62), .75 * smoothstep(.25, .8, struck) * (1. - .6 * uAgree));      // (a struck row burns whiter than one that is merely up)
         float both = max(a, b); vec3 la = tintA * a, lb = tintB * b, ag = tintA * both;
         vec3 e = uMirror > .5 ? mix(lb, ag, uAgree) : mix(la, ag, uAgree);
         vec3 V = normalize(cameraPosition - vW); float fr = .06 + .94 * pow(clamp(1. - dot(V, vNn), 0., 1.), 4.);

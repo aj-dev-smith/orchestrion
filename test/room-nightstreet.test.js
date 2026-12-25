@@ -6,6 +6,7 @@ import room from '../src/rooms/nightstreet.js';
 import { solveStreet, TRAIN, OFF, NR, NB, NL, SEGS } from '../src/rooms/nightstreet-score.js';
 import { DECK, track } from '../src/rooms/nightstreet-el.js';
 import { NIGHT } from '../src/rooms/nightstreet-shade.js';
+import { makeDress } from '../src/rooms/nightstreet-dress.js';
 import song, { _form as F } from '../src/album/tracks/maple-leaf.js';
 /* Maple Leaf Street (src/rooms/nightstreet.js): what is particular to it. The generic contract runs in test/room-contract.test.js. */
 const beat = 60 / song.bpm, loopBeats = song.melody.reduce((s, n) => s + n[1], 0), rollT = 2.6, P = rollT + loopBeats * beat + 1.2;
@@ -63,6 +64,20 @@ describe('The street: the train, the sign, the clock, the water', () => {
     expect(G.hour(at(177))).toBe(0); expect(G.hour(at(100))).toBeGreaterThan(0); let f = G.fall(-2.4); for (let t = -2.3; t < 2 * G.P; t += .1){ const q = G.fall(t); expect(q).toBeGreaterThan(f); expect(q - f).toBeLessThan(6); f = q; }
     expect(G.flood(at(F.LAST))).toBe(0); expect(G.flood(G.P - .1)).toBeGreaterThan(.98); expect(G.flood(G.P + .001)).toBeGreaterThan(.98); expect(G.flood(G.P + 3)).toBe(0);
   });
+  it('the club gets its name a word at a time: MAPLE with the band, LEAF with the train, CLUB on the downbeat of the peak', () => {
+    [F.TUTTI, F.C, F.D2].forEach((b, i) => { expect(G.word(i, at(b) - .01)).toBe(0); expect(G.word(i, at(b) + 1)).toBeGreaterThan(.9); expect(G.word(i, G.P - .01)).toBeLessThan(.02); });
+  });
+  it('the flood runs from the drain to the kerbs: from nothing on the last chord, over the kerbs before the marble is gone, never back', () => {
+    const o = [0, 0], K = 41; expect(G.front(at(F.LAST), o)).toEqual([0, 0]); let r = 0; for (let t = at(F.LAST); t < G.P; t += .02){ G.front(t, o); expect(o[0]).toBeGreaterThanOrEqual(r); expect(o[1]).toBeGreaterThanOrEqual(0); r = o[0]; }
+    expect(G.front(at(F.LAST + .5), o)[0]).toBeLessThan(12); expect(G.front(at(178), o)[0]).toBeGreaterThan(K);
+  });
+  it('the marble leaves a ring where it comes in and one where it goes out, on its own two beats', () => {
+    [song.world.marble.pad, song.world.marble.drain].forEach((m, i) => { const t = at(m[3]); expect(G.mark(i, t + .001)).toBeLessThan(.01); expect(G.mark(i, t + .5)).toBeGreaterThan(.2); expect(G.mark(i, t - .05)).toBe(1); });
+  });
+  it('every shot starts with a cut, in order, and the camera never stands in a wall; the windows are only ever held back a little', () => {
+    let b0 = -99; song.film.forEach(([b, k, x, , z], i) => { expect(b).toBeGreaterThan(b0); b0 = b; if (z > -40) expect(Math.abs(x), `shot at ${b}`).toBeLessThan(45); if (!i) expect(k).toBe('c'); });
+    for (let b = 0; b < F.END; b += .25) expect(G.pane(at(b))).toBeGreaterThan(.6);
+  });
   it('any other song works too: no directions, no drums, no cues at all', () => {
     for (const c of [CUES, { ...CUES, drums: null }, null, undefined]){ const g = solveStreet(c); for (const t of [-2, 0, 5, 40]){ for (const k of ['agree', 'awake', 'rain', 'fall', 'flood', 'clock', 'hour', 'axle']) expect(Number.isFinite(g[k](t)), k).toBe(true); expect(Number.isFinite(g.seg(2, t))).toBe(true); g.train(t).forEach(s => expect(Number.isNaN(s)).toBe(false)); } }
   });
@@ -74,5 +89,12 @@ describe('The street: built', () => {
     const street = b.group.children.find(o => o.name === 'nightstreet:street'), seen = [], cam = new THREE.PerspectiveCamera(50, 1.6, .1, 500); cam.position.set(0, 5, 40); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true); street.updateMatrixWorld(true);
     const r = { getRenderTarget: () => null, setRenderTarget(){}, render(){ seen.push(U.uMirror.value); }, clear(){}, autoClear: true, xr: { enabled: false }, shadowMap: { autoUpdate: false }, state: { buffers: { depth: { setMask(){} } }, viewport(){} } };
     expect(U.uMirror.value).toBe(0); street.onBeforeRender(r, null, cam); expect(seen).toEqual([1]); expect(U.uMirror.value).toBe(0); disposeTree(b.group); b.dispose();
+  });
+  it('the machines wear the street\'s light while the room is on show, and get their own back when it is not', () => {
+    const scene = new THREE.Scene(), room = new THREE.Group(), blue = new THREE.Texture(), navy = new THREE.MeshStandardMaterial({ color: 0x141c3a, envMap: blue }), trim = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0xffffff, emissiveIntensity: .9 }), red = new THREE.MeshStandardMaterial({ color: 0xa02018 }), key = new THREE.DirectionalLight(0x8899ff, .5), sky = new THREE.AmbientLight(0x6e5644, 1.15);
+    key.position.set(1, 2, 3); for (const m of [navy, trim, red]) scene.add(new THREE.Mesh(new THREE.BufferGeometry(), m)); scene.add(room, key, sky);
+    const own = () => JSON.stringify([navy.color, trim.emissive, red.color, key.color, key.intensity, key.position.toArray(), sky.intensity, navy.envMap === blue]), was = own(), D = makeDress(scene, room, null, blue);
+    room.visible = true; D.light(1); expect(navy.color.b).toBeLessThan(navy.color.r); expect(trim.emissive.b).toBeLessThan(trim.emissive.r * .5); expect(red.color.getHex()).toBe(0xa02018); const lit = key.intensity; D.light(0); expect(key.intensity).toBeLessThan(lit * .3);
+    room.visible = false; expect(own()).toBe(was); D.light(1); expect(own()).toBe(was); room.visible = true; D.light(1); expect(own()).not.toBe(was); const late = new THREE.MeshStandardMaterial({ color: 0x141c3a }); expect(D.light(1)).toBe(false); scene.add(new THREE.Mesh(new THREE.BufferGeometry(), late)); expect(D.light(1)).toBe(true); expect(late.color.b).toBeLessThan(late.color.r); D.dispose(); expect(own()).toBe(was); expect(late.color.getHex()).toBe(0x141c3a);
   });
 });

@@ -61,31 +61,3 @@ export function signAtlas(){
     x.fillStyle = bg; x.fillRect(X, Y, cw, rh); x.strokeStyle = ink; x.lineWidth = 3; x.strokeRect(X + 12, Y + 12, cw - 24, rh - 24); x.lineWidth = 1.5; x.strokeRect(X + 20, Y + 20, cw - 40, rh - 40);
     let s = 74; const font = () => { x.font = `700 ${s}px "Bodoni 72", "Didot", "Playfair Display", Georgia, serif`; }; font(); const m = x.measureText(t)?.width || 600; s = Math.min(74, s * (cw - 110) / m); font(); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgba(0,0,0,.5)'; x.fillText(t, X + cw / 2 + 4, Y + rh / 2 + 7); x.fillStyle = ink; x.fillText(t, X + cw / 2, Y + rh / 2 + 3); }); });
 }
-
-/* ---- the PAPER PEOPLE: 8 × 2 cells, black on clear. Row 1 (top): one couple in eight poses of a cakewalk; row 0:
-   a pianist, a reader, a woman with a fan, a cornet player, a cat, a man shaving, a child at the glass, a dressmaker ---- */
-export function peopleAtlas(){
-  const S = 256; return canvasTex(S * 8, S * 2, (x) => {
-    x.strokeStyle = x.fillStyle = '#000'; x.lineCap = x.lineJoin = 'round';
-    const line = (w, ...p) => { x.lineWidth = w; x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); };
-    const blob = (cx, cy, rx, ry = rx, a = 0) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, a, 0, 7); x.fill(); };
-    const shape = (...p) => { x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 4) x.quadraticCurveTo(p[i], p[i + 1], p[i + 2], p[i + 3]); x.closePath(); x.fill(); };
-    const cell = (i, r, f) => { x.save(); x.beginPath(); x.rect(i * S, r * S, S, S); x.clip(); x.translate(i * S, r * S); f(); x.restore(); };
-    for (let i = 0; i < 8; i++) cell(i, 0, () => { const p = i / 8 * Math.PI * 2, bob = 5 * Math.abs(Math.sin(p)), k = Math.sin(p), lean = -10;   // they lean back and step high
-      const mx = 88, my = 128 + bob; line(24, mx + lean, my - 46, mx, my + 16); blob(mx + lean - 1, my - 40, 17, 22, -.2); blob(mx + lean - 4, my - 78, 12, 14); x.fillRect(mx + lean - 21, my - 96, 34, 5); x.fillRect(mx + lean - 14, my - 120, 21, 26);
-      const leg = (a, w) => { const kx = mx + 16 + 26 * a, ky = my + 52 - 30 * Math.max(0, a); line(13, mx, my + 14, kx, ky); line(10, kx, ky, kx + 6 + 14 * Math.max(0, a), ky + 46 - 6 * Math.max(0, a)); line(9, kx + 6 + 14 * Math.max(0, a), ky + 46 - 6 * Math.max(0, a), kx + 22 + 16 * Math.max(0, a), ky + 44 - 12 * Math.max(0, a)); void w; }; leg(k, 1); leg(-k, 1);
-      shape(mx - 14, my - 10, mx - 34, my + 14, mx - 26, my + 34, mx - 8, my + 30, mx + 4, my + 10);                                        // coat tails
-      line(9, mx + lean, my - 52, mx - 34, my - 30 - 8 * k, mx - 48, my - 62 - 10 * k); line(3.5, mx - 48, my - 100 - 10 * k, mx - 48, my - 20 - 10 * k);     // the cane, held up
-      const wx = 168, wy = 128 + bob; line(9, mx + lean, my - 50, (mx + wx) / 2, my - 36, wx - 8, wy - 48);                               // arm in arm
-      line(17, wx - 6, wy - 46, wx, wy + 2); blob(wx - 6, wy - 42, 14, 19, -.15); blob(wx - 9, wy - 76, 11, 13); blob(wx - 9, wy - 90, 26, 6, -.12); blob(wx - 2, wy - 97, 13, 8, -.1); line(4, wx + 6, wy - 100, wx + 22, wy - 114, wx + 30, wy - 104);
-      shape(wx - 10, wy - 4, wx - 34 + 8 * k, wy + 50, wx - 40 + 12 * k, wy + 112, wx + 10, wy + 122, wx + 58 + 8 * k, wy + 108, wx + 46, wy + 40, wx + 30, wy + 6, wx + 18, wy - 12, wx + 8, wy - 4);
-      line(8, wx, wy - 50, wx + 30, wy - 40 + 6 * k, wx + 44, wy - 66 + 8 * k); });
-    cell(0, 1, () => { x.fillRect(20, 92, 58, 164); x.fillRect(66, 146, 34, 14); x.fillRect(28, 78, 44, 6); line(30, 168, 128, 160, 196); blob(166, 122, 20, 28); blob(158, 74, 17, 20); shape(140, 66, 144, 46, 162, 48, 182, 50, 178, 74); line(12, 162, 112, 132, 144, 98, 142); line(12, 168, 116, 140, 152, 104, 144); x.fillRect(136, 208, 60, 10); line(8, 146, 214, 142, 256); line(8, 188, 214, 192, 256); });
-    cell(1, 1, () => { blob(130, 150, 34, 52); blob(128, 78, 18, 22); x.fillRect(100, 58, 56, 6); x.fillRect(110, 34, 36, 26); shape(76, 150, 100, 130, 126, 146, 152, 130, 180, 150, 180, 170, 176, 190, 152, 176, 126, 190, 100, 176, 80, 190, 76, 170, 76, 150); x.fillRect(90, 180, 80, 80); });
-    cell(2, 1, () => { shape(96, 256, 92, 176, 112, 140, 104, 108, 126, 100, 150, 104, 146, 140, 170, 180, 166, 256); blob(126, 72, 17, 21); blob(126, 50, 22, 14); blob(140, 40, 10, 9); line(12, 110, 112, 84, 142, 88, 104); x.beginPath(); x.moveTo(88, 108); x.arc(88, 108, 42, -2.7, -.9); x.closePath(); x.fill(); });
-    cell(3, 1, () => { shape(92, 256, 88, 160, 100, 116, 126, 104, 152, 116, 164, 160, 160, 256); blob(122, 78, 17, 21); line(11, 104, 122, 82, 128, 80, 96); line(11, 146, 122, 110, 134, 76, 100); line(7, 104, 88, 44, 92); shape(46, 92, 34, 90, 24, 72, 24, 92, 24, 112, 34, 96, 46, 96); x.lineWidth = 6; x.beginPath(); x.ellipse(76, 98, 16, 9, 0, 0, 7); x.stroke(); });
-    cell(4, 1, () => { x.fillRect(0, 232, 256, 24); shape(92, 234, 84, 176, 118, 156, 150, 150, 158, 190, 164, 220, 158, 234); blob(112, 140, 21, 19); shape(94, 132, 92, 112, 98, 112, 108, 120, 110, 126); shape(116, 124, 124, 112, 130, 112, 134, 124, 132, 136); line(9, 156, 226, 196, 222, 200, 190, 186, 176); });
-    cell(5, 1, () => { shape(96, 256, 90, 170, 104, 122, 128, 112, 154, 122, 166, 170, 160, 256); blob(124, 82, 18, 22); line(12, 146, 128, 176, 146, 146, 96); line(5, 146, 96, 134, 88); line(12, 104, 128, 78, 160, 84, 190); x.lineWidth = 7; x.beginPath(); x.ellipse(56, 90, 16, 24, 0, 0, 7); x.stroke(); });
-    cell(6, 1, () => { x.fillRect(0, 226, 256, 30); shape(100, 230, 96, 190, 112, 172, 128, 164, 146, 172, 160, 190, 156, 230); blob(128, 142, 22, 23); line(10, 106, 182, 84, 160, 82, 128); blob(82, 122, 9, 12); line(10, 150, 182, 168, 206, 160, 226); });
-    cell(7, 1, () => { line(6, 74, 256, 74, 190); shape(44, 206, 60, 160, 56, 130, 50, 100, 74, 96, 98, 100, 92, 130, 88, 160, 104, 206); blob(74, 86, 6, 8); shape(136, 256, 132, 176, 150, 140, 142, 112, 162, 104, 182, 110, 178, 142, 200, 180, 196, 256); blob(160, 78, 16, 20); blob(168, 62, 16, 12); line(11, 148, 118, 120, 138, 98, 126); }); }, { mips: true });
-}

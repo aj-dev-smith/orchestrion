@@ -38,7 +38,7 @@ songTime of beat b = 2.6 + .625 b. Straight sixteenths; a tied sixteenth is the 
 - **The marble's tune** (Eb 1½ Ab ½ G 1 Eb 1 | F 3 C 1) fits Joplin's own harmony at 72: I, V7, I (F is the sixth), V7 (F the ninth, C the thirteenth), and C
   falls to the C flat of his next bar. One change to him: the passing A natural octave at 73.5 is left out there.
 - **The stride is split**: an octave's lower note is the string bass, its upper note the grand; the chords are the grand's and the banjo's. The grand is
-  limited to 20 strings and 384 notes, the horns to 12 pitches and 320 notes: the part is at 20 / 377 and 12 / 317. Adding any note to either will silently drop another.
+  limited to 20 strings and 384 notes, the horns to 12 pitches and 320 notes: the part is at 20 / 377 and 12 / 297. Adding any note to either will silently drop another.
 - The horns' `Fm` at the tie in D (130.75 …) is Joplin's C and F over the middle of the bar, voiced so that no D flat rubs against the C.
 - **D, D9, D2 are three choruses**, not one three times: no marimba roll at 128, the full figure at D9, off-beat dyads and the staircase's call and answer at D2.
 - The kit's brushes breathe over four bars; ride only on 0, .5, .75 so the trio skips without shuffling.
@@ -51,27 +51,34 @@ songTime of beat b = 2.6 + .625 b. Straight sixteenths; a tied sixteenth is the 
 ## For the room and the film: `world`
 `strains`, `train` [beat, length], `climb`, `clock` [beat, note], `rain` [beat, amount], `windows` (= `LEVEL`), `stops` (every tutti hit),
 `harmony` [beat, chord] by eighths,
+`words` [three beats] (the club's name), `pane` [beat, 0..1] (how much window light a high view wants), `marble` {port, pad, drain} (places from `album-shoot info`; pad and drain carry their beats),
 `bands` [beat, height 0..1] (B's falling octaves as rows of windows), `blink` [from, to, floor] (the street goes dark between hits). Machines on stage: belt (2 voices), dulcimer, bass, strum, horns, marimba, staircase, bells, kalimba, drums.
 
 ## The room: `nightstreet` (Maple Leaf Street)
 A wet street after midnight. The city above the water plays the right hand (a note is a row of warm windows, pitch is height); its reflection plays the
 left hand (bass: the left wall, gas green; chord: the right wall, rose). The same windows, two hands. They disagree until `STOP`, step together on its four hits, and are one city from `D2`.
 - Pure score: `src/rooms/nightstreet-score.js`. `world.hands`, `agreeOn`, `last`, `end`, `tune`, `awake` feed it, beside the fields above.
-- The train on the viaduct: a car a beat. The leaf: one neon tube a strain (8, 40, 72, 96, 128, 160). The clock tower: the marble's six notes light six windows.
+- The train on the viaduct: a car a beat. The leaf: one neon tube a strain (8, 40, 72, 96, 128, 160); under it the club's name, a word at a time: MAPLE 24, LEAF 96, CLUB 160 with the stem. The clock tower: the marble's six notes light six windows.
   The crossing is a keyboard of 88 keys, both hands on it. After the last chord the street floods to one mirror.
 - At a stop the whole street goes to a tenth between two hits (`dim`). A climb lights the wall a rung at a time and holds until the band is in (`climb`). A drop off the viaduct is a left-hand note (`drip`).
 - The train's own light is dark at the moment two trains are equally near, so it never jumps (tested).
-- The machines stand on brownstone, iron and planks with an amber gas-pipe edge (`footMaterial`, `streetStyle`). Their own white trim, lacquer and navy belong to `src/instruments/*`.
+- The machines stand on brownstone, iron and planks with an amber gas-pipe edge (`footMaterial`, `streetStyle`) in a pool of gaslight that answers their strikes, stronger from `TUTTI`.
+- **`nightstreet-dress.js`**: machines come lit for a blue studio. While this room is the one on show they mirror this street (one 256 px cube, drawn once), the page's own two directional
+  lights stand at the kerb, blue steel and white trim become brown and gas amber, and the stage goes dark with the town at a stop. All of it is put back when the group's `visible` goes false or on dispose (tested).
+  Values only: no lamp and no shader program is added; what an instrument animates (`emissiveIntensity`) is not touched.
+- **`nightstreet-people.js`**: the paper people. A couple in the eight poses of a cakewalk, one per half beat, the kick on the off-beat; neighbours who are not dancing; who rides the train.
+- A wheel on the rail joint throws a blue-white spark on the beat and a sixteenth later (`axle`), and the car dips. The marble leaves a gold ring on the water at both ends (`mark`).
+- The flood comes out of the marble's drain and reaches the kerbs in 1.2 s (`front`). A brass gutter carries the marble's port under the railway from the spine (`gutter`).
 - The mirror pass skips still parts under .42 u (`restage`): calls at beat 10 1549 to 1361, at 160.5 1699 to 1455.
 - Where: water y -5.5; walls x +-46 (kerb 39.5); crossing street z -40..-67; viaduct deck y 22.5; leaf (0, 46, -58.5); clock (35, 63, -150); keyboard z 45.6..56.6.
 - The marble, with this `stage`: port (.79, 13.45, -3.63), pad (.79, 3.01, -5.03), drain (1.5, -5.5, -4.03).
 
 ## The film (`FILM` in the track file; `filmCarry: true`)
-48 shots, one cut per phrase or half phrase, a move in all but the opening hold. In beats:
-- **−9** the marble falls port → pad → magnet, then a pull back to the whole street and the first train · **4** grand, down its strings · **8** the two cities at the waterline, the mirror over half the frame (the picture's thesis) · **16** belt · **20** the climb: marimba and the wall · **22.25** staircase · **24** the band from high right · **28** kit · **32** horns · **36** bass · **40** the train head-on · **44–56** marimba, banjo, belt · **56** horns to the leaf
-- **62** the facade's four octaves, a row a hit · **64** toms · **68** the crossing played as a keyboard · **72** tubular bells · **73.45** the clock tower's six windows · **80** kalimba · **84** up the wall to the roofs · **88, 92** horns, bass (one ball, one string) · **96** train under the leaf
-- **103** Cornet Theatre · **107–116** marimba, ride and kit · **116** the couple in the window · **120** the grand's strings · **122–152** belt, roofs, marimba, horns, belt, kit, crossing · **152** low, leaf and belt together · **155** along the water to the plates
-- **158, 158.5, 159, 159.5** the four stop hits: each a step back at the waterline, dark between; it runs on through **160** (the two cities agree) to a wide by 165 · **165** staircase from above · **168** the couple again, close (claps) · **170** kit and belt · **172** a dive from the roofs · **175** the flood, then down with the marble to the drain.
+One cut per phrase or half phrase, a move in all but the opening hold. In beats:
+- **−9** under the port: the marble falls out of its gutter to pad and magnet, then a pull back to the whole street and the first train · **4** along the grand's keys and hammer balls, PIANOS & ORGANS behind · **8** the two cities at the waterline (the picture's thesis) · **16** belt · **20** the climb: marimba and the wall · **22.25** staircase · **24** the band from high right, MAPLE comes on · **28** kit · **32** horns · **36** bass · **40** the train head-on · **44** along the marimba's bars · **48, 52** banjo, belt · **56** horns to the leaf
+- **62** the facade's four octaves, a row a hit · **64** toms · **68** the crossing played as a keyboard · **72** tubular bells · **73.45** the clock tower's six windows · **80** kalimba · **84** up the wall to the roofs · **88, 92** horns, bass · **96** train, spark and LEAF
+- **103** Cornet Theatre · **107** two mallets, close · **112** ride and kit · **116** the couple in the window between a cat and a pianist · **120** stop-time seen in the street, past the grand · **122** belt · **128** over the grand from the roofs · **132** banjo · **136** horns · **140** up the belt to the leaf · **144** kit · **148** the crossing from the bass end · **152** low, leaf and belt together · **155** the bass balls, close, no water in sight
+- **158, 158.5, 159, 159.5** the four stop hits: each a step back at the waterline, dark between · **160** cut up over the belt: the stem and CLUB are struck, the two cities agree · **165** up the staircase to the Cornet Theatre · **168** the other couple · **170** kit and belt · **172** down from over the band · **175** the flood runs out of the drain, then down with the marble, past the pad's pole, to the gold ring.
 
 Things to know:
 - **Render it with `--secs 117.25`.** The marble is released at beat 176.63 and gone at 179.01. `album-shoot film` and `sound` without `--secs` take P seconds from −2.2 s and stop at beat 176.4, before the way out.
@@ -79,4 +86,7 @@ Things to know:
 - `master.fade` is the PICTURE's fade to black at P: .35 s, so that the drain is seen (1.4 s hid it).
 - `nightstreet-footing.js` has a `flush` hook for the belt: its kerb stops short of the drain, which it used to cut in two.
 - **Shader rules this film found, frame by frame.** (1) A wall seen dead edge-on gave one NaN pixel, and the bloom made a black square of it: the world position is a `centroid` varying and every colour goes through `sane()`. (2) Never `pow(x, 2.)` with an x that can be negative (undefined in GLSL; it blanked every shop front as soon as the compiler took it at its word): use `sq()`.
-- Sound of the whole take at 117.25 s: −16.3 LUFS, −1.1 dBTP, LRA 7.5; loudest from 160. Measured, not listened to.
+- The belt's machine is replaced when its plan arrives from the workers, and nothing tells the room: `makeDress` compares who is on stage every frame and dresses the newcomer (it stayed blue before).
+- Mirror and picture together: 1260–1510 draw calls in the wide shots, 176 at the dancers (1280 × 720).
+- Sound of the whole take at 117.25 s: −16.3 LUFS, −1.4 dBTP, LRA 7.8. By 16 beats from 0: −22.8 −17.9 −16.5 −16.6 −18.1 −19.0 −17.7 −16.6 −15.3 −15.0 −13.3. Measured, not listened to.
+- A stray G sharp pluck at 177.65 is `src/album/hero.js`: the next lap's pad strike fires while this lap's marble is still on its way out.
