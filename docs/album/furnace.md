@@ -6,8 +6,8 @@ Song: `src/album/tracks/furnace.js` (`_form` exports every section's beat). The 
 
 ## Form
 
-Bar m = beats 4m to 4m + 4. LUFS = measured over the section in the finished mix, just before the last small
-change (which only lowered the belt and the master in TUNE and LAST).
+Bar m = beats 4m to 4m + 4. The LUFS column is from the
+first version; revision 1 moved single sections by up to 1.5 dB (integrated -15.8, see Sound).
 
 | section | beat | bars | Verdi | what happens | LUFS |
 |---|---|---|---|---|---|
@@ -62,18 +62,25 @@ D flat major, the key of track 8.
 
 ## Sound
 
-`album-shoot sound`: integrated -15.9 LUFS, true peak -2.0 dBFS, LRA 11.6. The guitar was already at full
-gain, so weight came from raising `master.trim` and lowering everyone else in `mix`; the arc between sections is
-drawn in `master.gain`. Alone, in DIES: kit -19.7, belt -20.4, organ -23.6, guitar -23.9, horns -26.4.
-In TUNE: chimes -26.0, belt -27.7. Measured only: nobody has listened to it on speakers yet.
+`album-shoot sound`, revision 1: integrated -15.8 LUFS, true peak -1.9 dBFS, LRA about 11.7. Weight came from
+`master.trim` and from lowering everyone else in `mix`; the arc between sections is drawn in `master.gain`. **`master.gain`
+is only in the rendered film, not in the live page.** Measured only: nobody has listened to it on speakers yet.
 
-Known: the marimba solver plays 23 of 655 notes past its carriage limits, the pogo has 1 overrun. All are heard on time.
+What revision 1 made true, and how it was measured:
+
+- The great drum's answer (beats b+1, b+3 of HAM2, WAIL2, DIES) is the loudest low end: its strongest partial between 37 and 98 Hz is 5 to 12 dB over the chord's a beat before.
+- HAMMERS: v .74 to 1 over 18 blows, a machine added at 6, 10 and 14; the gate is .36 beat, and `AIR` in `master.gain` lets the
+  whole mix breathe out 2.4 dB on each half-beat up to the stentato. Blow over half-beat, beats 140-155: 4 to 6.5 dB (was 1.5 to 3).
+- The lead's pitch is among the two loudest on every note of a beat or more in SOLVET, BREAK and FLASH, and within 4 dB of the top in DIES.
+- FLASH is 1.3 dB over BREAK. G3 was cleared out of the chords (it masked every G minor wail).
+
+Known: the marimba solver plays 22 notes past its carriage limits, the pogo has 1 overrun. All are heard on time.
 
 ## For the room and the film
 
 `song.world` (all in beats): `form`; `blows` [beat, force], the 8 hammer chords; `answers`, the great drum off the
-beat; `walk` [beat, length], the 22 blows from 138 (a quarter each, the last four 1.25 beats); `falls` [beat, length]; `pour` [161, 3];
-`sparks`, the three chromatic flights; `heat` [beat, 0..1], how hot the core is.
+beat; `crown` [beat, force, 'all'?], a ram stroke for every loud crash that had none; `pulse`, the drum alone (EBB to TUNE), a lift of the ball's light; `flash`, every furnace on the wall thrown open (E major); `walk` [beat, length], the 22 blows from 138 (a quarter each, the last four 1.25 beats); `falls` [beat, length]; `pour` [161, 3];
+the three chromatic flights run up both stairs (in `falls1`, `falls2`); `heat` [beat, 0..1], how hot the core is.
 
 Moments: 41 (the first off-beat answer), 96 (everything stops), 161 (the pour, the loudest bar), 196 (the lights
 go out at once), 260 (the bell). `album.note` is G4.
@@ -87,10 +94,13 @@ the ball, is worked out in every shader (`furnace-light.js`), and `mood`'s two f
 | what | played by |
 |---|---|
 | black shell cracks open | the four chords, beats 0 2 4 6, a quarter each |
-| five steam hammers over the ball (rams 0-3 at 128, 52, 170 and 10 degrees; the Maul at 90) | `blows` go round the rams, `answers` are the Maul, `walk` marches 2 0 1 3. 66 blows |
-| the ball turns between blows | solved backward: each crater of the finished face lies under its hammer when it lands |
+| five steam hammers over the ball (rams 0-3 at 128, 52, 170 and 10 degrees; the Maul at 90) | `blows` go round the rams, `answers` are the Maul, `walk` marches 2 0 1 3, `crown` fills in. 82 blows |
+| the ball turns between blows | solved backward: each crater of the finished face lies under its hammer when it lands; never over 3.5 rad/s (now 2.5) |
 | wall of furnace mouths, a terrace a semitone | `choir`: every note of the belt, horns and organ, open as long as it is held |
-| two stairs of 14 basins, a semitone a step | `falls1` (the tune), `falls2` (the voice under it); a slide on the unison runs; both flood at the pour, 161 |
+| two stairs of 14 basins, a semitone a step | `falls1` (the tune), `falls2` (the voice under it); a slide on the unison runs |
+| the pour: crucibles tip 63 degrees, a sheet of metal, a front that goes down 14 basins | `pour` [161, 3]: basin 0 at 161.4, basin 13 at 163.8, the sow runs flood on 164 |
+| casting beds between the band and the wall: a row of moulds poured each bar, cooling for eight | the bar line |
+| every mouth of the wall at once | `flash`: 128 and 133 to 135 |
 | runners in the sand to every machine | a slug of metal reaches each machine's pad on its strike |
 | heat, draught, embers, fog | `heat` |
 | last turn, 200 to 248 | `face`: seas, then Tycho's rays, come round to us as it cools |
@@ -119,22 +129,24 @@ For track 8: `solveFurnace(cues).hits` holds every crater (`p` a unit vector on 
 
 # The film
 
-`FILM` in the track file, `filmCarry: true`: 45 shots, every one a move, beats -14 to 279.3.
+`FILM` in the track file, `filmCarry: true`: 49 shots, every one a move, beats -14 to 279.3.
 
 | beats | shots |
 |---|---|
-| -14 .. 0 | the marble falls from its port, pad, magnet; the black shell close, embers in the cracks |
-| 0 .. 16 | one long pull back while four blows open the ball a quarter each; the belt in front of it |
-| 16 .. 39.5 | theremin; down the left stair with the wail; staircase; the slide, from the stair's top |
-| 39.5 .. 48 | HAM2, a cut a chord half a beat early: crown and Maul, kit, guitar, the ball |
-| 48 .. 104 | horns, from behind the ball, theremin, marimba, right stair, wheel, horns under the ball, then one still wide for the SWELL |
-| 104 .. 135.5 | guitar, rise beside the ball, organ, rise behind the stair, the ball |
-| 135.5 .. 161 | the march, a cut a bar: kit, crown, guitar, ram, horns; the stentato pulls back 76 u |
-| 161 .. 190 | the pour from high up; metal running to every pad; theremin, bass, belt |
+| -14 .. 0 | port, pad and magnet beside the dark belt, the wall banked to embers; the black shell close |
+| 0 .. 16 | one long pull back while four blows open the ball a quarter each; the belt from its right side, then its left |
+| 16 .. 39.5 | the band under the ball with the rams in frame; down the left stair with the wail; staircase; the slide over the casting beds |
+| 39.5 .. 48 | HAM2, a cut a chord: crown and Maul, kit, guitar with ram 2 and the Maul over it, the ball |
+| 48 .. 104 | horns, from behind with the ram in frame, theremin, marimba, the slide coming at the lens, wheel, horns, one still wide for the SWELL |
+| 104 .. 135.5 | guitar; a skim down the ball's skin; organ; the stair's row of basins; the white wall; the ball against it |
+| 135.5 .. 161 | the march, a cut a bar: kit, crown, ram, crown again, horns; the stentato pulls back 76 u |
+| 161 .. 190 | under one crucible, then the hall as both fronts come down; metal to every pad; six beats on the Maul; bass, belt from the side |
 | 190 .. 252 | the lights go out inside one take (196); the turn (210 to 232, 240 to 252), the marimba between |
-| 252 .. 268 | the drum under the cold ball; the bells; the moon turning silver |
+| 252 .. 268 | the drum under the cold ball; the bells; the moon through its temper colours to silver |
 | 268 .. 279.3 | one take: last note, magnet, the drop, close over the tap hole |
 
 - **main.js holds the picture of songTime 0 (beat -6.93) through the count-in** (`filmBeat` clamps t < 0), so the marble's fall is seen from one fixed
   pose; it was chosen to hold port, pad and magnet. Were the clamp lifted, the shot already moves from beat -14.
 - **A film from -2.2 needs `--secs 109.5`**: without it `shootFilm` stops 2.2 s early, before the drain.
+- The room borrows the house's two directional lights while it is drawn (`lend` in furnace.js: the key shines from the ball) and gives
+  them back in the ball's `onAfterRender`. Anything drawn by a different renderer path must keep that callback.
