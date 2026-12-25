@@ -20,9 +20,9 @@ or later arrangement was used, and no words.
 | 78–102 | `danceAll` | the same eight bars, tutti, with the running fourths (A D D G C E) and the horns' counter-tune | 87–88 |
 | 102–110 | `fall` | rehearsal VII: F sharp major over B flat, then B flat–C–E–G hammered out in the tune's rhythm, dying to one drum | 89 |
 | 110–124 | `guest` | THE MARBLE'S TUNE in E flat (Bb Eb D Bb, C, G), hand bells over the belt | ours |
-| 124–174 | `pickup`, `hymn`, `hymnA2` | hymn A A', hushed: horns, bow wheel, harp, plucked bass, belt, all at Holst's low octave | 91 |
+| 124–174 | `pickup`, `hymn`, `hymnA2` | hymn A A', hushed: strings alone (bow wheel, harp, plucked bass, belt; the horns only touch G3), the horns enter with A' (150) as an inner voice; all at Holst's low octave | 91 |
 | 174–222 | `hymnB` | B, opening out: theremin with the strings, choir from its 4th bar, bass in contrary steps | 92 |
-| 222–270 | `great`, `greatA2`, `hang` | A A' immense, the tune in three octaves; it stops on F over B flat (262) and hangs | 93–94 |
+| 222–270 | `great`, `greatA2`, `hang` | A A' immense, the tune in three octaves (the staircase has the top one from 246); it stops on F over B flat (262) and hangs | 93–94 |
 | 270–276 | `back` | C major: Holst's B flat simply steps up to C | 96 |
 | 276–288 | `backTune`, `rush` | the tune in the basses under the wheels, then the pentatonic run up four octaves | 97 |
 | 288–304 | `coda`, `hammer` | Presto: fourths C F Bb D G C in quavers; from 296 the tune's rhythm hammered on C | 111–112 |
@@ -54,10 +54,12 @@ belt (three voices) · marimba, kalimba, grand, staircase (the four wheels; the 
 string bass (hymn bass only) · autoharp (dance downbeats) · harp column (hymn only) · bow wheel · theremin · choir and organ · hand bells ·
 chimes · kit (toms = his timpani; cymbals and bass drum on the arrivals only).
 
-## The arc (measured: `album-shoot sound --secs 141`, mean short-term LUFS of each section)
-opening -21 · horn tune -16 · blaze and shout -16 · dance -18.5, tutti -15.5 · the marble's tune -24 · hymn -22.5, -21, then -19 up to -17.5 through B ·
-great statement -13, its second strain -11.7 · the hanging chord -14.5 · return -13, coda -14 · last chord -13. Integrated -15.7, true peak -2.0 dBFS.
+## The arc (measured: `album-shoot sound --secs 141`; plain RMS of each section in dBFS, not LUFS)
+wheels -24 · horn tune -19 · blaze and shout -18.5 · dance -21.5, tutti -18 · the marble's tune -26.5 · hymn -25, -24, then -22 up to -20.5 through B ·
+great statement -16.5, its second strain -14.5 · the hanging chord -14.5 (restruck at 266, so it grows) · return -15, coda -16.5 · last chord -15 (its first beat -11.3). Integrated -15.9 LUFS, LRA 11.6, true peak -2.1 dBFS.
 The master curve does this on purpose: the bustle is held back so the hymn's second statement is the loudest stretch. The held beats 316-318 fall to -50 dB.
+The pulse in the hymn: a beat falls 4 to 4.4 dB before the next (it was 5.4 to 7.3 and pumped), 3 dB in the great statement.
+`mix` values are clamped to 0..1 (`src/main.js`): to raise a machine past that, raise its velocities or lower the others.
 `--secs 141` matters: without it the render stops at P - 2.2 s and cuts the end of the drain (`src/main.js`, `len = min(P - t0, secs ?? P)`).
 Known: the harp drops 8 of its 242 notes (no free finger); the belt nudges two plates one lane over (a warning, not an overrun).
 
@@ -68,23 +70,28 @@ hole in the stars stands in a brass ring. At the hymn the lamp behind it is lit,
   turns 10 degrees a beat, only while its note sounds. Each note sets a carnelian under the brass meridian on its beat, and in the great
   statement the same stones pass the meridian on the same notes. (The upbeat at 216 has none: the drums are whirling home.)
 - **The wheels in the floor** turn one tooth per note and stand still until their first: the four wheels of the ostinato, then in the hymn harp,
-  string bass, organ, and from 222 the hand bells. The planets swing on the dance's bars and flash on its downbeats.
-- **When.** 0 Jupiter is far to the right, dark · 54–124 it swings round behind the belt · 102–120 the lamps go out ·
-  126 a hairline runs round the limb · 174 the sun clears the limb, upper left, and WAITS: no more than half the disc is lit until 220.7 · 222 full day at once, a wave of window light from pole to pole, the causeway's lamps running out, four planets in line before
-  Jupiter · 262 the Great Red Spot comes up to the meridian (its edge touches it; drawn .25 rad short, so the causeway's head is clear of it) · 316 all in line again, and still through the silence · 318 the gold ribs run pole to pole and every stone comes back.
+  string bass, organ, and from 222 the hand bells. Each note lights a lamp on its wheel's ring and the ring glows with it. The planets swing on the dance's bars and flash on its downbeats.
+- **When.** 0 Jupiter is far to the right, dark (and nothing lights it before 126: the shout at 43 goes to the setting's windows, the causeway and the planets) · 54–124 it swings round behind the belt · 102–120 the lamps go out ·
+  126 a hairline runs round the limb · 174 the sun clears the limb, upper left, and WAITS: no more than half the disc is lit until the downbeat itself · 222 the day arrives on the note (full by 223), a wave of window light from pole to pole, the causeway's lamps running out, four planets in line before
+  Jupiter · 262 the Great Red Spot comes up to the meridian (from the left; its right edge touches it and it stops, drawn .20 rad short, so the causeway's head is clear of it) · 316 all in line again, and still through the silence · 318 the gold ribs run pole to pole and every stone comes back.
+- **Comets** step up the sky a note at a time, on the onsets given in `world.comets`; the run at 284 is the big one.
+- **Light.** The hemisphere light leans to Jupiter's side through the hymn (`S.tilt`), and stands up again when the room is hidden; the stage lamps go down for the silence and
+  when the marble leaves (`S.hold`). Brass hardly takes hemisphere light (it reflects the env map): a dark horn is a camera problem, so shoot the horns against the globe or the sky.
 - **Files.** `-score` (pure: cues → every motion) · `-light` (shared uniforms, GLSL, brass) · `-jupiter` · `-sky` (vault, figures, comets, sun) ·
   `-planets` (arms, causeway) · `-dial` (floor, the wheels, balustrade, keel) · `-plumbing` (the marble's pipe from the axle to its port, and the lit drain: only where a track's `world.port` / `world.drain` say) · `-footing`.
 - **Shots that work** (eye → aim, fov): the whole thing −150,60,430 → 60,95,−300, 34 (meridian clear of the axle) · with the Spot
   −150,170,430 → 60,85,−300, 34 · from the stage −20,9,40 → 8,20,−60, 48 · from the side −60,8,46 → 20,14,−80, 42 · from above
   0,60,45 → 0,−5,−30, 75 · the keel −30,−30,160 → 0,0,−38, 45 · the hole 60,30,30 → 240,40,−70, 60 (beat 84).
 
-## The film (`FILM` in the track; 48 shots)
-- **In**: one still frame, the marble falling across the black hole, stars streaking past (before songTime 0 the player holds the picture of beat -6.24,
-  so a moving way in is not possible without a change in `src/main.js filmBeat`). **-6.238** up from under the keel, whose ribs light from the hub; over the rail as the wheels start.
-- **Bustle**: marimba, horns, their tune drawn in the sky by the pen and followed (18), the dial from above, pogo, kit, the shout and the pull back with the comets.
-- **Dance**: autoharp, planets before the hole (60), kalimba (69), autoharp again (73.5), the floor's rings from above (78), grand, the hole behind the stage (96). **102** the lamps go out.
+## The film (`FILM` in the track; 49 shots)
+- **In**: one still frame, the marble falling past the black hole, stars streaking (before songTime 0 the player holds the picture of beat -6.24,
+  so a moving way in is not possible without a change in `src/main.js filmBeat`). **-6.238** up from under the keel, over the rail as the four wheels start, their lamps running past.
+- **Bustle**: marimba, horns, their tune drawn in the sky by the pen and followed (18), low along the rail for the wheels and the first comet (25), pogo, kit, the shout and the pull back.
+- **Dance**: autoharp, planets before the hole (60), kalimba (69), autoharp (73.5), overhead on the players (78), a planet crossing the hole close to (84), grand, the hole behind the stage (96). **102** the lamps go out.
   **110** bells, **118** the marimba's quavers under the marble's last note, and back until the hole is all there is.
-- **Hymn**: **126** the whole orrery, black, and the light going round (the first time we see what it is) · bow wheel · harp · string bass, Jupiter lighting behind · belt from inside · **174** the hero pose, sun clearing · theremin · organ · **204** the camera rises off the stage · **216** half lit, waiting.
-- **222** ring and stage whole, full day, then one flight over the stage to the globe · horns, bells, the line-up, the belt, each with Jupiter behind · **258** nearly still: the Spot slides in and stops on the hanging chord (262), then the frame opens for as long as it hangs.
-- **Return**: the stage, pogo, the run cut as it is handed on (284 marimba, 285.5 grand, 286.25 staircase), bells, kit, marimba, horns, round the axle on to the line of the planets (308 to 316) · **316** silence: only the marble, held, then falling · **318** its strike cuts to the whole machine, seen exactly along that line · **320.31** straight down after it into the drain.
+- **Hymn**: **126** the whole orrery, black, and the light going round · the bow wheel's rim and cups (138) · harp from its foot (144) · string bass from inside its frame (150) · the lit limb close, stones crossing on their notes (156) ·
+  belt · **174** the hero pose, sun clearing · theremin, low, its ball in front (186) · organ · **204** the camera rises off the stage · **216** half lit, waiting.
+- **222** ring and stage whole, day, then one flight over the stage to the globe · horns (234), chimes (240), the line-up (246), staircase (252), each with Jupiter behind · **258** the Spot slides in and stops on the hanging chord (262), then the frame opens for as long as it hangs.
+- **Return**: the stage, pogo up from the end of its neck (276), the run: marimba 284, then one low wide from behind the staircase with the comet over it (285.5), down the row of bells (288), kit, marimba, horns, round the axle on to the line of the planets (308 to 316) ·
+  **316** silence: only the marble against the sky, held, then falling · **318** its strike cuts to the whole machine, seen along that line · **320.31** down with it into the drain.
 - The poses at 126, 174, 222 and 318 rhyme on purpose.

@@ -31,6 +31,10 @@ export default {
     let S = null, seen = null, lit = []; const col = new THREE.Color(), d1 = new THREE.Vector3(), d2 = new THREE.Vector3();
     function score(cues){ if (S && cues === seen) return; seen = cues; S = solveOrrery(cues); jup.score(S); sky.score(S); pipes.score(S, cues?.world); }
     // the two global fills take the hour (the host sets both back on the way out: rooms/index.js applyMood)
+    /* The one hemisphere light can lean: once Jupiter is lit its bright pole goes round behind the stage (an amber edge on every
+       machine) and its other pole is the dial's bounce on our side of them. It stands straight again whenever this room is put away. */
+    let shown = group.visible; const upright = () => fills?.h?.position.set(0, 1, 0);
+    Object.defineProperty(group, 'visible', { configurable: true, enumerable: true, get: () => shown, set: v => { shown = v; if (!v) upright(); } });
     let fills = null; const findFills = () => fills ||= { a: scene.children.find(o => o.isAmbientLight), h: scene.children.find(o => o.isHemisphereLight) };
     const fog = new THREE.FogExp2(0x0c1430, .0012);
 
@@ -47,16 +51,16 @@ export default {
       update(dt, songTime, camera, energy, cues){
         score(cues); const t = songTime, L = S.light(t), on = S.sunOn(t); U.uT.value = t;
         U.uZen.value.set(...L.zen); U.uMid.value.set(...L.mid); U.uHor.value.set(...L.hor); U.uNad.value.set(...L.nad);
-        const lamp = L.lamp * S.lampOut(.06, t) * (.35 + .65 * S.out(t)); U.uLampC.value.set(2.0 * lamp, 1.36 * lamp, .72 * lamp);
+        const lamp = L.lamp * S.lampOut(.06, t) * (.35 + .65 * S.out(t)); U.uLampC.value.set(2.0 * lamp, 1.36 * lamp, .72 * lamp).multiplyScalar(S.hold(t));
         { const q = on * (1 - .20 * Math.max(0, Math.min(1, (S.sunTheta(t) - .8) / 1.1))); const f = S.full(t), k = q * (.80 + .20 * f + .08 * S.greatHit(t)); U.uSunJ.value.set(1.42 * k, (.98 + .22 * f) * k, (.60 + .36 * f) * k); }                 // (a crescent wants more light than a full globe)
         sky.update(S, t, L, on);                                                          // (it moves the sun)
         // how much of Jupiter's day is turned to us, and whether the sun itself has cleared its edge
         const j = S.jupiter(t); d1.set(Math.sin(j.az) * 1000, j.y, -38 - Math.cos(j.az) * 1000); d2.copy(U.uSunP.value).sub(d1).normalize(); d1.negate().normalize(); const phase = (1 + d1.dot(d2)) / 2, th = S.sunTheta(t), clear = Math.max(0, Math.min(1, (th - .375) / .09));
         const s = on * clear * (.55 + .45 * Math.min(1, th / 1.6)); L.day = on * Math.min(1, phase * 1.15) * clear * S.full(t);
         U.uSunS.value.set(1.25 * s, .96 * s, .62 * s); U.uShine.value.set(.92 * phase * on, .66 * phase * on, .40 * phase * on);
-        jup.update(S, t, L, on); planets.update(S, t, L, on); dial.update(S, t, L, on); pipes.update(S, t); const dk = .26 * dial.u.uDark.value;
-        for (let i = 0; i < MAX_PAD; i++){ const v = dial.u.uPadC.value[i], A = lit[i]; if (!A){ v.set(0, 0, 0); continue; } const e = A.k * (.06 + .95 * A.pulse.at(t) + .15 * A.pulse.next(t)); v.set(A.r * e + dk * A.k, A.g * e + dk * .56 * A.k, A.b * e + dk * .26 * A.k); }                          // (in the dark every machine keeps a stand lamp)
-        const f = findFills(); if (f.a){ f.a.color.setRGB(...L.fill); f.a.intensity = 1.5; } if (f.h){ f.h.color.setRGB(...L.sky); f.h.groundColor.setRGB(...L.gnd); f.h.intensity = 1.5; }
+        jup.update(S, t, L, on); planets.update(S, t, L, on); dial.update(S, t, L, on); pipes.update(S, t); const hold = S.hold(t), dk = .26 * dial.u.uDark.value;
+        for (let i = 0; i < MAX_PAD; i++){ const v = dial.u.uPadC.value[i], A = lit[i]; if (!A){ v.set(0, 0, 0); continue; } const e = A.k * hold * (.06 + (.95 + 1.1 * S.dance(t)) * A.pulse.at(t) + .15 * A.pulse.next(t)); v.set(A.r * e + dk * A.k, A.g * e + dk * .56 * A.k, A.b * e + dk * .26 * A.k); }                          // (in the dark every machine keeps a stand lamp)
+        const f = findFills(), k = S.tilt(t); if (f.a){ f.a.color.setRGB(...L.fill); f.a.intensity = 1.5 * hold; } if (f.h){ f.h.color.setRGB(...L.sky); f.h.groundColor.setRGB(...L.gnd); f.h.intensity = 1.5 * hold; f.h.position.set(.14 * k, 1 - .52 * k, -.86 * k); }
         fog.color.setRGB(L.mid[0] * .6 + L.hor[0] * .2, L.mid[1] * .6 + L.hor[1] * .2, L.mid[2] * .6 + L.hor[2] * .2); if (scene.fog) scene.fog.color.copy(fog.color);
       },
       dispose(){ footing.dispose(); planets.dispose(); pipes.dispose(); } };
