@@ -80,6 +80,6 @@ Every beat from -10.5 to the end, cut on the phrases, always moving.
 - **A world, then who plays it.** Each quoted world opens its section filling the frame, each from its own side (bee and cloth start inside the glass and pull out,
   the street is climbed from awnings to neon leaf), then its machines. 61, 100 and 116 are the wide pictures that show the next one coming.
 - **FORGE** is cut on the blows: 144, 145.5, 147, 148.5. **MOON** opens with one take of twelve beats (156-168) as the sun goes; 174 has corona and moonpool side by side.
-- **HOME**: 201-208 looks out from the stage while two dials lie down; 208 cuts outside and flies back until the whole flower stands on the cloud. 234 is the shadow clock from above.
+- **HOME**: 201-208 looks out from the stage while two dials lie down; 208 cuts outside and flies back until the whole flower stands on the cloud. 232 is the shadow clock from above.
 - **EMPTY**: 252 is the one square, almost still picture: both hands on XII, their shadow coming down the aisle at us. Then outside (258), and inside again (264) for the last three worlds.
 - **Out** (one take, 268 to the end): last tick, last note, and down with the marble into the drain. It is filmed from the left so that the pad, where the next lap's marble lands, stays out of frame.
