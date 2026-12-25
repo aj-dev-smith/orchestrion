@@ -6,6 +6,7 @@
            [--cam film|stage|auto] [--pose ex,ey,ez,ax,ay,az,fov]                      a contact sheet, each frame with its beat
      node scripts/album-shoot.mjs film  --port 5701 --song <key> --out a.mp4 [--short 1080] [--fps 30] [--from -2.2] [--secs n]
      node scripts/album-shoot.mjs sound --port 5701 --song <key> --out a.wav            the mix (fast: no picture) + loudness by section
+     --t "0,1.5,3" instead of --beats: seconds (a page of the tower), --sub n moments per picture there
      --page 'album-tower.html?leg=1' instead of --song: any page of ours that offers window.__dev the same way */
 import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 const puppeteer = (await import('puppeteer-core')).default;
@@ -33,13 +34,15 @@ try {
   if (mode === 'info'){
     console.log(JSON.stringify(await p.evaluate(() => ({ P: __dev.P, hero: __dev.hero?.(), boxes: __dev.boxes?.(), layout: __dev.anchors?.()?.map?.(a => ({ key: a.key, x: +a.x.toFixed(1), z: +a.z.toFixed(1), yaw: a.yaw, w: a.w, d: a.d, lift: a.lift })) })), null, 1));
   } else if (mode === 'sheet'){
-    const L = A.beats ? A.beats.split(',').map(Number) : Array.from({ length: Math.ceil(beats / +(A.every || 16)) }, (_, i) => i * +(A.every || 16));
+    const secs = A.t ? A.t.split(',').map(Number) : null, L = secs || (A.beats ? A.beats.split(',').map(Number) : Array.from({ length: Math.ceil(beats / +(A.every || 16)) }, (_, i) => i * +(A.every || 16)));
     const dir = fs.mkdtempSync('/tmp/album-sheet-');
     await p.evaluate((cam, pose) => { __dev.rate = 0; if (pose){ const q = pose.split(',').map(Number); __dev.pin(q.slice(0, 3), q.slice(3, 6), q[6] || 55); } else __dev.cam(cam); }, A.cam || 'film', A.pose || null);
-    for (let i = 0; i < L.length; i++){ await p.evaluate(t => { __dev.t = t; }, at(L[i])); await nap(260); await p.screenshot({ path: `${dir}/${String(i).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 86 }); }
+    const grab = await p.evaluate(() => typeof __dev.grab === 'function');
+    for (let i = 0; i < L.length; i++){ if (grab){ fs.writeFileSync(`${dir}/${String(i).padStart(3, '0')}.jpg`, Buffer.from((await p.evaluate((t, w, n) => __dev.grab(t, w, n), secs ? L[i] : at(L[i]), W, +(A.sub || 4))).split(',')[1], 'base64')); continue; }
+      await p.evaluate(t => { __dev.t = t; }, secs ? L[i] : at(L[i])); await nap(260); await p.screenshot({ path: `${dir}/${String(i).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 86 }); }
     const cols = Math.min(+(A.cols || 4), L.length), rows = Math.ceil(L.length / cols), html = `<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(${cols},${W}px);gap:4px;font:600 20px Menlo;color:#fff">${L.map((x, i) => `<div style="position:relative;height:${H}px"><img src="data:image/jpeg;base64,${fs.readFileSync(`${dir}/${String(i).padStart(3, '0')}.jpg`).toString('base64')}" style="display:block"><b style="position:absolute;left:8px;top:6px;text-shadow:0 0 4px #000,0 0 4px #000">${x}</b></div>`).join('')}`;
     const q = await b.newPage(); await q.setViewport({ width: cols * W + (cols - 1) * 4, height: rows * H + (rows - 1) * 4 }); await q.setContent(html); await nap(200); await q.screenshot({ path: A.out, type: 'jpeg', quality: 84 }); fs.rmSync(dir, { recursive: true, force: true });
-    console.log(`${A.out}: beats ${L.join(', ')} (of ${beats})`);
+    console.log(`${A.out}: ${secs ? 'seconds' : 'beats'} ${L.join(', ')} (of ${secs ? S.P : beats})`);
   } else {
     const o = mode === 'sound' ? { shape: 'wide', short: 90, fps: 4 } : { shape: 'wide', short: +(A.short || 1080), fps: +(A.fps || 30) };
     const ref = await p.evaluateHandle(async o => { const r = await __dev.film(o); if (!r) throw new Error('the film failed'); return new Uint8Array(await r.blob.arrayBuffer()); }, { ...o, from: +(A.from ?? -2.2), ...(A.secs ? { secs: +A.secs } : {}) });
