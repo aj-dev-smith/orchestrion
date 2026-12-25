@@ -439,7 +439,14 @@ export default {
   room: 'loom',
   album: { n: 4, note: 'G4' },
   world: {
-    form: _form,
+    // what is on the cloth's clock and in the sky (rooms/loom-score.js). sun: how strong · cloud: 0 clear … 1 overcast ·
+    // dusk: the day going out after the last chord. form.release: the finished cloth is let go
+    form: { ..._form, release: at(68) + 3.4 },
+    light: {
+      sun: [[0, .92], [at(22), .92], [at(33), .95], [at(34), 1.12], [at(41), 1.15], [at(45), 1.1], [at(50.5), .95], [at(63.5), 1.08], [at(68) - .3, 1.05], [at(68) + .4, 1.45], [at(68) + 4, 1.3], [END, 1]],
+      cloud: [[0, .22], [at(17.5), .3], [at(30), .42], [at(32.8), .5], [at(33.6), .06], [at(45), .1], [at(49), .45], [at(51), .72], [at(55), .86], [at(58), .8], [at(61), .45], [at(63.4), .34], [at(64), .16], [at(67.9), .3], [at(68) + .3, 0], [END, .2]],
+      dusk: [[at(68) + 3, 0], [at(68) + 8, .8], [END + 1, .96]],
+    },
     threads: [
       { key: 'S', name: 'soprano', color: '#ff3355', machines: ['harpcolumn', 'kalimba', 'staircase', 'bowwheel'], notes: thread('S') },
       { key: 'A', name: 'alto', color: '#38e0a0', machines: ['dulcimer', 'tonguedrum', 'glassharp'], notes: thread('A') },
@@ -448,7 +455,13 @@ export default {
       { key: 'G', name: 'the marble', color: '#ffe2a0', machines: ['bells', 'handbells'], notes: P.bells.filter(e => e[0] < CHORD).map(([b, n, , d]) => [b, num(n), d, 1]) },
     ],
   },
-  stage: undefined,                                      // (placed with the room)
+  // the stage, by hand, left to right as the cloth reads, low to high: the pedal, the tenor, the belt, the alto, the
+  // soprano; the marble's bells in the middle, the kit (the loom's own noise) at the loom's foot
+  stage: {
+    belt: [0, -10, 0], organ: [-27, -21, .3], pogo: [-29, -7, .5], marimba: [-18, -1, .4], horns: [-18.5, 13, .42],
+    bells: [-13.5, -24, .1], handbells: [-4.5, 15, .12], bowwheel: [15.5, -23, -.12, 4], drums: [29, -20.5, -.42, 1.5], staircase: [28, -6.5, -.4, 3], harpcolumn: [16, -4, -.3, 1.5],
+    kalimba: [29.5, 5, -.6, 1.5], tonguedrum: [30.5, 15.5, -.7], dulcimer: [15.5, 9, -.35], glassharp: [18.5, 21, -.3],
+  },
   melody,
   parts: P,
   drums: D,
