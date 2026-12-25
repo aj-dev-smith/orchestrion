@@ -112,7 +112,7 @@ export function makeWater(U){
         s /= 1. + D * .006; vec3 n = normalize(vec3(-s.x, 1., -s.y)), o = refract(d, -n, 1.33), c; float ci = max(0., dot(d, n));
         vec3 r = reflect(d, -n); vec3 mir = seaCol(r) * 1.15 + vec3(.20, .30, .22) * uLight * smoothstep(.0, -.5, r.y) * (.5 + .8 * vn((vP.xz + r.xz * 40.) * .12)) * .5;
         if (dot(o, o) < .01) c = mir; else { float ct = max(0., dot(o, n)), fa = (1.33 * ci - ct) / (1.33 * ci + ct), fb = (ci - 1.33 * ct) / (ci + 1.33 * ct), F = .5 * (fa * fa + fb * fb);
-          float el = asin(clamp(o.y, 0., 1.)) / 1.5708, az = atan(o.x, -o.z) / 6.28318 + .5; vec3 sky = textureLod(uCity, vec2(az, el), .6).rgb; sky = sky * sky * .92 + sky * .10; float rim = smoothstep(.0, .05, ct);
+          float el = asin(clamp(o.y, 0., 1.)) / 1.5708, az = atan(o.x, -o.z) / 6.28318 + .5; vec3 sky = textureLod(uCity, vec2(az, el), .6).rgb; sky = mix(sky, vec3(.90, .84, .60) * (.70 + .22 * vn(o.xz * 5. + uT * .02)), smoothstep(.50, .74, el)); sky = sky * sky * .92 + sky * .10; float rim = smoothstep(.0, .05, ct);
           c = mix(mir, sky * (.35 + .95 * uLight) * vec3(1.05, 1.12, 1.02), (1. - F) * rim) + vec3(.9, .25, .1) * (1. - smoothstep(.0, .10, ct)) * .10 + vec3(.1, .35, .5) * smoothstep(.06, .14, ct) * (1. - smoothstep(.14, .24, ct)) * .12; }
         c += vec3(.75, 1., .85) * crest * (.25 + .5 * uLight) * .55;
         vec3 f = seaFog(c, vP); gl_FragColor = vec4(mix(f, c, .45 * smoothstep(.5, .8, d.y)), 1.);

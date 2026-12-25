@@ -76,3 +76,31 @@ brass from the tide line up. The surface is at y 66.
 124 (-10, 38, -5) · 126 (-9, 40, 18). **Its left eye**: 120 (17, 30, -60) · 122 (5.5, 28.7, -43) · 124 (-1, 31, -26).
 It looks best from the side and below. From the front wide it hides behind the belt until about 121. `G.body(t, x, y, z, out)`
 gives any point of it at any time.
+
+## The film
+
+31 shots, 72 cameras (`FILM` in the track file, `filmCarry: true`), one unbroken list from beat -9 to 162. Nothing is static, most
+cuts fall on phrases. The gold marble only plays at 33-48, 49-61, 81-95 and 137-156 (between those it hangs on its magnet), so the
+close shots of the belt are there.
+
+| beats | picture |
+|---|---|
+| -9 | from the sea floor: the marble falls out of the window's light, onto its pad, up to its magnet |
+| -3.42 | the window and the city round it, tilting down to the whole street; the first silver run |
+| 8, 16, 20, 24, 28 | glasses, harp, kalimba, bow wheel, music box |
+| 31 | the marble lets go and sinks through the first descent |
+| 40 | the tongue drum, the marble still falling behind it |
+| 48 | from above: the light comes back over the sand |
+| 53, 56.5, 64, 72 | staircase, the marble, theremin, grand |
+| 80, 88, 92 | the second descent: from above, from behind the belt, the string bass's last A |
+| 96, 101, 104 | up into the light; the stairs from under them; among the jellies, the shoal going by |
+| 112 | the theremin calls |
+| 116, 120, 124, 128, 132 | the whale: head on, its eye (the blink at 122.8), over the whole orchestra, its belly on the window, away |
+| 136, 144 | the last descent; the tremble, with the drain waiting behind it |
+| 148, 152 | the guest: bells below, letters above; then MARBLE |
+| 155.9 | the last note, the magnet, the drain; red light from below |
+
+The first shot is one still pose in practice: `filmBeat` in `src/main.js` holds the film's clock at beat -3.421 until songTime 0,
+so a glide before that is never seen. The cut at -3.42 comes right after it, because at songTime 0 the gold ball changes
+magnets in one frame (`src/album/hero.js` finds its first magnet on the count-in's clock). Do not hold the first shot longer.
+The bells and the kalimba changed places so that the sign stands over the bells.
