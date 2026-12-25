@@ -9,7 +9,8 @@ import { DECK } from './plan.js';
 
 const v3 = () => ({ value: new THREE.Vector3() }), f1 = (x = 0) => ({ value: x });
 export const AIR = { uSun: v3(), uZen: v3(), uMid: v3(), uHor: v3(), uLow: v3(), uGlow: v3(), uDisc: f1(), uHaze: { value: new THREE.Vector2() }, uStars: f1(), uCirrus: f1(), uCirCol: v3(),
-  uDeck: { value: new THREE.Vector4() }, uDeckY: { value: new THREE.Vector2(...DECK) }, uLowSea: { value: new THREE.Vector4(0, 1, 0, .06) }, uCloud: v3(), uShade: v3(), uTime: f1(), uFrost: f1(), uWet: f1(), uSoot: f1(), uSea: f1(), uNoise: { value: null }, uKeyCol: v3(), uGlory: f1() };
+  uDeck: { value: new THREE.Vector4() }, uDeckY: { value: new THREE.Vector2(...DECK) }, uLowSea: { value: new THREE.Vector4(0, 1, 0, .06) }, uCloud: v3(), uShade: v3(), uTime: f1(), uFrost: f1(), uWet: f1(), uSoot: f1(), uSea: f1(), uNoise: { value: null }, uKeyCol: v3(), uGlory: f1(),
+  uLampN: f1(), uLamp: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uLampCol: { value: Array.from({ length: 8 }, () => new THREE.Color(0)) } };   // (up to eight lamps INSIDE the cloud: place + strength, colour; a leg's build sets them)
 
 export const SKY_GLSL = /* glsl */`
 uniform vec3 uSun, uZen, uMid, uHor, uLow, uGlow; uniform vec2 uHaze;
@@ -82,7 +83,7 @@ export function makeDome(){
 
 /* the cloud, marched: reads the picture's depth, writes light and (alpha) what gets through */
 export const CLOUD_FRAG = /* glsl */`
-precision highp sampler3D; varying vec2 vUv; uniform sampler2D tDepth; uniform sampler3D uNoise; uniform mat4 uInvPV; uniform vec3 uEye; uniform vec4 uDeck; uniform vec2 uDeckY; uniform vec4 uLowSea; uniform vec3 uCloud, uShade; uniform float uTime, uSeed, uGlory; ${SKY_GLSL}
+precision highp sampler3D; varying vec2 vUv; uniform sampler2D tDepth; uniform sampler3D uNoise; uniform mat4 uInvPV; uniform vec3 uEye; uniform vec4 uDeck; uniform vec2 uDeckY; uniform vec4 uLowSea; uniform vec3 uCloud, uShade; uniform float uTime, uSeed, uGlory, uLampN; uniform vec4 uLamp[8]; uniform vec3 uLampCol[8]; ${SKY_GLSL}
 float dens(vec3 p, float lod){
   bool lo = uLowSea.z > 0. && p.y < uLowSea.y + (uLowSea.y - uLowSea.x) * .26; vec2 Y = lo ? uLowSea.xy : uDeckY; float cov = lo ? uLowSea.z : uDeck.x; if (cov <= 0.) return 0.; if (lo) p.xz += vec2(911., 377.);
   float H = (p.y - Y.x) / (Y.y - Y.x); if (H <= 0. || H >= 1.25) return 0.;
@@ -108,7 +109,7 @@ void main(){
     for (int i = 0; i < 84; i++){ if (t > t1 || T < .012) break; st = max(1.7, t * .014) * (1. + t0 * .0004); vec3 p = uEye + d * t; if (two && p.y > g0 && p.y < g1){ if (abs(d.y) < 1e-4) break; float leap = ((d.y > 0. ? g1 : g0) - p.y) / d.y; t += leap + .05; continue; } float D = dens(p, t < 1700. ? 1. : 0.);
       if (D > .003){ float od = 0., l = 5.; for (int k = 0; k < 4; k++){ od += dens(p + L * l, 0.) * l * .62; l *= 1.9; }
         bool lo = two && p.y < g0; vec2 Y = lo ? uLowSea.xy : uDeckY; float dn = lo ? uLowSea.w : uDeck.y, sg = D * dn, H = clamp((p.y - Y.x) / (Y.y - Y.x), 0., 1.), sh = exp(-od * dn * 1.25) * .84 + exp(-od * dn * .24) * .16, pw = 1. - exp(-D * 3.5) * .55;
-        vec3 li = uCloud * sh * pw * (.55 + ph) + uShade * (.34 + .9 * H * H) * max(uDeck.z, .001); float dT = exp(-sg * st), w = T * (1. - dT); acc += li * w; aver += t * w; wsum += w; T *= dT; t += st; }
+        vec3 li = uCloud * sh * pw * (.55 + ph) + uShade * (.34 + .9 * H * H) * max(uDeck.z, .001); for (int k = 0; k < 8; k++){ if (float(k) >= uLampN) break; vec3 q = uLamp[k].xyz - p; float r2 = dot(q, q); li += uLampCol[k] * uLamp[k].w * 15. / (6. + r2) * exp(-sqrt(r2) * .11); } float dT = exp(-sg * st), w = T * (1. - dT); acc += li * w; aver += t * w; wsum += w; T *= dT; t += st; }
       else t += st * 1.7; }
     { float an = acos(clamp(-s, -1., 1.)) * 57.3, gl = 0.; vec3 ring = vec3(exp(-pow((an - 9.2) / 1.5, 2.)), exp(-pow((an - 7.6) / 1.5, 2.)), exp(-pow((an - 6.0) / 1.5, 2.))) + .45 * vec3(exp(-pow((an - 16.4) / 1.9, 2.)), exp(-pow((an - 14.2) / 1.8, 2.)), exp(-pow((an - 12.) / 1.8, 2.))) + .5 * exp(-an * an / 9.); acc += acc * ring * .75 * uGlory; }   // (a glory: the round rainbow opposite the sun)
     if (wsum > 0.){ vec4 A = airTo(uEye, uEye + d * (aver / wsum)); acc = acc * A.a + A.rgb * (1. - T); }

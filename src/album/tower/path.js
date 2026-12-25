@@ -36,6 +36,12 @@ export function fall(t0, A, v0, T){
 /** the one parabola from A to B in T seconds */
 export const arc = (t0, A, B, T) => fall(t0, A, [(B[0] - A[0]) / T, (B[1] - A[1]) / T + G * T / 2, (B[2] - A[2]) / T], T);
 
+/* ---------- in water ----------
+   what is left of its weight against a drag that grows with its speed: v' = −k (v − w), w the slow speed it settles to */
+export function sink(t0, A, v0, T, { k = 2, vt = 2.6 } = {}){ const W = [0, -vt, 0], D = sub(v0, W); return { kind: 'sink', t0, t1: t0 + T, A, v0, at(t){ const u = t - t0, e = Math.exp(-k * u); return { p: add(A, add(mul(W, u), mul(D, (1 - e) / k))), v: add(W, mul(D, e)) }; } }; }
+/** the one way through water from A to B in T seconds */
+export const sinkTo = (t0, A, B, T, o = {}) => { const { k = 2, vt = 2.6 } = o, W = [0, -vt, 0]; return sink(t0, A, add(W, mul(sub(sub(B, A), mul(W, T)), k / (1 - Math.exp(-k * T)))), T, o); };
+
 /* ---------- carried ---------- */
 /** fn(t) → [x, y, z], smooth */
 export function carried(t0, t1, fn, kind = 'carried'){
@@ -56,6 +62,17 @@ export function through(pts, { t0 = null, t1 = null, soft = .5 } = {}){
   return u => { const x = clamp(u) * k[n - 1]; let i = 0; while (i < n - 2 && x > k[i + 1]) i++;
     const h = k[i + 1] - k[i], s = (x - k[i]) / h, s2 = s * s, s3 = s2 * s, a = 2 * s3 - 3 * s2 + 1, b = s3 - 2 * s2 + s, c = -2 * s3 + 3 * s2, d = s3 - s2;
     return [0, 1, 2].map(q => a * pts[i][q] + b * h * m[i][q] + c * pts[i + 1][q] + d * h * m[i + 1][q]); };
+}
+/** the same, but a CLAMPED CUBIC SPLINE: its curvature has no steps, so what it asks of the marble has none either. For a rail
+    taken fast: few points, far apart, on the round. t0, t1: the end directions (needed) */
+export function spline(pts, { t0, t1 }){
+  const n = pts.length, h = []; for (let i = 0; i + 1 < n; i++) h.push(Math.max(1e-6, len(sub(pts[i + 1], pts[i]))));
+  const m = [0, 1, 2].map(q => { const a = new Float64Array(n), b = new Float64Array(n).fill(1), c = new Float64Array(n), d = new Float64Array(n); d[0] = norm(t0)[q]; d[n - 1] = norm(t1)[q];
+    for (let i = 1; i < n - 1; i++){ a[i] = h[i]; b[i] = 2 * (h[i - 1] + h[i]); c[i] = h[i - 1]; d[i] = 3 * (h[i] / h[i - 1] * (pts[i][q] - pts[i - 1][q]) + h[i - 1] / h[i] * (pts[i + 1][q] - pts[i][q])); }
+    for (let i = 1; i < n; i++){ const w = a[i] / b[i - 1]; b[i] -= w * c[i - 1]; d[i] -= w * d[i - 1]; } const x = new Float64Array(n); x[n - 1] = d[n - 1] / b[n - 1]; for (let i = n - 2; i >= 0; i--) x[i] = (d[i] - c[i] * x[i + 1]) / b[i]; return x; });
+  const k = [0]; for (const x of h) k.push(k[k.length - 1] + x);
+  return u => { const x = clamp(u) * k[n - 1]; let i = 0; while (i < n - 2 && x > k[i + 1]) i++; const H = h[i], s = (x - k[i]) / H, s2 = s * s, s3 = s2 * s;
+    return [0, 1, 2].map(q => (2 * s3 - 3 * s2 + 1) * pts[i][q] + (s3 - 2 * s2 + s) * H * m[q][i] + (3 * s2 - 2 * s3) * pts[i + 1][q] + (s3 - s2) * H * m[q][i + 1]); };
 }
 /** measured by its own length: { L, p(s), T(s) } */
 export function measure(curve, N = 3000){

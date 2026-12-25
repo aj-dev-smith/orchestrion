@@ -5,6 +5,7 @@
    ============================================================ */
 import * as THREE from 'three';
 import { AIR, CLOUD_FRAG } from './sky.js';
+import { OVER } from './weather.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 export function makePost(renderer){
@@ -49,7 +50,7 @@ export function makePost(renderer){
   const _v = new THREE.Vector3(), _pv = new THREE.Matrix4(), black = new THREE.Color(0);
   return {
     /** moment(u) puts the world at shutter position u (−.5 … .5; the middle one, 0, is drawn last). look = { expo, fade, bloom, shafts }. */
-    draw({ W, H, N = 1, scene, camera, moment, look = {}, matte = false }){
+    draw({ W, H, N = 1, scene, camera, over = null, moment, look = {}, matte = false }){
       size(W, H); renderer.setRenderTarget(R.acc); renderer.setClearColor(black, 0); renderer.clear();
       const order = Array.from({ length: N }, (_, i) => (i + .5) / N - .5).sort((a, b) => Math.abs(b) - Math.abs(a));
       order.forEach((u, i) => { moment(u); if (N > 1){ const a = ((i * .7549) % 1) - .5, b = ((i * .5698) % 1) - .5; camera.setViewOffset(W, H, a, b, W, H); } renderer.setRenderTarget(R.A); renderer.setClearColor(black, 1); renderer.render(scene, camera); U.t.value = R.A.texture; U.k.value = 1 / N; pass(add, R.acc); });
@@ -59,6 +60,7 @@ export function makePost(renderer){
       const S = AIR.uSun.value; _v.setFromMatrixPosition(camera.matrixWorld).addScaledVector(S, 1000).project(camera); const front = S.dot(camera.getWorldDirection(new THREE.Vector3())), on = front > 0 && look.shafts !== 0 ? Math.max(0, 1 - Math.max(0, Math.max(Math.abs(_v.x), Math.abs(_v.y)) - 1) / 1.2) : 0;
       shafts.uniforms.sun.value.set(_v.x * .5 + .5, _v.y * .5 + .5, on); shafts.uniforms.asp.value.set(W / H, 1); U.t.value = R.cl2.texture; if (on > 0) pass(shafts, R.sh); else { renderer.setRenderTarget(R.sh); renderer.clear(); }
       U.t.value = R.acc.texture; comp.uniforms.tAO.value = R.ao2.texture; comp.uniforms.tCl.value = R.cl2.texture; pass(comp, R.hdr);
+      if (over){ OVER.tDepth.value = R.A.depthTexture; OVER.uRes.value.set(W, H); renderer.setRenderTarget(R.hdr); renderer.autoClear = false; renderer.render(over, camera); renderer.autoClear = true; }
       const n = R.dn.length; for (let i = 0; i < n; i++){ const s = i ? R.dn[i - 1] : R.hdr; U.t.value = s.texture; U.px.value.set(1 / s.width, 1 / s.height); U.k.value = i ? 0 : .06; pass(down, R.dn[i]); }
       for (let i = n - 1; i >= 0; i--){ if (i === n - 1){ U.t.value = R.dn[i].texture; U.k.value = 0; up.uniforms.b.value = R.dn[i].texture; } else { U.t.value = R.dn[i].texture; up.uniforms.b.value = R.up[i + 1].texture; U.k.value = .92; U.px.value.set(1 / R.up[i + 1].width, 1 / R.up[i + 1].height); } pass(up, R.up[i]); }
       const L = last.uniforms; U.t.value = R.hdr.texture; L.tB.value = R.up[0].texture; L.tS.value = R.sh.texture; L.expo.value = look.expo ?? 1; L.fade.value = look.fade ?? 1; L.seed.value = (look.seed || 0) % 97; L.bloom.value = look.bloom ?? .10; L.asp.value.set(W / H, 1); const g = AIR.uGlow.value, s = look.shafts ?? .5; L.shaft.value.set(g.x * s, g.y * s, g.z * s); pass(last, null);

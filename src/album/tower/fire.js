@@ -1,0 +1,48 @@
+/* ============================================================
+   FIRE AND ROCK, for the rides at the tower's foot. Flames are sheets of noise that climb at their own speed, sparks are
+   free flights under the engine's G drawn as the streak a shutter makes of them, rock is a noise wall with fire in its
+   cracks. Pure functions of AIR.uTime; the soft ones are hidden in a matte.
+   ============================================================ */
+import * as THREE from 'three';
+import { AIR, SKY_GLSL } from './sky.js';
+import { G } from './path.js';
+
+const put = m => { m.frustumCulled = false; m.userData.matte = 'hide'; return m; };
+const inst = (geo, n, attrs) => { const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); for (const k in attrs) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(attrs[k].flat()), attrs[k][0].length)); g.instanceCount = n; return g; };
+const HEAD = `precision highp sampler3D; uniform sampler3D uNoise; uniform float uTime; ${SKY_GLSL}`;
+
+/** flames: list = [{ p: its foot, w, h, on: from when, off: until }] */
+export function makeFlames(list, { k = 1, hot = [6.5, 1.9, .28], speed = 1 } = {}){
+  const amt = { value: k }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { ...AIR, K: amt, C: { value: new THREE.Vector3(...hot) }, sp: { value: speed } },
+    vertexShader: /* glsl */`attribute vec4 a, b; uniform float uTime; varying vec2 u; varying vec3 vW; varying vec2 S; varying float O; void main(){ u = uv; S = vec2(a.w, b.x); vec3 w = normalize(cross(vec3(0., 1., 0.), cameraPosition - a.xyz)); O = smoothstep(b.z, b.z + .35, uTime) * (1. - smoothstep(b.w - .5, b.w, uTime)); vW = a.xyz + w * position.x * a.w + vec3(0., uv.y * b.x * (.4 + .6 * O), 0.); S = vec2(a.w, b.x); O *= 1.; vW += w * sin(uTime * 3. + b.y * 9. + uv.y * 3.) * .10 * a.w * uv.y; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); O = O + b.y * 0.; }`,
+    fragmentShader: /* glsl */`${HEAD} varying vec2 u; varying vec3 vW; varying vec2 S; varying float O; uniform vec3 C; uniform float K, sp; void main(){ float x = (u.x - .5) * 2.; vec3 q = vec3(vW.x + vW.z, vW.y - uTime * sp * (5. + 1.2 * S.y), vW.z * .7 + uTime * .7); float n = texture(uNoise, q * vec3(.15, .055, .10)).b, d = texture(uNoise, q * vec3(.40, .15, .2) + .3).b, e = n * .6 + d * .4; float w = .20 + .62 * pow(1. - u.y, .7) * (1. - .45 * exp(-u.y * 9.)); float f = (1. - smoothstep(w * .15, w, abs(x + (e - .5) * 2.4 * u.y))) * smoothstep(u.y * .50 + .20, u.y * .50 + .62, e + .20 * (1. - abs(x))) * smoothstep(0., .14, u.y) * (1. - smoothstep(.55, .97, u.y)); f *= O; vec4 A = airTo(cameraPosition, vW); vec3 c = C * f * mix(vec3(1.), vec3(1., .42, .25), smoothstep(.15, .85, u.y)) + vec3(2., 1.5, .6) * pow(f, 5.) * (1. - u.y); gl_FragColor = vec4(c * A.a * K, 1.); }` });
+  return { mesh: put(new THREE.Mesh(inst(new THREE.PlaneGeometry(1, 1, 1, 6), list.length, { a: list.map(q => [...q.p, q.w]), b: list.map((q, i) => [q.h, i * .37 % 1, q.on ?? -10, q.off ?? 1e4]) }), m)), amt };
+}
+
+/** sparks: list = [{ t, p, v, r, life }] */
+export function makeSparks(list, { k = 1, streak = .022, drag = .6 } = {}){
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { ...AIR, K: { value: k }, st: { value: streak }, dr: { value: drag } },
+    vertexShader: /* glsl */`attribute vec4 a, b, c; uniform float uTime, st, dr; varying vec2 U; varying float L; varying vec3 vW; vec3 at(float u){ float e = (1. - exp(-dr * u)) / dr; vec3 w = vec3(0., -${G.toFixed(2)} / dr, 0.); return a.xyz + w * u + (b.xyz - w) * e; } void main(){ float u = uTime - a.w; U = position.xy * 2.; L = u < 0. || u > b.w ? 0. : 1. - u / b.w; vec3 p = at(max(u, 0.)), q = at(max(u - st, 0.)); vec4 e = viewMatrix * vec4(p, 1.), f = viewMatrix * vec4(q, 1.); vec2 d = e.xy / -e.z - f.xy / -f.z; d = length(d) > 1e-6 ? normalize(d) : vec2(0., 1.); vec2 n = vec2(-d.y, d.x); float r = max(c.x, -e.z * .0010) * step(.0001, L); vec4 h = mix(f, e, step(0., position.y)); h.xy += n * U.x * r + d * U.y * r; vW = p; gl_Position = projectionMatrix * h; }`,
+    fragmentShader: /* glsl */`${HEAD} uniform float K; varying vec2 U; varying float L; varying vec3 vW; void main(){ vec3 c = mix(vec3(3., .35, .03), vec3(12., 6.5, 2.2), L * L); vec4 A = airTo(cameraPosition, vW); gl_FragColor = vec4(c * L * K * smoothstep(1., .1, abs(U.x)) * A.a, 1.); }` });
+  return { mesh: put(new THREE.Mesh(inst(new THREE.PlaneGeometry(1, 1, 1, 1), list.length, { a: list.map(q => [...q.p, q.t]), b: list.map(q => [...q.v, q.life ?? .8]), c: list.map(q => [q.r ?? .02, 0]) }), m)) };
+}
+
+/** rock: a grid of points (rows × cols, each [x, y, z]) pushed about by noise; fire(y) in its cracks between two heights, the
+    marble's own lamp on it. ember: [y where the cracks are cold, y where they burn] */
+export function makeRock(grid, { rough = 3, ember = [130, 105], color = [.050, .052, .060], fire = [7, 1.3, .12], tile = .035, seed = 0, moon = 0 } = {}){
+  const rows = grid.length, cols = grid[0].length, pos = [], uvw = [], idx = []; for (const r of grid) for (const p of r){ pos.push(...p); uvw.push(p[0] + seed, p[1], p[2]); } for (let i = 0; i + 1 < rows; i++) for (let j = 0; j + 1 < cols; j++){ const a = i * cols + j; idx.push(a, a + 1, a + cols, a + 1, a + cols + 1, a + cols); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(uvw, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const lamp = { value: new THREE.Vector4(0, 1e5, 0, 0) }, m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...AIR, R: { value: rough }, E: { value: new THREE.Vector2(...ember) }, C: { value: new THREE.Vector3(...color) }, F: { value: new THREE.Vector3(...fire) }, tl: { value: tile }, lamp, moon: { value: moon } },
+    vertexShader: /* glsl */`precision highp sampler3D; uniform sampler3D uNoise; uniform float R, tl; attribute vec3 q; varying vec3 vW, vQ; void main(){ vec3 n = normal; float a = textureLod(uNoise, q * tl * .33, 0.).b - .5, b = textureLod(uNoise, q * tl, 0.).g - .5, c = textureLod(uNoise, q * tl * 2.9, 0.).g - .5; vec3 p = position + n * R * (a * 5. + b * 2.1 + c * .7); vW = p; vQ = q; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+    fragmentShader: /* glsl */`${HEAD} varying vec3 vW, vQ; uniform vec2 E; uniform vec3 C, F, uKeyCol; uniform vec4 lamp; uniform float moon; void main(){ vec3 V = normalize(cameraPosition - vW), n = normalize(cross(dFdx(vW), dFdy(vW))); if (dot(n, V) < 0.) n = -n; vec4 f = texture(uNoise, vQ * .11), h = texture(uNoise, vQ * .34); n = normalize(n + (f.gra - .5) * .9 + (h.gbr - .5) * .6); vec3 c = C * (.45 + 1.1 * f.g) * (.6 + .8 * h.r);
+      vec3 lit = skyBase(n) * 1.1 + skyBase(vec3(0., -1., 0.)) * .35 * max(-n.y, 0.) + uKeyCol * moon * max(dot(n, uSun), 0.) * smoothstep(-.1, .1, uSun.y); vec3 l = lamp.xyz - vW; float d2 = dot(l, l); lit += vec3(1., .55, .17) * lamp.w * max(dot(n, l / sqrt(d2)) * .8 + .2, 0.) / (3. + d2); vec3 o = c * lit * 2.4 + pow(max(dot(n, normalize(V + vec3(0., .4, 0.))), 0.), 24.) * skyBase(reflect(-V, n)) * .12;
+      float hot = smoothstep(E.x, E.y, vW.y + (f.b - .5) * 14.), v1 = abs(texture(uNoise, vQ * .021 + .4).b - .5), v2 = abs(texture(uNoise, vQ * .055).b - .5); float v = smoothstep(.022, .0, v1) + .55 * smoothstep(.020, .0, v2); v *= hot * (.55 + .45 * sin(uTime * 1.3 + vQ.y * .2 + vQ.x * .1)) * (.4 + h.b); o += F * v * v * .8 + F * .06 * hot * smoothstep(.09, .0, v1); vec4 A = airTo(cameraPosition, vW); gl_FragColor = vec4(o * A.a + A.rgb, 1.); }` });
+  const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.userData.matte = 'hide'; return { mesh: q, lamp, fire: m.uniforms.F };
+}
+/** smoke: soft dark (or lit) billows that rise: list = [{ p, r, v }] through a box h high */
+export function makeSmoke(list, { h = 40, color = [.05, .04, .04], k = .5 } = {}){
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...AIR, C: { value: new THREE.Vector3(...color) }, K: { value: k }, H: { value: h } },
+    vertexShader: /* glsl */`attribute vec4 a, b; uniform float uTime, H; varying vec2 u; varying vec3 vW; varying float O, s; void main(){ u = uv; float y = mod(uTime * b.x + b.y * H, H), v = y / H; s = b.y * 7.; O = smoothstep(0., .15, v) * (1. - smoothstep(.55, 1., v)); vec3 c = a.xyz + vec3(sin(v * 5. + s) * 1.6, y, cos(v * 4. + s) * 1.6), f = normalize(cameraPosition - c), w = normalize(cross(vec3(0., 1., 0.), f)), t = cross(f, w); vW = c + (w * position.x + t * position.y) * a.w * (1. + 1.6 * v) * 2.; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`,
+    fragmentShader: /* glsl */`${HEAD} varying vec2 u; varying vec3 vW; varying float O, s; uniform vec3 C; uniform float K; void main(){ float r = length(u - .5) * 2., n = texture(uNoise, vec3(u * .35 + s, uTime * .03 + s)).b * .6 + texture(uNoise, vec3(u * 1.1 - uTime * .02, s)).r * .5; float a = smoothstep(1., .15, r) * smoothstep(.25, .75, n) * O * K; vec4 A = airTo(cameraPosition, vW); gl_FragColor = vec4((C + skyBase(vec3(0., -1., 0.)) * .06 * n) * A.a + A.rgb, a * smoothstep(1., 8., distance(cameraPosition, vW))); }` });
+  return { mesh: put(new THREE.Mesh(inst(new THREE.PlaneGeometry(1, 1), list.length, { a: list.map(q => [...q.p, q.r]), b: list.map((q, i) => [q.v, i * .618 % 1, 0, 0]) }), m)) };
+}

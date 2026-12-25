@@ -9,10 +9,10 @@ Legs 0 to 3 are the models: read the one nearest to what you are making.
 | 1 | clock (D) → garden (E) | leg-1.js | THE PENDULUM: iced chime bars, one half swing of exactly 4 s |
 | 2 | garden (E) → hive (a minor) | leg-2.js | THE LEAP: a gutter, 4 s of free fall through the cloud, a helix |
 | 3 | hive (a minor) → loom (g minor) | leg-3.js | THE COIN VORTEX: a wax funnel whose ribs tick faster and faster into a G |
-| 4 | loom (g minor) → street (A flat) | to write | dusk to rain at night; it must drop through the LOW cloud sea |
-| 5 | street (A flat) → aquarium (a minor) | to write | the waterline: `SEA` (y 208) lies between them; the first splash |
-| 6 | aquarium (a minor) → furnace (g minor) | to write | the big drop (188 → 78), sea → seabed → furnace |
-| 7 | furnace (g minor) → pool (D flat) | to write | ember, ash, quiet; down to y 0 |
+| 4 | loom (g minor) → street (A flat) | leg-4.js | THE LAMPLIGHTER: a fire escape down through the low cloud; six gas lanterns lit inside it, then six neon signs in the rain |
+| 5 | street (A flat) → aquarium (a minor) | leg-5.js | THE UMBRELLAS AND THE SEA: six umbrellas on stems out of the water, the splash, a slow fall (`sinkTo`) into a glass horn, a pipe with crystal collars |
+| 6 | aquarium (a minor) → furnace (g minor) | leg-6.js | THE TRAIN OF WHEELS: thirteen meshing wheels, a half turn each, so a wheel's size is its note's length; sea → seabed → fire |
+| 7 | furnace (g minor) → pool (D flat) | leg-7.js | THE ANVILS AND THE QUIET: white hot, a blow of heat lost at each of six anvils, falling ash, a silver rail past six quartz crystals |
 | 8 | pool (D flat) → orrery (C) | leg-8.js | THE LAUNCH: a ratchet winds a copper mainspring, then one throw of 11 s up the whole tower (`plan.js` LAUNCH): a hoop at every world, on the onsets of the tune; six wires among the stars answer in C |
 | 9 | orrery (C) → clock at sunrise (D) | leg-9.js | THE SHOOTING STAR: round on a planet's arm, 5.5 s of free fall among meteors, a copper brake, five loops as big as their notes are long, a gong at each foot |
 | 10 | clock (D) → leg 0's first frame | leg-10.js | THE RETURN: a golden screw lifts it up the spire past six bells into its cup; then leg 0's opening backwards, to rest at `STAR_Y` on leg 0's frame 0 (`orrery.js`: the planets, shared by 8 and 9) |
@@ -116,7 +116,9 @@ Camera: `camera(keys)`, `key = { t, eye, aim, fov, stop? }`; `eye` / `aim` are p
 - **Everything hangs on something.** Run a cock, a truss or an arm to the drum or the cage. `birds.js` for scale.
 - `climates.js`: altitude is the hour. firstlight sunrise morning highmorning noon amber dusk midnight sea seabed furnace ash
   cavern space day. Change one only if your leg alone uses it; otherwise pass your own object (`mixClimate(CLIMATES.a, CLIMATES.b, u)`).
-  midnight, sea, seabed, furnace, ash, cavern, space and day are first guesses: no finished leg has been lit by them yet.
+  midnight, sea, seabed, furnace, ash and cavern are lit by legs 4 to 7 (leg 8 bends furnace and cavern to its own ends).
+- `water.js` (the sea's face from both sides, light shafts, jellyfish, bubbles, kelp, fish, `glassMat`) and `fire.js` (flames, sparks, rock with fire in it,
+  smoke) are parts for any leg. `sink` / `sinkTo` in path.js are the fall through water. The weather is drawn over the finished cloud (`OVER` in weather.js).
 
 ## The doors, the mattes, the joins
 

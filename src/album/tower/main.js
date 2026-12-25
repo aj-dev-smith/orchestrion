@@ -28,7 +28,7 @@ const key = new THREE.DirectionalLight(0xffffff, 1); key.castShadow = true; key.
 const metals = makeMetals(), tex = haloTex(), tower = LEG.tower ? makeTower({ metals, ...LEG.tower }) : null; if (tower) scene.add(tower.group);
 const marble = makeMarble({ metals, tex, path: S.path }); scene.add(marble.group, marble.streak);
 const K = { THREE, scene, metals, tex, tower, marble, S, camera, AIR }, set = LEG.build?.(K) || {}; if (set.group) scene.add(set.group);
-const weather = makeWeather(); scene.add(weather.group);
+const weather = makeWeather(), over = new THREE.Scene(); over.add(weather.group);
 const pm = new THREE.PMREMGenerator(renderer); let env = null;
 
 /* the matte: everything black, that world's door white */
@@ -51,7 +51,7 @@ function draw(t, W, H, N, shutter){
     const s = look.shadow ?? 46, f = look.focus || S.path.at(t).p; key.shadow.camera.left = key.shadow.camera.bottom = -s; key.shadow.camera.right = key.shadow.camera.top = s; key.shadow.camera.near = 1; key.shadow.camera.far = 900; key.shadow.camera.updateProjectionMatrix(); const D = AIR.uSun.value; _z.copy(D); if (_z.y < .06) _z.y = .06; _z.normalize(); _x.set(0, 1, 0).cross(_z).normalize(); _y.crossVectors(_z, _x); const px = 2 * s / 4096; _c.set(...f); const a = Math.round(_c.dot(_x) / px) * px, b = Math.round(_c.dot(_y) / px) * px, d = _c.dot(_z); _c.copy(_x).multiplyScalar(a).addScaledVector(_y, b).addScaledVector(_z, d); key.target.position.copy(_c); key.position.copy(_c).addScaledVector(_z, 420); key.target.updateMatrixWorld(); key.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
   makeFrame({ t, W, H, N, shutter, look }); return c;
 }
-const post = makePost(renderer), makeFrame = ({ t, W, H, N, shutter, look }) => post.draw({ W, H, N, scene, camera, matte: !!MASK, moment: u => { AIR.uTime.value = t + (S.clock || 0) + u * shutter; world(clamp(t + u * shutter, 0, S.P)); }, look: { expo: C.expo * (look.expo ?? 1), fade: look.fade ?? 1, bloom: look.bloom ?? .06, shafts: look.shafts ?? .22, seed: Math.round(t * 600) } });
+const post = makePost(renderer), makeFrame = ({ t, W, H, N, shutter, look }) => post.draw({ W, H, N, scene, camera, over: weather.on() ? over : null, matte: !!MASK, moment: u => { AIR.uTime.value = t + (S.clock || 0) + u * shutter; world(clamp(t + u * shutter, 0, S.P)); }, look: { expo: C.expo * (look.expo ?? 1), fade: look.fade ?? 1, bloom: look.bloom ?? .06, shafts: look.shafts ?? .22, seed: Math.round(t * 600) } });
 const shape = () => { const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1); return [2 * Math.round(w * d / 2), 2 * Math.round(h * d / 2)]; };
 let busy = false, last = performance.now(), drawn = null;
 function loop(now){ requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now; if (busy) return; if (rate){ T = (T + dt * rate) % S.P; } const [W, H] = shape(), k = `${T}|${W}|${H}|${pin && JSON.stringify(pin)}`; if (k === drawn) return; drawn = k; draw(T, W, H, 1, 0); }

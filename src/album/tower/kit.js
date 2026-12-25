@@ -42,6 +42,7 @@ export function metal({ green = 0, grime = .5, fin = 'none', back = 0, ...o } = 
         float wt = uWet * (.35 + .65 * smoothstep(.35, .7, n1.b)); roughnessFactor = mix(roughnessFactor, roughnessFactor * .45 + .02, wt); diffuseColor.rgb *= 1. - .3 * wt * (1. - metalnessFactor);
         float so = uSoot * smoothstep(.25, .75, n2.b * .7 + n1.b * .5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.016, .014, .013), so * .85); roughnessFactor = mix(roughnessFactor, .8, so * .8); metalnessFactor *= 1. - so * .6;
         float se = uSea * smoothstep(.35, .65, n1.b * .6 + n2.r * .5); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.02, .07, .055), vec3(.12, .17, .12), n2.g), se * .85); roughnessFactor = mix(roughnessFactor, .9, se); metalnessFactor *= 1. - se;
+        if (uSea > .001){ vec2 q_ = vWP.xz + vWP.y * vec2(.24, .17); float c_ = min(texture(uNoise, vec3(q_ * .030 + uTime * vec2(.010, .004), uTime * .016)).g, texture(uNoise, vec3(q_ * .037 - uTime * vec2(.006, .011), .5 + uTime * .013)).g); c_ = smoothstep(.42, .72, c_); totalEmissiveRadiance += (diffuseColor.rgb * .8 + .03) * uKeyCol * uSea * c_ * c_ * 1.5 * (.15 + max(wn.y, 0.)) * smoothstep(110., 205., vWP.y); }   // (the net of light a rippled surface throws)
       }
       #include <emissivemap_fragment>`)
     .replace('#include <opaque_fragment>', `
