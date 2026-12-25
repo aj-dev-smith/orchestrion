@@ -16,7 +16,7 @@ import { streetStyle } from './nightstreet-footing.js';
    Ragtime is a steady left hand under a right hand that will not land with it, and here you can see the two disagree
    across one line, the street. The city over the asphalt is lit by the RIGHT hand: a note lights its own windows, and pitch
    is height. The city hanging under it in the wet is lit by the LEFT: oom (green gaslight, the left side), pah (rose, the
-   right side). A window burns in one city or the other, never in both, until the last strain, when they agree.
+   right side). The same windows, lit by two hands that never do it together, until the last strain, when they agree.
    The machines, the marbles, the train and the sign are simply reflected.
      · the CROSSING in front is a keyboard: both hands press its real keys
      · the elevated TRAIN passes at the head of a strain, one car a beat, its wheels on the floor tom's da-dum
@@ -39,28 +39,29 @@ export default {
     // the headset's street: no second drawing of the whole set for each eye
     const plain = new THREE.Mesh(street.mesh.geometry, new THREE.MeshStandardMaterial({ color: 0x15191b, metalness: .5, roughness: .32, envMap, envMapIntensity: .6 })); plain.rotation.copy(street.mesh.rotation); plain.position.copy(street.mesh.position); plain.visible = false; plain.userData.boxes = []; plain.name = 'nightstreet:plain';
     group.add(sky, walls.group, el.group, sign.group, clock.group, spine.group, street.mesh, plain, keys.mesh, halos.mesh, rain.mesh);
-    const footing = streetStyle(), col = new THREE.Color(), wash = new Float32Array(8), kbuf = new Float32Array(176); let G = null, seen = null, shops = [], pads = [];
+    const footing = streetStyle(U, street.own, MAX_PAD), two = [0, 0], col = new THREE.Color(), wash = new Float32Array(8), kbuf = new Float32Array(176); let G = null, seen = null, shops = [], pads = [];
     function score(cues){ if (G && cues === seen) return; seen = cues; G = solveStreet(cues); }
 
     return { group, ...STAGE, far: 1900, fog: new THREE.FogExp2(0x1b2a2c, .0036), background: new THREE.Color(0x0c161a),
-      mood: { ambient: [0x4a5a60, 1.15], hemi: [0x7fa0ac, 0xc07a3c, .85] }, footing,
+      mood: { ambient: [0x6e5644, 1.15], hemi: [0x8a918c, 0xd88a44, .95] }, footing,
       place(anchors){
         const live = anchors.filter(a => a.cue?.length).slice(0, MAX_PAD); pads = live.map((a, i) => { col.set(a.color || '#ffd9a0'); const l = Math.max(col.r, col.g, col.b, .01), hung = a.kind === 'hung' || a.kind === 'belt'; street.own.uPad.value[i].set(a.x, a.z + (hung ? 4 : 0), Math.max(5, Math.max(a.w || 6, a.d || 6) * .8)); return { key: a.key, r: col.r / l, g: col.g / l, b: col.b / l, pulse: makePulse(a.cue, { P: a.P, start: a.start, decay: .42 }), first: a.cue.reduce((m, c) => Math.min(m, c.t), Infinity), P: a.P }; });
-        street.own.uN.value = pads.length;
+        street.own.uN.value = pads.length; street.restage();
         shops = SHOPKEYS.map((k, i) => pads.find(p => p.key === k) || (pads.length ? pads[(i * 3) % pads.length] : null)); shops.forEach((p, i) => { if (p) U.uShopC.value[i].set(p.r, p.g, p.b); });
       },
       update(dt, songTime, camera, energy, cues){
-        score(cues); const t = songTime, tau = t < 0 ? t : t % G.P, awake = G.awake(t), flood = G.flood(t), agree = G.agree(t), out = 1 - .92 * flood;
-        U.uTime.value = t; U.uStep.value = Math.max(0, G.beatOf(t)); U.uAgree.value = agree; U.uAwake.value = awake; U.uFlood.value = flood; U.uCut.value = flood > 0 && tau >= G.lastT ? -9 + 74 * flood : -99; U.uLamp.value = (.92 + .08 * awake) * (1 - .72 * flood);
+        score(cues); const t = songTime, tau = t < 0 ? t : t % G.P, awake = G.awake(t), flood = G.flood(t), agree = G.agree(t), dim = G.dim(t), out = 1 - .92 * flood;
+        U.uTime.value = t; U.uStep.value = Math.max(0, G.beatOf(t)); U.uAgree.value = agree; U.uAwake.value = awake; U.uFlood.value = flood; U.uCut.value = flood > 0 && tau >= G.lastT ? -9 + 74 * flood : -99; U.uLamp.value = (.92 + .08 * awake) * (1 - .72 * flood) * (.3 + .7 * dim); U.uDim.value = dim; U.uLevel.value = G.level(t);
+        G.climb(t, two); U.uClimb.value.set(yOfHeight(two[0]), two[1] * out); G.band(t, two); U.uBand.value.set(yOfHeight(two[0]), two[1] * out);
         for (let i = 0; i < NR; i++) U.uR.value[i] = G.right(i, t) * out; for (let i = 0; i < NL; i++) U.uL.value[i] = G.left(i, t) * out;
         G.wash(t, wash); for (let i = 0; i < 4; i++) U.uWash.value[i].set(yOfHeight(wash[i * 2]), wash[i * 2 + 1] * out); const st = G.stride(t); U.uStride.value.set(st[0] * out, st[1] * out);
-        let leaf = 0; for (let i = 0; i < SEGS; i++){ const v = sign.seg[i] = G.seg(i, t); leaf += v; } U.uLeaf.value = leaf / SEGS;
-        for (let i = 0; i < 23; i++){ const p = shops[i]; let v = 0; if (p && tau >= p.first) v = (.34 * Math.min(1, (tau - p.first) / .2) + .66 * p.pulse.at(t)) * out; U.uShop.value[i] = v; } U.uShop.value[OTHER] = .22 * awake * out;
+        let leaf = 0; for (let i = 0; i < SEGS; i++){ const v = sign.seg[i] = G.seg(i, t) * (.22 + .78 * dim); leaf += v; } U.uLeaf.value = leaf / SEGS;
+        for (let i = 0; i < 23; i++){ const p = shops[i]; let v = 0; if (p && tau >= p.first) v = (.34 * Math.min(1, (tau - p.first) / .2) + .66 * p.pulse.at(t)) * out; U.uShop.value[i] = v * dim; } U.uShop.value[OTHER] = .22 * awake * out * dim;
         for (let i = 0; i < MAX_PAD; i++){ const v = street.own.uPadC.value[i], p = pads[i]; if (!p){ v.set(0, 0, 0); continue; } const e = .05 + .55 * p.pulse.at(t) + .10 * p.pulse.next(t); v.set(p.r * e, p.g * e, p.b * e); }
         G.key(t, kbuf); for (let i = 0; i < 88; i++) keys.own.uKey.value[i].set(kbuf[i * 2], kbuf[i * 2 + 1]);
         el.update(G, t, U, halos); spine.update(G.beatOf(t));
         const r = G.rain(t), s = street.own; s.uRain.value = r; s.uWetT.value = .35 + .5 * r; s.uRing.value = t; rain.own.uRain.value = r * r * .9 + .08 * r; rain.own.uFall.value = G.fall(t); rain.own.uV.value = rain.rate(r);
-        for (let i = 0; i < 6; i++){ const b = Math.floor(Math.max(0, G.beatOf(t)) * 2), k = b - ((b - i) % 6 + 6) % 6, age = (Math.max(0, G.beatOf(t)) * 2 - k) / 6 * 2.2; s.uDrip.value[i].set(i % 2 ? 11.5 : -11.5, r > .02 && t > 0 && t < G.lastT ? age : 1); }
+        for (let i = 0; i < 6; i++) s.uDrip.value[i].set(i % 2 ? 11.5 : -11.5, r > .02 && t > 0 && t < G.lastT ? G.drip(i, t) : 1);      // (one drop a left-hand note)
         clock.own.uHour.value = G.hour(t); clock.own.uBell.value = G.clock(t); for (let i = 0; i < 6; i++) clock.own.uTune.value[i] = G.tune(i, t);
       },
       resize(w, h, p){ street.size(w * p, h * p); },

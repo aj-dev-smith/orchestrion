@@ -32,6 +32,7 @@ const num = n => { const m = /^([A-G])([b#]?)(\d)$/.exec(n); if (!m) throw new E
 const name = k => PC[k % 12] + (Math.floor(k / 12) - 1);
 const sh = n => name(num(n));
 const r4 = x => +x.toFixed(4), v2 = x => +Math.max(.05, Math.min(1, x)).toFixed(2);
+const between = (b, ...r) => r.some(([x, y]) => b >= x && b < y);
 const fold = (k, lo, hi) => { while (k > hi) k -= 12; while (k < lo) k += 12; return k; };
 
 /* A STAVE is written a bar at a time. A token is a note, a chord (top first, 'Eb5.Eb4'), or '-' (rest); ':n'
@@ -122,14 +123,17 @@ const INTRO = 0, A = 8, CL1 = 20, TUTTI = 24, B = 40, B9 = 56, A2 = 72, CL2 = 84
 /* every appearance: [strain, its first bar (from 0), one past its last, the beat it starts on] */
 const FORM = [['A', 0, 16, A], ['B', 0, 16, B], ['A', 0, 8, A2], ['A', 12, 16, BACK], ['C', 0, 16, C], ['D', 0, 16, D], ['D', 8, 15, D2]];
 /* one hairpin for the whole band: beat → level. The parts scale it; the phrases breathe inside it */
-const LEVEL = [[0, .3], [6, .42], [8, .56], [15, .62], [18, .58], [20, .4], [23.5, .72], [24, .64], [31.9, .78], [32, .72], [38, .8],
-  [40, .74], [47, .78], [48, .7], [55.9, .8], [56, .8], [62, .92], [64, .6], [68, .86], [71, .8],
-  [72, .46], [80, .48], [83.9, .38], [84, .38], [87.9, .8], [88, .82], [95.9, .74],
-  [96, .6], [103.9, .66], [104, .62], [111.9, .7], [112, .68], [119, .78], [120, .84], [122, .74], [127, .72],
-  [128, .84], [136, .8], [143.9, .86], [144, .86], [152, .82], [157.9, .92], [158, .95], [160, 1], [168, .92], [173.9, 1], [178, 1]];
+const LEVEL = [[0, .3], [6, .42], [8, .56], [15, .62], [18, .58], [20, .38], [23.5, .74], [24, .7], [31.9, .8], [32, .74], [38, .8],
+  [40, .68], [47, .73], [48, .64], [55.9, .76], [56, .8], [62, .94], [64, .56], [68, .86], [71, .78],
+  [72, .5], [76, .43], [80, .47], [83.9, .36], [84, .36], [87.9, .84], [88, .8], [95.9, .68],
+  [96, .5], [103.9, .54], [104, .46], [111.9, .5], [112, .52], [119, .72], [120, .8], [122, .7], [127, .7],
+  [128, .78], [136, .74], [143.9, .84], [144, .84], [152, .8], [157.9, .94], [158, .95], [160, 1], [168, .92], [173.9, 1], [178, 1]];
 const lv = b => { let i = LEVEL.findIndex(e => e[0] > b); if (i < 0) return LEVEL.at(-1)[1]; const [b0, v0] = LEVEL[i - 1], [b1, v1] = LEVEL[i]; return v0 + (v1 - v0) * (b - b0) / (b1 - b0); };
 /* THE RAG: where a note falls in the bar says how hard it is struck. A tie over the beat is the accent */
-const lilt = (b, d) => { const s = Math.round((b % 2) * 4) % 8, off = s % 2 === 1; return off && d >= .5 ? 1 : s % 4 === 0 ? .9 : s % 2 === 0 ? .84 : .7; };
+const place = (b, d) => { const s = Math.round((b % 2) * 4) % 8, off = s % 2 === 1; return off && d >= .5 ? 1 : s % 4 === 0 ? .9 : s % 2 === 0 ? .84 : .7; };
+/* … and where it falls in its phrase: the top of every two bars leans out, the note before a rest lets go, and two bars said
+   twice are softer the second time */
+const ECHO = [[76, 80], [104, 108], [48, 52]];
 /** a stave as it is heard: each strain laid at its beats */
 const lay = (src, forms = FORM) => forms.flatMap(([k, a, z, at]) => cut(src[k], a, z).map(e => ({ ...e, b: r4(e.b + at) })));
 
@@ -139,19 +143,24 @@ const forGain = g => { let a = .05, z = 1; for (let i = 0; i < 24; i++){ const m
 // ---- THE BELT ---------------------------------------------------------------------------------------
 const top = [...lay(TOP), ...D_END.map(e => ({ ...e, b: e.b + 174 })), { b: BACK, ns: ['Ab5', 'Ab4'], d: .5 }, { b: 95.5, ns: ['Ab5', 'Ab4'], d: .5 }]    // (88: the note his tie would have held over the cut · 95.5: the pickup into the trio)
   .sort((x, y) => x.b - y.b);
-const chain = (ev, end, k) => ev.map((e, i) => [sh(e.n), r4((ev[i + 1]?.b ?? end) - e.b), v2(forGain(lv(e.b) * lilt(e.b, e.d) * k))]);
+const crest = new Map(); for (const e of top){ const u = Math.floor(e.b / 4), k = num(e.ns[0]); if (!(crest.get(u)?.[0] >= k)) crest.set(u, [k, e.b]); }
+const phrase = (b, gap) => (crest.get(Math.floor(b / 4))?.[1] === b ? 1.08 : 1) * (gap ? .88 : 1) * (between(b, ...ECHO) ? .88 : 1);
+/* the trio's top note is a pedal (A flat, B flat); the tune is the line inside it, and the belt's second voice has that */
+const PEDAL = [[96, 100], [104, 108], [112, 116]];
+const chain = (ev, end, k) => ev.map((e, i) => [sh(e.n), r4((ev[i + 1]?.b ?? end) - e.b), v2(e.b >= LAST ? k(e.b) : forGain(Math.min(1, lv(e.b) * place(e.b, e.d) * phrase(e.b, ev[i + 1] && ev[i + 1].b - e.b - e.d > .2) * k(e.b))))]);
+const at_ = (l, b) => { let v = l[0][1]; for (const [x, y] of l) if (b >= x) v = y; return v; };
+const LEAD = [[0, .8], [A, .92], [TUTTI, .74], [B, .78], [B9, .78], [A2, .86], [BACK, .76], [C, .78], [C9, .74], [D, .8], [D9, .82], [D2, .96], [LAST, 1]], UNDER = [[0, .34], [C, .36], [C9, .38], [D, .36], [D2, .46], [LAST, .72]];
 // the vamp: the lead climbs the chord a bar at a time, then its first syncopation
 const VAMP = [[0, 'Ab4', 2], [2, 'C5', 2], [4, 'Eb5', 2], [6, 'G4', .75], [6.75, 'Bb4', .75], [7.5, 'Db5', .5]].map(([b, n, d]) => ({ b, n, d }));
 const inB1 = b => b >= B && b < B9;                                                      // here the belt has only the octaves: the tune in the tops
-const lead = chain([...VAMP, ...top.filter(e => !inB1(e.b) || e.ns.length > 1).map(e => ({ ...e, n: e.ns[0] }))], END, .64);
+const lead = chain([...VAMP, ...top.filter(e => !inB1(e.b) || e.ns.length > 1).map(e => ({ ...e, n: e.ns[0] }))], END, b => between(b, ...PEDAL) ? .46 : at_(LEAD, b));
 const low = top.filter(e => e.b >= TUTTI && !(e.b >= A2 && e.b < BACK) && e.ns.length > 1).map(e => ({ ...e, n: e.ns.at(-1) }));
-const alto = { delay: low[0].b, notes: chain(low, END, .32) };                            // the lower octave; in the trio, the tune itself (Ab Bb C Bb)
+const alto = { delay: low[0].b, notes: chain(low, END, b => between(b, ...PEDAL) ? .86 : at_(UNDER, b)) };                            // the lower octave; in the trio, the tune itself (Ab Bb C Bb)
 
 // ---- THE PARTS ----------------------------------------------------------------------------------------
 const P = { dulcimer: [], bass: [], strum: [], horns: [], marimba: [], staircase: [], kalimba: [], bells: [] };
 const put = (k, b, n, v, d) => P[k].push([r4(b), typeof n === 'number' ? name(n) : sh(n), v2(v), r4(d)]);
 const chord = (k, b, ns, v, d) => ns.forEach((n, i) => put(k, b, n, v * (1 - .04 * i), d));
-const between = (b, ...r) => r.some(([x, y]) => b >= x && b < y);
 
 // THE LEFT HAND: bass + grand. The grand sits out B (the band's strain) and thins to a skeleton in D
 const low8 = lay(LOW), isOom = e => e.ns.length === 2 && num(e.ns[0]) - num(e.ns[1]) === 12;
@@ -179,12 +188,12 @@ chord('dulcimer', 174, ['C4', 'Ab3'], .9, .4); chord('dulcimer', 174.5, ['Db4', 
 
 // THE BANJO
 const BJ = { Ab: 'C4 Eb4 Ab4 C5', Eb7: 'Db4 Eb4 G4 Bb4', Fb: 'B3 E4 Ab4 B4', Do: 'D4 F4 Ab4 B4', Ao: 'C4 Eb4 A4 C5', F7: 'C4 Eb4 A4 C5', Bbm: 'Db4 F4 Bb4 Db5', Bb9: 'D4 F4 Ab4 C5', Fm6: 'D4 F4 Ab4 C5', Bbo: 'D4 E4 Ab4 Bb4',
-             Bb7: 'D4 F4 Ab4 Bb4', Ab7: 'C4 Eb4 Gb4 Ab4', Db: 'Db4 F4 Ab4 Db5', Ebm: 'Eb4 Gb4 Bb4 Eb5', Go: 'Db4 E4 G4 Bb4' };
+             Bb7: 'D4 F4 Ab4 Bb4', Ab7: 'C4 Eb4 Gb4', Db: 'Db4 F4 Ab4 Db5', Ebm: 'Eb4 Gb4 Bb4 Eb5', Go: 'Db4 E4 G4 Bb4' };
 const harm = {}; for (const [k, a, z, at] of FORM) CHART[k].slice(a, z).forEach((bar, i) => bar.split(' ').forEach((c, j) => { if (c !== '.') harm[at + 2 * i + j / 2] = c; }));
 for (const [bs, c] of Object.entries(harm)){ const b = +bs, pah = b % 1 !== 0;
   if (b < TUTTI || between(b, [A2, BACK], [STOP, D2])) continue;
-  const thin = between(b, [C, D]);                                                         // the trio: only the off-beats
-  if (thin && !pah) continue;
+  const thin = between(b, [TUTTI, B], [BACK, D9]);                                         // the off-beats only; in full where it is the news: B, and D from its second half
+  if ((thin && !pah) || between(b, [TUTTI, TUTTI + 2])) continue;                          // (and out of the way of the first four chords)
   chord('strum', b, BJ[c].split(' '), lv(b) * (pah ? .78 : .62) * (thin ? .8 : 1), pah ? .3 : .22); }
 chord('strum', 174, BJ.Ab.split(' '), .8, .3); chord('strum', 174.5, BJ.Eb7.split(' '), .8, .3); chord('strum', LAST, BJ.Ab.split(' '), .9, 2);
 
@@ -209,29 +218,30 @@ for (const o of [0, 1]) brass(120 + o, 'Go', .8, .4);
 brass(122, 'Db', .7, .6); brass(123, 'Bb7', .65, .8); brass(124, 'Eb7', .7, .6); brass(125, 'Ab7', .7, .8); brass(126, 'Db', .75, .4); brass(127, 'Db', .9, .4);
 const shout = (at, v) => {                                                                // D, two bars at a time: the tune's own rhythm
   for (let i = 0; i < 4; i++) if (at === D2 || i % 2 === 0) brass(at + i * .5, i === 3 ? 'Fm' : 'Db', v * (i % 2 ? .78 : .95), .28); if (at === D2) brass(at + 2, 'Db', v * .85); brass(at + 2.75, 'Fm', v, .6); };                                                          // (his C over the bar's middle belongs to the B flat minor after it)
-shout(D, .85); brass(132.75, 'Ab', .85, 1.1); brass(135.25, 'Ab', .8, .5); brass(136.75, 'Eb7', .85, 1.1); brass(139.25, 'Eb7', .8, .5); brass(141.25, 'Ab', .85, .5);
+shout(D, .85); brass(132.75, 'Ab', .85, 1.1); brass(135.25, 'Ab', .8, .22); brass(136.75, 'Eb7', .85, .7); brass(139.25, 'Eb7', .8, .5); brass(141.25, 'Ab', .85, .5);
 shout(D9, .9); brass(149.25, 'Ab', .85, .5); brass(151.25, 'Ab', .85, .5);
 const turn = (at, v) => { if (at > D2){ brass(at, 'Db', v * .85); brass(at + .5, 'Db', v * .85); } brass(at + 1, 'Bbo', v * .9, .5); brass(at + 1.75, 'Ab', v, .7); brass(at + 3.25, 'Ab', v * .9, .4); brass(at + 4, 'Do', v * .9); if (at > D2) brass(at + 4.5, 'Do', v * .9); brass(at + 5.25, 'Eb7', v, .5); };
 turn(152, .85); for (let i = 1; i < 4; i++) put('horns', STOP + i * .5, 'Eb4', .95, .3); brass(STOP, 'Ab', .85);
 shout(D2, 1); for (const o of [4, 4.5, 5.25, 6.5, 7.25]) brass(D2 + o, 'Ab', .92, .3); turn(168, 1);
-brass(174, 'Ab', .95); brass(174.5, 'Eb7', .95); brass(LAST, 'Ab', 1, 2.2);
+brass(174, 'Ab', .95); brass(174.5, 'Eb7', .95); brass(LAST, 'Ab', 1, .9);
 
 // THE MARIMBA: B's figuration as written; rolls under the trio; sixteenths in D
 for (const e of top.filter(e => between(e.b, [B, B9 + 8], [70, 71]))) put('marimba', e.b, e.ns.at(-1), lv(e.b) * (e.ns.length > 1 ? .95 : .82), .22);
-for (const [b, n, m] of [[96, 'Gb4', 'C4'], [98, 'Gb4', 'C4'], [104, 'Gb4', 'C4'], [106, 'Gb4', 'C4'], [112, 'Ab4', 'D4'], [114, 'Ab4', 'D4'], [116, 'Gb4', 'Eb4'], [118, 'Gb4', 'Eb4']]) chord('marimba', b, [n, m], lv(b) * .5, 1.75);
+for (const [b, n, m] of [[96, 'Gb4', 'C4'], [98, 'Gb4', 'C4'], [104, 'Gb4', 'C4'], [106, 'Gb4', 'C4'], [112, 'Ab4', 'D4'], [114, 'Ab4', 'D4'], [116, 'Gb4', 'Eb4'], [118, 'Gb4', 'Eb4']]) chord('marimba', b, [n, m], lv(b) * .26, 1.75);
 for (const e of top.filter(e => between(e.b, [100, 104], [108, 112]))) put('marimba', e.b, e.ns.at(-1), lv(e.b) * .72, .22);
 const FIG = { Db: 'Ab4 Db5 F5 Db5', DbC: 'Ab4 Db5 F5 Ab4', Bbm: 'Bb4 Db5 F5 D5', Bbo: 'Bb4 D5 E5 D5', Fm6: 'Ab4 C5 F5 C5', Ab: 'Ab4 C5 Eb5 C5', Eb7: 'G4 Bb4 Db5 Bb4' };
 const figure = (b, c, v) => FIG[c].split(' ').forEach((n, i) => put('marimba', b + i * .25, n, lv(b) * v * (i ? .78 : .95), .22));
-for (const at of [D, D9, D2]){ figure(at, 'Db', .75); figure(at + 1, 'DbC', .75); figure(at + 2, 'Db', .75); figure(at + 3, 'Bbm', .75);
-  for (let i = 4; i < 8; i++) figure(at + i, 'Ab', .75); }
-for (let i = 0; i < 4; i++) figure(D + 8 + i, 'Eb7', .75); for (let i = 0; i < 4; i++) figure(D + 12 + i, 'Ab', .8);
-for (const at of [D9 + 8, D2 + 8]) ['Db', 'Bbo', 'Ab', 'Ab', 'Fm6', 'Eb7'].forEach((c, i) => figure(at + i, c, .75));
-chord('marimba', LAST, ['Eb5', 'C5', 'Ab4', 'Eb4'], .8, 2);
+// D: the brass and the tune have it to themselves for four bars; then sixteenths. D9: all of it. D2: only off-beat pairs while the staircase answers
+for (let i = 0; i < 4; i++) figure(D + 8 + i, 'Eb7', .7); for (let i = 0; i < 4; i++) figure(D + 12 + i, 'Ab', .78);
+for (const [i, c] of ['Db', 'DbC', 'Db', 'Bbm', 'Ab', 'Ab', 'Ab', 'Ab', 'Db', 'Bbo', 'Ab', 'Ab', 'Fm6', 'Eb7'].entries()) figure(D9 + i, c, .78);
+for (const [i, c] of ['Db', 'Db', 'Db', 'DbC', 'Ab', 'Ab', 'Ab', 'Ab', 'Db', 'Bbo', 'Ab', 'Ab', 'Fm6', 'Eb7'].entries()) chord('marimba', D2 + i + .5, [FIG[c].split(' ')[2], FIG[c].split(' ')[0]], lv(D2 + i) * .72, .22);
+chord('marimba', LAST, ['Eb5', 'C5', 'Ab4', 'Eb4'], .42, 1.2);
 
-// THE STAIRCASE: after the climb it waits for the end, then runs up and down over everybody
-const OBB = ['Db6 F6 Ab6 F6 Db6 F6 Ab6 F6', 'Ab6 F6 Db6 F6 Bb5 Db6 F6 Ab6', 'Ab6 Eb6 C6 Eb6 Ab6 Eb6 C6 Eb6', 'C6 Eb6 F6 Eb6 C6 Eb6 Ab6:2',
-             'Ab6 F6 Db6 F6 Ab6 E6 Bb5 E6', 'Eb6 C6 Ab5 C6 Eb6 Ab6 C6 Ab5', 'Ab6 F6 C6 Ab5 Bb5 Db6 Eb6 G6', 'Ab6:2 G6:2 Ab6:4'];
-for (const e of RH(OBB)) put('staircase', D2 + e.b, e.ns[0], (e.b % 1 === 0 ? .9 : .72), .25);
+// THE STAIRCASE: after the climb it waits for the end, and then it is the ANSWER: his tune an octave up in the bars he states
+// it, silence where he ties (167.75, 169.75, 171.75: they are the rag), and a run down the steps in the gaps he leaves (a marble falls downstairs)
+const OBB = ['Ab6:2 F6:2 Ab6:2 F6:2', '-:5 Ab6 F6 D6', 'Ab6:2 F6:2 Eb6 C6 Ab5 -', '- Ab6 F6 Eb6 C6 Bb5 Ab5 -',
+             '-:4 E6 D6 Bb5 -', '-:3 Eb6 C6 Bb5 Ab5 -', '- F6 D6 C6 Db6 Eb6 Db6 Bb5', 'Ab6:2 Eb6:2 Ab6:4'];
+for (const e of RH(OBB)) put('staircase', D2 + e.b, e.ns[0], (e.d >= .5 ? .95 : .8), .25);
 
 // RAIN: the kalimba, drops off the fire escapes (chord tones, never on the beat); the band has to stop for it to be heard
 const drip = (at, s, v) => s.split(' ').forEach((t, i) => { if (t !== '-') put('kalimba', at + i * .25, t, v * (i % 3 ? .8 : 1), 1); });
@@ -243,7 +253,7 @@ drip(D2 + 16, '- - - Eb6 - - C6 - -', .42);
 // THE TOWN CLOCK: strokes in the introduction, then the marble's tune, then one stroke to end on
 put('bells', 0, 'Ab4', .42, 2); put('bells', 2, 'Ab4', .38, 2);
 [['Eb5', 1.5], ['Ab5', .5], ['G5', 1], ['Eb5', 1], ['F5', 3], ['C5', 1]].reduce((b, [n, d]) => { put('bells', b, n, .62, d); return b + d; }, A2);
-put('bells', D, 'Ab4', .55, 4); put('bells', D2, 'Ab4', .7, 4); put('bells', 177, 'Ab4', .42, 3);
+put('bells', D, 'Ab4', 1, 4); put('bells', D2, 'Ab4', 1, 4); put('bells', 177, 'Ab4', .92, 3);
 
 // THE VAMP (bars 1–4): bass, then the grand's off-beats, then the pickup E flat
 for (const [b, n] of [[2, 'Ab2'], [3, 'Eb2'], [4, 'Ab2'], [5, 'A2'], [6, 'Bb2'], [7, 'Eb2'], [7.5, 'Eb2']]) put('bass', b, n, lv(b) * 1.1, .7);
@@ -254,10 +264,17 @@ const K = {}; const hit = (l, b, v, ...c) => (K[l] ||= []).push([r4(b), v2(v), .
 // a train, far off, crossing the top of the street: wheels over a joint, twice a bar
 for (let b = 0; b < 8; b++){ const v = .1 + .2 * Math.sin(Math.PI * (b + 1) / 9); hit('floorHigh', b, v); hit('floorHigh', b + .25, v * .7); }
 for (let i = 0; i < 32; i++) hit('hat', i * .25, [.16, .08, .12, .1][i % 4] * (1 + i / 64));
-const brush = (a, z, v, o = {}) => { for (let b = a; b < z; b++){ const L = lv(b) * v;
-  hit('kick', b, L * (b % 2 ? .5 : .66)); hit('snare', b + .5, L * (o.back ?? .4));
-  if (o.ghost) hit('snare', b + (b % 2 ? .25 : .75), L * .2);
-  for (const s of [0, .25, .5, .75]) hit(o.lane || 'hat', b + s, L * (s === .5 ? .9 : s ? .6 : .75)); } };
+/* FOUR BARS of brushes, not one bar over and over: 1 plain · 2 the snare catches the tie and the next beat has no hat · 3 without the
+   ghost, the kick off its second beat · 4 thins out to a three-stroke pickup. The hat is a stir (a sixteenth sweep on the snare's own
+   head lies under it: a brush never quite leaves the skin) */
+const brush = (a, z, v, o = {}) => { for (let b = a; b < z; b++){ const L = lv(b) * v, bar = Math.floor((b - a) / 2) % 4, two = (b - a) % 2 === 1, ride = o.lane === 'ride';
+  if (!(two && (bar === 2 || bar === 3))) hit('kick', b, L * (two ? .5 : .66)); hit('snare', b + .5, L * (o.back ?? .4) * (bar === 3 && two ? .7 : 1));
+  if (o.ghost && bar !== 2) hit('snare', b + (two ? .25 : .75), L * (bar === 1 && !two ? .42 : .2));
+  if (bar === 3 && two && b < z - 1) for (const [s, w] of [[.25, .16], [.5, .24], [.75, .34]]) hit('snare', b + s, L * w * (o.back ? 1.2 : 1));
+  for (const s of [0, .25, .5, .75]){ if (bar === 1 && two && s < .5) continue; if (bar === 3 && two && s > .5) continue;
+    if (ride){ if (s !== .25) hit('ride', b + s, L * (s === .5 ? .66 : s ? .40 : .56)); hit('hat', b + s, L * (s === .5 ? .8 : .5)); }
+    else hit('hat', b + s, Math.min(1, L * (s === .5 ? 2 : s ? 1.35 : 1.6)));
+    if (s % .5) hit('snare', b + s, .07 + .09 * L); } } };
 for (let b = A; b < CL1; b++){ hit('kick', b, lv(b) * (b % 2 ? .3 : .42)); hit('snare', b + .5, lv(b) * .2); hit('hat', b + .75, lv(b) * .2); }
 brush(TUTTI, 38, .85, { ghost: true }); brush(B, B9, .9, { ghost: true }); brush(B9, B9 + 6, 1, { ghost: true, back: .5 });
 brush(66, 70, .8); brush(BACK, C - 1, .9, { ghost: true }); brush(C, C9, .7, { lane: 'ride', back: .28 }); brush(C9, 120, .85, { lane: 'ride', back: .34 }); brush(122, 126, .8, { lane: 'ride', back: .34 });
@@ -293,44 +310,44 @@ const FILM = [
   // IN: the marble falls out of its port, and the street opens behind it; the first train
   [-9, 'c', 6, 4.6, 8.5, 1, 8.6, -5, 56], [-4.16, 'g', 6, 4.6, 8.5, 1, 8.6, -5, 56], [0, 'g', 3, 5, 46, 0, 13, -20, 56], [3.99, 'g', 0, 9, 60, 0, 16, -30, 57],
   // the grand wakes
-  [4, 'c', -13.04, -1.5, 12.88, -23.89, -3.1, 9.7, 46], [7.99, 'g', -17.23, 1.4, 14.6, -22.82, -3.7, 8.54, 46],
+  [4, 'c', -13.6, 4.2, .2, -24, -3.6, 9.4, 48], [7.99, 'g', -16, 2, 3.6, -26, -4, 10.8, 48],
   // A: two cities. Green gas is the left hand, warm windows the right
-  [8, 'c', -6, -4.7, 46, -3, 3, -20, 58], [15.99, 'g', -2, -4.8, 34, -3, 1, -20, 64],
+  [8, 'c', -1.7, -4.7, 46, -1, -5.4, -20, 66], [15.99, 'g', 0, -4.8, 35, -1, -6.4, -20, 70],
   // his F flat, E flat
   [16, 'c', -9, 2, 6, 1, 6, -8, 50], [19.99, 'g', -5, 5, 3, 1.5, 6.5, -8, 44],
   // the climb: marimba, windows, staircase
-  [20, 'c', -15.5, .6, 33.5, -29, -1.4, 21.5, 54], [22.24, 'g', -9, 2, 44, -20, 10, -20, 62],
-  [22.25, 'c', -12.58, 3.9, -21.69, -22.66, 3.9, -23.8, 58], [23.99, 'g', -16.17, 8.9, -16.39, -24.2, 5.4, -25.42, 56],
+  [20, 'c', -13, -3.4, 37, -34, 8, 13, 60], [22.24, 'g', -10, -2.6, 38, -36, 15, 8, 62],
+  [22.25, 'c', -11.5, 2.6, -17, -24, 6.4, -25, 54], [23.99, 'g', -13.2, 1.6, -16, -26, 10, -25, 56],
   // the band, one by one
   [24, 'c', 36, 11, 33, -8, 4, -16, 58], [27.99, 'g', 28, 18, 43, -6, 5, -18, 56],
   [28, 'c', 14.98, 5.4, -3.28, 27, 2.9, -7.47, 50], [31.99, 'g', 18.8, 7.9, -1.99, 27, 2.9, -7.47, 48],
   [32, 'c', -31.75, -1.2, .17, -25.24, 1, -10.27, 56], [35.99, 'g', -24.54, -1.2, .44, -26.95, 1.4, -9.22, 58],
-  [36, 'c', 20.22, .5, 19.13, 24, -1.1, 9, 46], [39.99, 'g', 17.32, -1.5, 15.94, 24, -.7, 9, 48],
+  [36, 'c', 17, -3.6, 15.2, 24, -.8, 8.5, 42], [39.99, 'g', 21.6, -2.8, 16.6, 24.3, -.6, 8, 44],
   // B: the train, head on; marimba, banjo, belt
   [40, 'c', 28, 26, -44, -20, 25, -60, 56], [42, 'g', 26, 25.6, -44.4, -14, 25, -61, 58], [43.99, 'g', 20, 27, -40, -20, 28, -58, 60],
   [44, 'c', -22.36, 3.9, 28.01, -27.47, -2.9, 22.52, 46], [47.99, 'g', -26.75, .4, 32.1, -26.74, -2.5, 21.84, 50],
   [48, 'c', 18.58, -2.5, 24.19, 27.85, -3.8, 23.42, 46], [51.99, 'g', 23.93, -1.1, 29.82, 27, -3.9, 22.9, 46],
   [52, 'c', 0, 1, 8, 0, 5, -8, 50], [55.99, 'g', 3, 8, 6, 0, 5.5, -8, 46],
   // brass under the tune; the four octaves; the toms; the crossing
-  [56, 'c', -30, -3, 2, 14, 12, -40, 55], [61.99, 'g', -21, 1.5, -3, 8, 12, -40, 58],
-  [62, 'c', 20, -3, 30, 46, 26, -6, 62], [63.99, 'g', 14, -4, 34, 40, 8, -14, 62],
+  [56, 'c', -34, 3.4, 3.4, -21, 4.6, -18, 54], [61.99, 'g', -31.4, 2.6, .6, -16, 8, -24, 58],
+  [62, 'c', -6, 6, 14, 46, 38, 1, 50], [62.4, 'g', -6, 6, 14, 46, 37, 1, 50], [62.55, 'g', -6, 6, 14, 46, 29, .7, 50], [62.9, 'g', -6, 6, 14, 46, 28, .7, 50], [63.05, 'g', -6, 6, 14, 46, 19, .4, 50], [63.4, 'g', -6, 6, 14, 46, 18, .4, 50], [63.55, 'g', -6, 6, 14, 46, 9, 0, 50], [63.99, 'g', -6, 6, 14, 46, 8, 0, 50],
   [64, 'c', 30.94, 5.4, 2.77, 19.33, 3.4, -12.28, 52], [67.99, 'g', 25.79, 6.9, 1.94, 21.57, 3.4, -12.31, 50],
-  [68, 'c', -16, 1.5, 68, 8, -4, 46, 46], [71.99, 'g', -6, 1, 67, 4, -4, 46, 48],
+  [68, 'c', 23, .6, 63.5, 4, -5, 48, 46], [71.99, 'g', 14, 0, 63, -3, -5, 48.5, 50],
   // the quiet place: the marble's tune on the bells, then in the tower
-  [72, 'c', 21.12, 3.9, -13.1, 19.02, 10.4, -29.12, 56], [75.99, 'g', 17.25, 6.9, -14.09, 19.02, 11.4, -29.12, 52],
-  [76, 'c', 20, 26, -52, 35, 52, -150, 34], [79.99, 'g', 24, 32, -58, 35, 54, -150, 30],
+  [72, 'c', 21.12, 3.9, -13.1, 19.02, 10.4, -29.12, 56], [73.44, 'g', 19.9, 4.9, -13.4, 19.02, 10.9, -29.12, 54],
+  [73.45, 'c', 21, 27, -56, 40, 51.5, -150, 25], [79.99, 'g', 24, 32, -60, 39, 54, -150, 21],
   [80, 'c', 10.93, -1.5, 22.86, 16.85, -4.1, 18.94, 44], [83.99, 'g', 14.12, -.1, 24.38, 15.9, -4.2, 18.64, 44],
   // the climb again, up the whole wall; his last four bars
-  [84, 'c', -4, -3, 46, -30, 4, -10, 62], [87.99, 'g', -4, 30, 50, -14, 30, -30, 62],
+  [84, 'c', 12, -2, 30, -46, 4, -3, 58], [85, 'g', 12, 0, 31, -46, 11, -4, 58], [86, 'g', 11.4, 3, 32, -46, 21, -5, 58], [87, 'g', 10.8, 7, 33, -46, 31, -6, 58], [87.99, 'g', 10, 12, 34, -46, 40, -8, 58],
   [88, 'c', -18.2, 2.9, -9.31, -31.21, .8, -6.61, 50], [91.99, 'g', -16.28, -.2, -5.21, -29.08, 1, -7.92, 54],
-  [92, 'c', 13.01, -2.6, 11.78, 24.83, -.1, 9.56, 54], [95.99, 'g', 16.7, -2.1, 16.12, 24, -.1, 9, 52],
+  [92, 'c', 21.2, -2.2, 12, 24.5, -2, 9, 42], [95.99, 'g', 20.6, -1, 12.6, 24.5, -2.1, 8.8, 38],
   // the trio: leaf and train from the air, the theatre, a dance upstairs
   [96, 'c', 3, 30, -28, 0, 27, -60, 58], [99, 'g', 2, 40, -22, 0, 37, -60, 56], [102.99, 'g', 0, 62, -14, 0, 36, -90, 54],
   [103, 'c', -31, 4.5, -15, -46, 2.6, -32, 56], [106.99, 'g', -31, -1.5, -14, -46, 3, -34, 58],
   [107, 'c', -19.04, .3, 24.23, -30.4, -2.7, 25.24, 48], [111.99, 'g', -23.48, 1.4, 29.74, -28.2, -2.9, 23.2, 46],
   [112, 'c', 17.96, 4.3, -7.83, 23.08, 2.4, -9.92, 44], [115.99, 'g', 17.82, 6, -5.01, 23.89, 2.4, -9.3, 44],
-  [116, 'c', 24, 15.6, 4, 46.6, 15.2, 13.5, 34], [119.99, 'g', 28, 15.3, 8, 46.6, 15.1, 11.6, 28],
-  [120, 'c', -19.06, 4.4, 13.33, -22.18, -4.1, 7.62, 50], [121.99, 'g', -19.3, 1.9, 12.89, -22.18, -4.1, 7.62, 50],
+  [116, 'c', 34.5, 14, .6, 46.6, 15.2, 8.4, 36], [119.99, 'g', 37.6, 14.7, 5.2, 46.6, 15.1, 7.6, 32],
+  [120, 'c', -27.4, 3.4, 15.6, -20.4, -3, 6.4, 46], [121.99, 'g', -26.2, 2.4, 14.4, -20, -3, 5.8, 46],
   [122, 'c', 12, 12, 4, 0, 5, -8, 46], [127.99, 'g', 9, 3, 6, 0, 6, -8, 48],
   // D: from the roofs
   [128, 'c', -34, 34, 40, 12, 12, -30, 58], [131.99, 'g', -24, 22, 38, 6, 10, -30, 58],
@@ -339,19 +356,20 @@ const FILM = [
   [140, 'c', 13, 17, 5, 0, 3, -8, 48], [143.99, 'g', 8, 20, 10, 0, 3.5, -8, 46],
   [144, 'c', 23.06, 11.4, -1.6, 26.1, 2.4, -7.9, 52], [147.99, 'g', 24.45, 8.4, 2.41, 25.2, 2.9, -8.33, 50],
   [148, 'c', 14, 1.5, 66, -8, -4, 46, 46], [151.99, 'g', 2, .5, 64, -2, -4, 46, 50],
-  [152, 'c', -11.5, -3.6, 13, -2, 6, -9, 54], [157.99, 'g', 7, -4, 13, 0, 5.5, -9, 56],
+  [152, 'c', -12.4, -4, 9, 4, 13, -34, 64], [154.99, 'g', -9.4, -4.3, 11.5, 2.4, 13.4, -35, 64],
+  [155, 'c', -9, -4.4, 29, -3, 1.6, -12, 60], [157.99, 'g', -3, -1.2, 3.6, 0, 4.6, -8, 48],
   // the four stops: a step back on each, till the water shows the other city, and from 160 the two are one
-  [158, 'c', 0, -4.6, 18, 0, 3, -20, 64], [158.49, 'g', 0, -4.6, 18.8, 0, 3, -20, 64],
-  [158.5, 'c', 0, -4.65, 26, 0, 3, -28, 64], [158.99, 'g', 0, -4.65, 26.8, 0, 3, -28, 64],
-  [159, 'c', 0, -4.7, 34, 0, 4, -40, 64], [159.49, 'g', 0, -4.7, 34.8, 0, 4, -40, 64],
-  [159.5, 'c', 0, -4.7, 42, 0, 5, -60, 65], [160, 'g', 0, -4.7, 44, 0, 5, -60, 66], [161, 'g', 0, -4.2, 44.4, 0, 5.4, -60, 66], [164.99, 'g', 0, 14, 62, 0, 15, -60, 58],
+  [158, 'c', 0, -4.7, 25, 0, .6, -20, 62], [158.49, 'g', 0, -4.7, 25.6, 0, .6, -20, 62],
+  [158.5, 'c', 0, -4.7, 31, 0, .6, -28, 63], [158.99, 'g', 0, -4.7, 31.6, 0, .6, -28, 63],
+  [159, 'c', 0, -4.7, 37, 0, 1.4, -40, 64], [159.49, 'g', 0, -4.7, 37.6, 0, 1.4, -40, 64],
+  [159.5, 'c', 0, -4.7, 43, 0, 3, -60, 65], [160, 'g', 0, -4.7, 44, 0, 3, -60, 66], [161, 'g', 0, -4.2, 44.4, 0, 4, -60, 66], [164.99, 'g', 0, 14, 62, 0, 15, -60, 58],
   // the last strain, faster
-  [165, 'c', -12.94, 7.9, -19.48, -22.66, 3.4, -23.8, 52], [167.99, 'g', -20, 9.9, -15.21, -21.7, 3.4, -24.1, 52],
-  [168, 'c', -26, 17, 9, -46.6, 18.3, -3, 44], [169.99, 'g', -29, 19.5, 5, -46.6, 20.2, 3, 34],
+  [165, 'c', -16.4, 9.4, -17.6, -21.8, 4.6, -23.6, 42], [167.99, 'g', -18.8, 10.4, -16.8, -22.6, 4.8, -24, 42],
+  [168, 'c', -31, 19, 3, -46.6, 20.2, -5, 36], [169.99, 'g', -37.2, 19.6, -.8, -46.6, 20.2, -4.4, 30],
   [170, 'c', 38, 11, 5, 20, 4, -10, 56], [171.99, 'g', 33, 14, 12, 14, 5, -9, 56],
   [172, 'c', 0, 40, 56, 0, 4, -10, 52], [174.99, 'g', 0, 6, 44, 0, 6, -20, 60],
   // OUT: the street floods; down after the marble, to the drain
-  [175, 'c', 0, 2.5, 40, 0, 0, -20, 60], [177, 'g', 1, 2, 16, 1, 2, -8, 56], [179.2, 'g', 3, -1.6, 1.5, 1.5, -5.3, -4, 46], [180.4, 'g', 2.6, -3.2, -1.2, 1.5, -5.5, -4.03, 42],
+  [175, 'c', 0, 2.5, 40, 0, 0, -20, 60], [176.6, 'g', 3.8, 1.6, 16.5, 1.4, 2.7, -6, 60], [177.6, 'g', 4.5, .6, 13.6, 1.5, 1.5, -5.4, 60], [178.2, 'g', 4.6, -.4, 11, 1.5, -1.2, -5, 58], [178.7, 'g', 4.3, -1.4, 6.6, 1.5, -3.4, -4.4, 54], [179.1, 'g', 3.4, -2.4, 2.4, 1.5, -5.1, -4.03, 48], [180.4, 'g', 2.6, -3.2, -1.2, 1.5, -5.5, -4.03, 42],
 ];
 
 export default {
@@ -361,16 +379,16 @@ export default {
   room: 'nightstreet',
   album: { n: 5, note: 'G#4' },
   mix: {                                                 // the grand and the belt lead; the brass is behind the tune except where it has one
-    dulcimer: [[0, 1], [TUTTI, .8], [A2, 1], [BACK, .74], [C, .85], [C9, .75], [D, .74]],
-    bass: [[0, .85], [TUTTI, .75], [A2, .8], [BACK, .72], [D, .56], [LAST, .75]],
-    strum: [[0, .7], [B, .78], [C, .85], [D, .72]],
-    horns: [[0, .9], [TUTTI, .68], [B, .88], [B9, .7], [BACK, .58], [C, .78], [C9, .64], [D, .64], [D2, .64], [LAST, .5]],
-    marimba: [[0, .85], [B, .46], [B9, .5], [A2, .85], [C, .75], [D, .55]],
-    staircase: [[0, .75], [D2, .45]],
+    dulcimer: [[0, .8], [TUTTI, .8], [A2, .8], [BACK, .74], [C, .7], [C9, .7], [D, .72], [LAST, .8]],
+    bass: [[0, .6], [TUTTI, .75], [B, .62], [B9, .75], [A2, .62], [BACK, .72], [C, .62], [C9, .64], [D, .56], [LAST, .75]],
+    strum: [[0, .7], [B, .9], [B9, .78], [C, .8], [D, .7], [D9, .78]],
+    horns: [[0, .9], [TUTTI, .66], [B, .84], [B9, .68], [BACK, .58], [C, .72], [C9, .58], [D, .5], [D2, .46], [LAST, .3]],
+    marimba: [[0, .85], [B, .42], [B9, .48], [A2, .85], [C, .75], [D, .5], [D2, .42], [LAST, .5]],
+    staircase: [[0, .75], [D2, .42]],
     kalimba: [[0, .5], [A2, .8]],
-    bells: [[0, .75], [A2, .62], [D, .9], [LAST, .8]],
+    bells: [[0, .75], [A2, .62], [D, 1]],
   },
-  master: { near: .25, trim: .6, fade: .35, gain: [[0, 1], [A, 0], [TUTTI - .1, 0], [TUTTI, -1.2], [B, -1.8], [A2 - .1, -1.8], [A2, -.6], [BACK - .1, -.6], [BACK, -1.2], [D - .1, -1.2], [D, -.7], [STOP, -.7], [D2, -.7], [END, -.4]] },
+  master: { near: .25, trim: .6, fade: .35, gain: [[0, 1], [A, 0], [TUTTI - .1, 0], [TUTTI, -.6], [A2 - .1, -.6], [A2, -.4], [D - .1, -.4], [D2 - .1, -.6], [END, -.3]] },
   film: FILM, filmCarry: true,
   // the stage, by hand: a clear lane of wet asphalt down the middle for the belt and the marble; the band on both pavements
   stage: {
@@ -387,6 +405,8 @@ export default {
     climb: [[CL1, 4], [CL2, 4]],                                                               // low to high, five octaves in sixteenths
     clock: P.bells.map(e => [e[0], e[1]]),                                                     // the town clock's strokes
     rain: [[0, .8], [A, .6], [TUTTI, .3], [B, .25], [A2, .9], [CL2, .8], [BACK, .3], [C, .35], [D, .15], [D2, .1], [LAST, .3], [END, .8]],
+    bands: [[62, .92], [62.5, .64], [63, .36], [63.5, .05]],                                    // B's four falling octaves: one storey each, down to the shops
+    blink: [[62, 64, .30], [120, 122, .45], [STOP, D2, .07]],                                  // where the band stops, the town goes dark between the hits: [from, to, how dark]
     windows: LEVEL, stops: [62, 62.5, 63, 63.5, 120, 120.5, 121, 121.5, STOP, STOP + .5, STOP + 1, STOP + 1.5, 174, 174.5, LAST],
     harmony: Object.entries(harm).map(([b, c]) => [+b, c]).sort((a, b) => a[0] - b[0]),
   },

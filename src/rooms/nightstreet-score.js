@@ -20,7 +20,12 @@
        axle(t) 0..1                  a wheel on the joint: one bogie a beat, its neighbour a sixteenth later
        seg(i, t) 0..~1.6             the sign's six tubes, one struck per strain
        agree(t), awake(t), wet(t), flood(t), rain(t), fall(t) (the rain's integral, u)
+       climb(t, out) → [h, level]    a run up the walls: every window under h (0..1) burns, and stays lit until the run is over
+       band(t, out) → [h, level]     one whole storey struck alone (world.bands)
+       dim(t) 0..1                   the band stops and the town with it: 1 on a hit, almost nothing between two (world.blink)
+       level(t) 0..1                 how loud the song is (world.windows)
        clock(t), hour(t)             the town clock's strokes; hours before midnight
+       drip(i, t)                    the age 0..1 of the last six left-hand notes (a drop off the viaduct each)
        tune(i, t), TUNE              the marble's six notes: six windows under the clock }
 
    A song directs it with `world` (docs/album/maple-leaf.md): hands { right: [[beat, midi, vel, dur, h?]], left: [[beat,
@@ -45,7 +50,7 @@ export function envelope(points){
 }
 /** how fast the rain falls at r (u/s): fall(t) is its integral */
 export const rainRate = r => 10 + 38 * r;
-const LO = 62, HI = 92, DT = .1;                                              // the right hand's range on the walls (its climb brings its own heights)
+const LO = 60, HI = 90, DT = .1;                                              // the right hand's range on the walls (its climb brings its own heights)
 
 export function solveStreet(cues){
   const beat = cues?.beat > 0 ? cues.beat : .5, rollT = cues?.rollT ?? 2.6, W = cues?.world || {}, start = cues?.start ?? -Infinity;
@@ -60,7 +65,7 @@ export function solveStreet(cues){
   const hOf = e => clamp(e[4] !== undefined && Number.isFinite(e[4]) ? e[4] : (e[1] - LO) / (HI - LO)), slotR = e => Math.round(hOf(e) * (NR - 1)), chordy = e => !!e[4], slotL = e => chordy(e) ? NB + (Math.round(e[0] * 2) >> 1) % (NL - NB) : ((e[1] % NB) + NB) % NB;
   const pulses = (n, l, of, decay, w) => Array.from({ length: n }, (_, i) => makePulse(l.filter(e => of(e) === i).map(e => ({ t: at(e[0]), w: w(e) })), { P, start, decay, lead: .2 }));
   const loud = e => .35 + .65 * clamp(e[2]);
-  const pr = pulses(NR, R, slotR, .34, loud), pl = pulses(NL, L, slotL, .3, loud);
+  const pr = pulses(NR, R, slotR, .34, e => .6 + .4 * clamp(e[2])), pl = pulses(NL, L, slotL, .3, loud);
   const oom = makePulse(L.filter(e => !chordy(e)).map(e => ({ t: at(e[0]), w: loud(e) })), { P, start, decay: .26 }), pah = makePulse(L.filter(chordy).map(e => ({ t: at(e[0]), w: loud(e) })), { P, start, decay: .22 });
   const Rt = Float64Array.from(R, e => at(e[0])), Rh = R.map(hOf), Rw = R.map(loud), ST = [0, 0];
   const upto = (A, x) => { let lo = 0, hi = A.length; while (lo < hi){ const m = (lo + hi) >> 1; if (A[m] <= x) lo = m + 1; else hi = m; } return lo - 1; };
@@ -83,6 +88,10 @@ export function solveStreet(cues){
   const clk = (Array.isArray(W.clock) ? W.clock : []).filter(e => Array.isArray(e) && Number.isFinite(e[0])), cp = makePulse(clk.map(e => ({ t: at(e[0]), w: 1 })), { P, start, decay: 1.1 });
   const TUNE = (Array.isArray(W.tune) ? W.tune : []).filter(e => Array.isArray(e) && Number.isFinite(e[0]) && Number.isFinite(e[1])).slice(0, 6).map(([b, m, d]) => ({ t: at(b), midi: m, d: num(d, 1) * beat }));
   const wake = envelope(rows(W.awake).length ? rows(W.awake) : [[0, .1], [loopBeats, .5]]);
+  const climbs = rows(W.climb).map(([b, n]) => ({ a: at(b), z: at(b + n), n: R.filter(e => e[0] >= b - 1e-6 && e[0] < b + n - 1e-6).map(e => [at(e[0]), hOf(e)]) })).filter(c => c.n.length);
+  const bands = rows(W.bands).map(([b, h]) => [at(b), clamp(h)]), hits = Array.isArray(W.stops) ? W.stops.filter(Number.isFinite) : [];
+  const blinks = rows(W.blink).map(([a, z, f = .1]) => ({ a: at(a), z: at(z), f, h: hits.filter(b => b >= a - 1e-6 && b < z).map(at) })).filter(b => b.h.length);
+  const lvl = rows(W.windows).length ? envelope(rows(W.windows)) : () => .8, Lt = Float64Array.from(L, e => at(e[0])), PAIR = [0, 0];
   const TWO = [OFF, OFF];
   const G = { P, beat, rollT, start, at, TUNE, lit, trains: TR, v, rightNotes: R, leftNotes: L, slotR, slotL, lastT,
     beatOf: t => (tau(t) - rollT) / beat,
@@ -102,6 +111,11 @@ export function solveStreet(cues){
       return out; },
     axle: t => ax.at(t),
     seg(i, t){ const x = tau(t), out = 1 - smooth((x - (P - .75)) / .6); const s = strike(x - at(lit[i])); return (s + (i === SEGS - 1 || x < lastT ? 0 : .5 * Math.exp(-(x - lastT) / .7)) + (i === SEGS - 1 && x >= lastT ? .9 * Math.exp(-(x - lastT) / 1.1) : 0)) * out; },
+    climb(t, out = PAIR){ const x = tau(t); out[0] = out[1] = 0; for (const c of climbs) if (x >= c.a && x < c.z + 2 * beat){ let h = 0; for (const [q, v] of c.n) if (q <= x && v > h) h = v; out[0] = x >= c.z ? 1.2 : h; out[1] = 1 - smooth((x - c.z) / (1.2 * beat)); } return out; },
+    band(t, out = PAIR){ const x = tau(t); out[0] = out[1] = 0; for (const [q, h] of bands) if (x >= q && x - q < 4 * beat){ out[0] = h; out[1] = Math.exp(-Math.max(0, x - q - .12) / .2); } return out; },
+    dim(t){ const x = tau(t); for (const b of blinks) if (x >= b.a && x < b.z){ let q = b.a; for (const h of b.h) if (h <= x) q = h; return 1 - (1 - b.f) * smooth(((x - q) / beat - .10) / .24); } return 1; },
+    level: t => clamp(lvl((tau(t) - rollT) / beat)),
+    drip(i, t){ const x = tau(t); if (x < Math.max(0, start)) return 1; const k = upto(Lt, x), j = k - (((k - i) % 6) + 6) % 6; return j < 0 ? 1 : Math.min(1, (x - Lt[j]) / 1.4); },
     agree(t){ const x = tau(t), e = 1 - smooth((x - (P - .6)) / .5); if (steps?.length){ let s = 0; for (const q of steps) s += smooth((x - q) / .12); return e * s / steps.length; } return e * smooth((x - a0) / Math.max(.01, a1 - a0)); },
     awake: t => { const x = tau(t); return clamp(wake((x - rollT) / beat)) * (1 - .9 * smooth((x - lastT) / Math.max(.5, P - lastT - .5))); },
     rain: t => RE(Math.max(0, tau(t))),
@@ -109,7 +123,7 @@ export function solveStreet(cues){
     /* the puddles join: from the last chord the street is one sheet of water (and it drains in the next lap's roll-in) */
     flood: t => { const x = tau(t), up = smooth((x - lastT) / (P - lastT - .25)); return t >= P ? Math.max(up, 1 - smooth(x / 2.2)) : up; },
     clock: t => cp.at(t), hour: t => { const x = tau(t), m = at(clk.length ? clk.at(-1)[0] : loopBeats); return .2 * clamp((m - Math.max(0, x)) / m); },
-    tune(i, t){ const e = TUNE[i]; if (!e) return 0; const d = tau(t) - e.t; return d < 0 ? 0 : (d < .05 ? d / .05 : 1) * (.35 + .65 * Math.exp(-d / 1.2)) * (1 - smooth((d - e.d - 6) / 3)); },
+    tune(i, t){ const e = TUNE[i]; if (!e) return 0; const d = tau(t) - e.t; return d < 0 ? 0 : (d < .05 ? d / .05 : 1) * (.3 + .7 * Math.exp(-d / .8)) * (1 - smooth((d - e.d - 6) / 3)); },
   };
   void endT; return G;
 }

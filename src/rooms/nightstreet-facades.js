@@ -8,11 +8,11 @@ import { NR, NB, NL } from './nightstreet-score.js';
    opening with a sill, a lintel and a room behind it. The wall planes are x = ±46, outside the stage walls; the cross street
    (z −40 … −67) is where the elevated railway turns. Beyond z −190 (and behind the audience) the houses are plain blocks
    whose windows are drawn by the shader, on to a vanishing point.
-   A window is one of three things: a RIGHT-HAND window (it owns the pitch of its height), a LEFT-HAND window (seen lit
-   only in the wet street), or somebody who is simply still up. Shop fronts belong to the machines (shopOf).
+   A window has two lives: over the street the RIGHT HAND lights it (it owns the pitch of its height: four in five), in the wet
+   street the LEFT HAND does (the lower storeys); or somebody is simply still up. Shop fronts belong to the machines (shopOf).
    ============================================================ */
 const X = NIGHT.X, H1 = 7.4, S = 5.2;                                          // a ground floor; a storey
-export const CROSS = [-40, -67], YTOP = 56;
+export const CROSS = [-40, -67], YTOP = 46;               // (a seven-storey street: its highest right-hand row is in reach of every second house)
 export const heightOf = y => Math.max(0, Math.min(1, (y - 3) / (YTOP - 10)));    // a window's height on the wall → 0..1 (score: a pitch)
 export const yOfHeight = h => 3 + h * (YTOP - 10);
 
@@ -144,13 +144,16 @@ export function makeFacades(floor, cityMat, winMat, shopKeys){
   for (const u of [-EW + .4, EW - .4]) e.bar([u, 0, ED - .2], [u, -1.4, .02], .1, I); for (let i = 0; i < 13; i++){ const t = i / 13; e.box(-2.6 + t * 4.4 - .02, -2.6 + t * 4.4 + .36, t * S, t * S + .05, .75, 1.5, I); } for (const v of [.74, 1.5]){ e.bar([-2.6, 0, v], [1.8, S, v], .09, I, .16); e.bar([-2.6, 1.2, v], [1.8, S + 1.2, v], .05, I); }
   inst(e.geo(), escapes.map(q => q.m), 'nightstreet:escapes');
 
-  // ---- who lives where. A third of the wall windows answer the right hand (the pitch of their height), a fifth the left; the rest just live there
+  // ---- who lives where. Four in five answer the right hand (the pitch of their height), in the lower storeys half answer the left as well, down in the water
   const H = rng(24); let hero = 0; const heroes = wins.filter(q => q.shop === undefined && q.z > -38 && q.z < 34 && q.k >= 1 && q.k <= 3 && Math.abs(q.x) < X + 1); const every = Math.max(1, Math.floor(heroes.length / 13)); const isHero = new Set(heroes.filter((_, i) => i % every === 3));
+  /* THE DANCERS: the cakewalk couple behind two pairs of windows the film goes to (the right wall over STARK's, the left by the fire escape) */
+  const dance = new Map(); for (const [sx, y, z, n] of [[1, 15.1, 7.6, 0], [1, 15.1, 4, 3], [1, 15.1, 11.2, 5], [-1, 20.3, -3.7, 2], [-1, 20.3, -7.1, 6]]){ let b = null, bd = 9; for (const q of wins){ if (q.shop !== undefined || q.x * sx < X - 1 || q.x * sx > X + 1) continue; const d = Math.abs(q.y - y) + Math.abs(q.z - z); if (d < bd){ bd = d; b = q; } } if (b) dance.set(b, n); }
   const a = new Float32Array(wins.length * 4); wins.forEach((q, i) => { let r = -1, l = -1, sil = -1; const sd = H();
     if (q.shop !== undefined){ r = 100 + q.shop; l = q.x < 0 ? Math.floor(H() * NB) : NB + Math.floor(H() * (NL - NB)); if (q.z < CROSS[1]) l = -1; }
-    else if (isHero.has(q)){ sil = [0, 8, 3, 10, 6, 11, 9, 5, 12, 1, 14, 15, 13][hero++ % 13]; }
-    else if (q.k <= 2 && H() < .55) l = q.x < 0 ? Math.floor(H() * NB) : NB + Math.floor(H() * (NL - NB));
-    else if (H() < .52) r = Math.max(0, Math.min(NR - 1, Math.round(heightOf(q.y) * (NR - 1) + (H() - .5) * .8)));
+    else if (dance.has(q)) sil = dance.get(q);
+    else if (isHero.has(q)){ sil = [8, 10, 11, 9, 12, 14, 13][hero++ % 7]; }
+    else { if (q.k <= 2 && H() < .55) l = q.x < 0 ? Math.floor(H() * NB) : NB + Math.floor(H() * (NL - NB));
+      if (H() < .8) r = Math.max(0, Math.min(NR - 1, Math.round(heightOf(q.y) * (NR - 1) + (H() - .5) * .8))); }
     a.set([r, l, sd, sil], i * 4); });
   const gw = new THREE.PlaneGeometry(1, 1); gw.setAttribute('aW', new THREE.InstancedBufferAttribute(a, 4)); const glass = new THREE.InstancedMesh(gw, winMat, wins.length); wins.forEach((q, i) => glass.setMatrixAt(i, q.m)); glass.frustumCulled = false; glass.name = 'nightstreet:windows'; glass.userData.boxes = []; group.add(glass);
   return { group, lamps, boxes, stats: { windows: wins.length, tris: W.tris, escapes: escapes.length } };

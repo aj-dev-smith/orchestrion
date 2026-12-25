@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { writer } from './nightstreet-kit.js';
-import { TRAIN, OFF } from './nightstreet-score.js';
+import { TRAIN, OFF, smooth } from './nightstreet-score.js';
 /* THE ELEVATED: a riveted viaduct that comes up the avenue from the vanishing point, bends round the album's spine and leaves
    by the cross street; and its train, one car a beat. The track is a curve measured by its length: s = 0 is the rail
    joint in front of the spine, and every car stands at a pure function of songTime (score.train). */
@@ -41,11 +41,12 @@ export function makeEl(floor, cityMat, glow){
   const back = TRAIN.CAR, half = (TRAIN.CAR - TRAIN.GAP) / 2, e = m.elements, OUT = [0, 0];
   return { group, track: T, boxes, cars, half,
     /** cars, headlamps and the three points the train lights the street from */
-    update(G, t, U, halo){ G.train(t, OUT); let k = 0, near = 1e9, head = OFF;
+    update(G, t, U, halo){ G.train(t, OUT); let k = 0, near = 1e9, next = 1e9, head = OFF;
       for (let i = 0; i < 2; i++) for (let c = 0; c < TRAIN.CARS; c++, k++){ const s = OUT[i] - c * back; if (OUT[i] === OFF || s < T.min + 20 || s > T.max - 20){ cars.setMatrixAt(k, zero); continue; }
           T.at(s, a); T.at(s - 2 * half, b); const dx = a.x - b.x, dz = a.z - b.z, l = Math.hypot(dx, dz), u = dx / l, v = dz / l; m.set(u, 0, -v, (a.x + b.x) / 2, 0, 1, 0, DECK + .16, v, 0, u, (a.z + b.z) / 2, 0, 0, 0, 1); cars.setMatrixAt(k, m); }
       cars.instanceMatrix.needsUpdate = true; void e;
-      for (let i = 0; i < 2; i++) if (OUT[i] !== OFF && Math.abs(OUT[i] - 65) < near){ near = Math.abs(OUT[i] - 65); head = OUT[i]; }
-      for (let i = 0; i < 3; i++){ const w4 = U.uTr.value[i]; if (head === OFF){ w4.set(0, 0, 0, 0); continue; } T.at(head - (i + .5) * TRAIN.CARS * back / 3, a); w4.set(a.x, DECK + 4, a.z, 1); }
-      for (let i = 0; i < 2; i++){ const s = OUT[i] + 1.7; if (OUT[i] === OFF || s < T.min + 20 || s > T.max - 20){ halo.set(i, 0, -999, 0, 0, 0); continue; } T.at(s, a); halo.set(i, a.x, DECK + 4.4, a.z, 7, .9); } void glow; } };
+      for (let i = 0; i < 2; i++) if (OUT[i] !== OFF){ const q = Math.abs(OUT[i] - 65); if (q < near){ next = near; near = q; head = OUT[i]; } else if (q < next) next = q; }
+      const lit = (1 - smooth((near - 180) / 100)) * smooth((next - near) / 90);        // (dark far off, and dark at the moment two trains are equally near: a light never jumps from one to the other)
+      for (let i = 0; i < 3; i++){ const w4 = U.uTr.value[i]; if (head === OFF){ w4.set(0, 0, 0, 0); continue; } T.at(head - (i + .5) * TRAIN.CARS * back / 3, a); w4.set(a.x, DECK + 4, a.z, lit); }
+      for (let i = 0; i < 2; i++){ const s = OUT[i] + 1.7; if (OUT[i] === OFF || s < T.min + 20 || s > T.max - 20){ halo.set(i, 0, -999, 0, 0, 0); continue; } T.at(s, a); halo.set(i, a.x, DECK + 4.4, a.z, 7, .04 + .86 * smooth((s + 330) / 200)); } void glow; } };
 }

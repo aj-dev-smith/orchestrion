@@ -14,15 +14,18 @@ export function makeU(){
   return { uMirror: { value: 0 }, uAgree: { value: 0 }, uAwake: { value: .2 }, uLamp: { value: 1 }, uLeaf: { value: 0 }, uTime: { value: 0 }, uStep: { value: 0 }, uFlood: { value: 0 },
     uWash: { value: v2(4) }, uStride: { value: new THREE.Vector2() }, uTr: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, 0, 0, 0)) },
     uR: { value: new Float32Array(24) }, uL: { value: new Float32Array(12) }, uShop: { value: new Float32Array(24) }, uShopC: { value: Array.from({ length: 24 }, () => new THREE.Vector3(1, .7, .4)) },
+    uClimb: { value: new THREE.Vector2(-99, 0) }, uBand: { value: new THREE.Vector2(-99, 0) }, uDim: { value: 1 }, uLevel: { value: .7 },
     uAtlas: { value: null }, uSil: { value: null }, uCut: { value: -99 } };
 }
 export const HEAD = /* glsl */`
-  uniform float uMirror, uAgree, uAwake, uLamp, uLeaf, uTime, uStep, uFlood, uCut; uniform vec2 uWash[4], uStride; uniform vec4 uTr[3];
+  uniform float uMirror, uAgree, uAwake, uLamp, uLeaf, uTime, uStep, uFlood, uCut, uDim, uLevel; uniform vec2 uWash[4], uStride, uClimb, uBand; uniform vec4 uTr[3];
   float sq(float x){ return x * x; }                                                           // (never pow(x, 2.): a negative base is undefined in GLSL)
   float h1(float x){ return fract(sin(x * 127.1) * 43758.5453); }
   float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }
   const vec3 WARM = vec3(1., .50, .175), GAS = vec3(.20, 1., .47), ROSE = vec3(1., .12, .24), NEON = vec3(1., .30, .10);
+  // the whole storey at height y, for the runs and the falling octaves (0..1): under the climb's front, a hotter top row; or one band alone
+  float rows(float y){ float c = uClimb.y * smoothstep(uClimb.x + 2.7, uClimb.x + 2.5, y) * (.62 + .9 * smoothstep(uClimb.x - 4.2, uClimb.x - 1., y)); return max(c, uBand.y * step(abs(y - uBand.x), 2.55) * 1.25); }
   vec3 lampLight(vec3 p, vec3 n){
     vec3 L = vec3(0.); float dz = p.z - ${f(NIGHT.LAMP.dz)} * floor(p.z / ${f(NIGHT.LAMP.dz)} + .5);
     for (int s = 0; s < 2; s++){ vec3 d = vec3((s == 0 ? -1. : 1.) * ${f(NIGHT.LAMP.x)} - p.x, ${f(NIGHT.LAMP.y)} - p.y, -dz); float r2 = dot(d, d); L += WARM * (max(dot(n, d) / sqrt(r2 + .01), 0.) * .92 + .08) * 34. / (r2 + 16.); }
@@ -32,14 +35,14 @@ export const HEAD = /* glsl */`
     float up = n.y * .5 + .5, y = p.y + 5.5;
     vec3 L = mix(vec3(.30, .19, .10), vec3(.17, .30, .36), up) * .27;                       // the street from below, the low cloud from above
     L += vec3(.55, .30, .12) * exp(-y / 9.) * .42;                                          // the haze at the foot of the walls
-    L += lampLight(p, n);
+    L *= .42 + .58 * uDim; L += lampLight(p, n);
     vec3 d = vec3(${NIGHT.LEAF.map(f).join(', ')}) - p; float r2 = dot(d, d); L += NEON * uLeaf * (max(dot(n, d) / sqrt(r2 + .01), 0.) * .8 + .12) * 1500. / (r2 + 900.);
     for (int i = 0; i < 3; i++){ vec3 e = uTr[i].xyz - p; float q = dot(e, e); L += vec3(1., .80, .52) * uTr[i].w * (max(dot(n, e) / sqrt(q + .01), 0.) * .9 + .1) * 150. / (q + 60.); }
     if (uMirror > .5) L *= mix(vec3(.30, .52, .56), vec3(1.), uAgree);                        // (the city below is a cooler, darker town until the two agree)
     float wr = 0.; for (int i = 0; i < 4; i++){ float q = (p.y - uWash[i].x) / 3.4; wr += uWash[i].y * exp(-q * q); }
-    float wall = smoothstep(30., 44., abs(p.x)) * smoothstep(-210., -120., p.z), lq = (p.y - 1.) / 12., low = exp(-lq * lq);
-    vec3 above = WARM * wr * 1.05, below = GAS * uStride.x * low * step(p.x, 0.) * 1.7 + ROSE * uStride.y * low * step(0., p.x) * 2.6;
-    vec3 both = above + WARM * (uStride.x + uStride.y) * low * .55; L += wall * mix(uMirror > .5 ? below : above, both, uAgree);
+    float wall = smoothstep(.4, .7, abs(n.x)) * smoothstep(30., 44., abs(p.x)) * smoothstep(-210., -120., p.z), lq = (p.y - 1.) / 12., low = exp(-lq * lq);
+    vec3 above = WARM * wr * 1.7 * uDim, below = (GAS * uStride.x * low * step(p.x, 0.) * 2.1 + ROSE * uStride.y * low * step(0., p.x) * 3.6) * uDim;
+    vec3 both = above + WARM * (uStride.x + uStride.y) * low * .55 * uDim; L += wall * mix(uMirror > .5 ? below : above, both, uAgree);
     return L;
   }
   vec3 hazeC(vec3 p){ return vec3(.016, .038, .047) + vec3(.26, .13, .050) * exp(-max(p.y + 5.5, 0.) / 20.) * .34 + vec3(.05, .035, .02) * exp(-abs(p.x) / 40.) * smoothstep(-120., -700., p.z); }
@@ -88,7 +91,7 @@ export function cityMaterial(U){
         else if (k == 8){ vec2 w = fract(vU); float n = floor(vU.x) + floor(vK.w * 9.); vec4 sil = texture2D(uSil, vec2((mod(n, 8.) + clamp(w.x * 1.15 - .075, .01, .99)) / 8., .5 + .5 * clamp(w.y, .01, .99)));
           float fr2 = step(.05, w.x) * step(w.x, .95) * step(.05, w.y) * step(w.y, .96); c = mix(alb * .1, vec3(1., .56, .20) * (.70 + .40 * w.y) * mix(1., .045, sil.a), fr2); }
         else if (k == 9 && abs(N.y) < .5){ vec2 g = floor(vU), w = fract(vU); float r = h2(g + floor(vK.y)), on = smoothstep(.20, .24, w.x) * smoothstep(.80, .76, w.x) * smoothstep(.22, .26, w.y) * smoothstep(.82, .78, w.y), px = clamp(1. - fwidth(vU.x) * 1.4, 0., 1.);
-          float a = r < uAwake * .36 + .12 ? .35 + .5 * h1(r * 19.) : 0., b = r > .86 ? .5 : 0.; float flash = 0.; for (int i = 0; i < 4; i++){ float z = (vW.y - uWash[i].x) / 2.8; flash += uWash[i].y * exp(-z * z); } a += flash * step(.55, h1(r * 91.)) * .9; b += (uStride.x + uStride.y) * step(.5, h1(r * 37.)) * step(vW.y, 14.) * .8;
+          float a = r < .10 + .30 * uAwake + .55 * uAgree ? mix(.16, .55, uAgree) + mix(.26, .6, uAgree) * h1(r * 19.) : 0., b = r > .86 ? .3 : 0.; float flash = 0.; for (int i = 0; i < 4; i++){ float z = (vW.y - uWash[i].x) / 2.8; flash += uWash[i].y * exp(-z * z); } a += flash * step(.4, h1(r * 91.)) * 1.3; a = max(a * (1. - .85 * min(1., uBand.y * 1.3)), rows(vW.y) * step(.2, h1(r * 53.))); b += (vW.x < 0. ? uStride.x : uStride.y) * step(.4, h1(r * 37.)) * step(vW.y, 22.) * 1.2; a *= uDim; b *= uDim;
           vec3 A = WARM * a, B = mix(GAS, ROSE, step(0., vW.x)) * b; vec3 pick = uMirror > .5 ? mix(B, max(A, WARM * b), uAgree) : mix(A, max(A, WARM * b), uAgree);
           c = alb * grime * L + pick * smoothstep(uCut - 2., uCut + 2., vW.y) * mix(.26, on, px) * 1.1; }
         c = haze(c, vW); if (k == 7) c = max(c, vC * vK.z * uLamp * .5);
@@ -108,10 +111,16 @@ export function windowMaterial(U){
       varying vec4 vWn; varying vec2 vU; centroid varying vec3 vW, vT; varying vec3 vNn; uniform sampler2D uSil; uniform float uR[24], uL[12], uShop[24]; uniform vec3 uShopC[24];
       void main(){
         float sd = vWn.z, a = 0., b = 0.; int r = int(vWn.x + .5), l = int(vWn.y + .5); bool shop = vWn.x > 99.;
-        // two windows out of three never burn in both cities: a window is lit above or below, never both, until they agree
+        // a: its light over the street (the right hand's) · b: in the wet street (the left's)
+        // (while they disagree whoever is merely up keeps a low light, so that a struck row is news; when they agree nearly everybody is up)
         if (shop){ int s = r - 100; a = .20 + uShop[s] * 1.1; b = .10 + (l >= 0 ? uL[l] * 1.5 : 0.); }
-        else { a = (vWn.w > -.5 ? .62 : (sd < .10 + uAwake * .36 ? .34 + .46 * h1(sd * 77.) : 0.)); b = sd > .74 && vWn.w < -.5 ? .40 : 0.;
-          if (vWn.x > -.5) a += uR[r] * 2.1; if (vWn.y > -.5) b += uL[l] * 2.1; }
+        else { bool who = vWn.w > -.5; float up = sd < .06 + .30 * uAwake + .55 * uAgree ? mix(.05 + .10 * uAwake, .55, uAgree) + mix(.14 + .16 * uAwake, .60, uAgree) * h1(sd * 77.) : 0.;
+          a = who ? (vWn.w < 7.5 ? .85 : mix(.30, .62, uAgree)) : up; b = sd > .80 && !who ? .20 : 0.;
+          // a storey is 3.3 slots high: the neighbours too, so that every note is somebody's whole row
+          if (vWn.x > -.5){ float n = max(uR[r], max(.92 * max(r > 0 ? uR[r - 1] : 0., r < 23 ? uR[r + 1] : 0.), .72 * max(r > 1 ? uR[r - 2] : 0., r < 22 ? uR[r + 2] : 0.))); a += n * (2.3 + 2.4 * uLevel); }
+          if (vWn.y > -.5) b += (uL[l] * 1.6 + (vW.x < 0. ? uStride.x : uStride.y) * 2.) * (.75 + .5 * uLevel);
+          float q = rows(vW.y); a = max(a * (1. - .85 * min(1., uBand.y * 1.3)), q * 1.9); }
+        a *= uDim; b *= uDim;
         vec3 dirT = vT; float zz = max(dirT.z, .02);
         vec2 back = vU + dirT.xy / zz * .55; vec2 cl = clamp(back, 0., 1.); float inside = step(abs(back.x - .5), .5) * step(abs(back.y - .5), .5);
         vec3 paper = mix(vec3(.85, .60, .36), vec3(.62, .66, .42), h1(sd * 13.)) * (.75 + .25 * step(.5, fract(cl.x * 7.)));
@@ -134,4 +143,28 @@ export function windowMaterial(U){
         #include <colorspace_fragment>
       }` });
   m.name = 'nightstreet:window'; return m;
+}
+
+/* what the machines stand on (nightstreet-footing.js), in the street's own light: tops are wet setts or planks, sides are the kind
+   0 brownstone · 1 black iron · 2 the landing's planks. own = the street's uniforms (each machine's pool of light) */
+export function footMaterial(U, own, kind, nPad){
+  const m = new THREE.ShaderMaterial({ uniforms: { ...U, uPad: own.uPad, uPadC: own.uPadC, uN: own.uN }, vertexShader: /* glsl */`centroid varying vec3 vW, vN; void main(){ vec4 p = modelMatrix * vec4(position, 1.); vW = p.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * p; }`,
+    fragmentShader: HEAD + /* glsl */`centroid varying vec3 vW, vN; uniform vec3 uPad[${nPad}], uPadC[${nPad}]; uniform int uN;
+      void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW), alb; bool top = N.y > .6; float spec; vec2 q = top ? vW.xz : vec2(abs(N.x) > .6 ? vW.z : vW.x, vW.y);
+        float fine = clamp(1. - max(fwidth(q.x), fwidth(q.y)) / .2, 0., 1.), wet = smoothstep(.35, .65, n2(q * .55 + 3.));
+        if (top && ${kind === 2 ? 'true' : 'false'}){ float b = q.x / .62, e = min(fract(b), 1. - fract(b)) * .62, t = h1(floor(b)); alb = vec3(.155, .095, .055) * (.6 + .7 * t) * (.7 + .5 * n2(q * vec2(9., .7))) * mix(1., smoothstep(.0, .05, e) * .8 + .2, fine); spec = .55; }
+        else if (top){ vec2 s = vec2(q.x / 1.5, q.y / 1.0); s.x += .5 * mod(floor(s.y), 2.); vec2 e = min(fract(s), 1. - fract(s)) * vec2(1.5, 1.); alb = vec3(.150, .132, .112) * (.6 + .65 * h2(floor(s))) * (.75 + .4 * n2(q * 6.)) * mix(1., .25 + .75 * smoothstep(.0, .09, min(e.x, e.y)), fine); spec = .6; }
+        else if (${kind === 0 ? 'true' : 'false'}){ float r = floor(q.y / .7); alb = vec3(.20, .135, .10) * (.75 + .4 * n2(q * 3.)) * (.8 + .3 * h1(r)); spec = .25; }
+        else { alb = vec3(.040, .046, .044) * (.8 + .5 * n2(q * 3.)); spec = .8; }
+        vec3 L = cityLight(vW, N), P = vec3(0.); for (int i = 0; i < ${nPad}; i++){ if (i >= uN) break; vec2 d = vW.xz - uPad[i].xy; float r = uPad[i].z; P += uPadC[i] * exp(-dot(d, d) / (r * r)); }
+        P = mix(P, WARM * dot(P, vec3(.33)), .6) * uDim;
+        float fr = pow(clamp(1. - dot(N, V), 0., 1.), 4.); vec3 R = reflect(-V, N), H = normalize(N + V);
+        // the lit walls in the wet: warm low down, cloud above, a lamp's streak where it would stand
+        vec3 env = mix(vec3(.62, .33, .13), vec3(.030, .055, .066), smoothstep(.0, .55, abs(R.y))) * (.55 + .45 * smoothstep(.2, .9, abs(R.x))) * (.4 + .6 * uLamp);
+        vec3 c = alb * (L * 1.25 + P * (top ? 4.5 : 2.6)) + spec * (wet * .7 + .3) * env * (.05 + .75 * fr) + spec * lampLight(vW, H) * .035 * wet;
+        c = haze(c, vW); gl_FragColor = vec4(sane(c), 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+  m.name = 'nightstreet:footing'; return m;
 }
