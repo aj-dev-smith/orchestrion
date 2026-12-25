@@ -75,7 +75,8 @@ hole in the stars stands in a brass ring. At the hymn the lamp behind it is lit,
   0,60,45 → 0,−5,−30, 75 · the keel −30,−30,160 → 0,0,−38, 45 · the hole 60,30,30 → 240,40,−70, 60 (beat 84).
 
 ## The film (`FILM` in the track; 45 shots, 0.8 to 5 s)
-- **In** (−12.6): one shot follows the marble port, pad, magnet, with the stars still streaking. **−6.24** up from under the keel, over the rail as the wheels start.
+- **In**: one still frame with port, pad and magnet in it, stars streaking past (before songTime 0 the player holds the picture of beat −6.24,
+  so a moving way in is not possible without a change in `src/main.js filmBeat`). **−6.238** up from under the keel, over the rail as the wheels start.
 - **Bustle**: marimba, horns, their tune drawn in the sky, the dial from above, pogo, kit, the shout and the pull back with the comets.
 - **Dance**: autoharp, planets before the hole (60), kalimba, the floor's rings from above (78), grand, the hole behind the stage (96). **102** the lamps go out. **110** bells, **118** the belt in the dark.
 - **Hymn**: **126** the whole orrery, black, and the light going round (the first time we see what it is) · bow wheel · harp · string bass against the limb · belt against the limb · **174** the hero pose, sun clearing · theremin · organ · **204** the camera rises off the stage · **216** the sun goes over.

@@ -266,11 +266,12 @@ const ride = (line, at, env) => { let b = at; return line.map(([n, d, v]) => { c
 
 // ---- THE FILM: 45 shots, cut on the phrases (beat, cut or glide, eye, aim, fov) ----------------------------------
 const FILM = [
-  // IN: it falls out of the brass into a sky still streaming past
-  [-12.6, 'c', 4.6, 5, 1.2, .8, 12.6, -7.6, 46], [-11.5, 'g', 4.4, 4.6, 1.3, .8, 11.4, -7.9, 46], [-10.5, 'g', 4.2, 3.9, 1.4, .8, 7.9, -8.3, 45], [-9.65, 'g', 4.1, 3.4, 1.6, .8, 3.7, -8.8, 44], [-8.5, 'g', 4.4, 4.6, 2.4, .8, 8.6, -9.5, 46], [-6.25, 'g', 5, 6.8, 4.2, .9, 11.6, -10.3, 48],
-  // what it fell into: up from under the keel, over the rail, as the four wheels start. (THIS CUT STAYS ON songTime 0 = beat -6.24:
-  // there the belt's clock comes round and the gold ball changes place on the rail; the cut covers it)
-  [-6.24, 'c', -36, -36, 166, 0, -8, -38, 46], [-1, 'g', -20, 9, 112, 0, 0, -36, 50], [4.99, 'g', -8, 19, 80, 0, 2, -30, 54],
+  // IN: it falls out of the brass into a sky still streaming past. (Before songTime 0 = beat -6.24 the player holds the picture of
+  // beat -6.24, whatever stands before it: so the way in is one still frame that has port, pad and magnet in it. The cut right
+  // after it also covers the gold ball's change of place on the rail, where the belt's clock comes round.)
+  [-12.6, 'c', 10.6, 5.6, 5, -1.4, 8.2, -9, 48], [-6.24, 'g', 10, 6, 4, -1.4, 8.3, -9, 48],
+  // what it fell into: up from under the keel, over the rail, as the four wheels start
+  [-6.238, 'c', -36, -36, 166, 0, -8, -38, 46], [-1, 'g', -20, 9, 112, 0, 0, -36, 50], [4.99, 'g', -8, 19, 80, 0, 2, -30, 54],
   // WHEELS
   [5, 'c', -15, 4, 13, -20, -1, 0, 46], [11.99, 'g', -21.5, 3, 9.5, -20.5, -.8, -1, 42],
   // HORNS, and what they write in the sky
