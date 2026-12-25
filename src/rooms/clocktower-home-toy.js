@@ -53,7 +53,8 @@ export function skyMat(u){
     vertexShader: `varying vec3 vP, vL; void main(){ vL = normalize(position); vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `varying vec3 vP, vL; ${NOISE} ${GLSL} ${V3N} ${TOY}
       float stars(vec3 d, float f, float k){ vec3 q = d * f, i = floor(q); float h = h3(i); if (h < k) return 0.; vec3 o = i + .5 + .3 * (vec3(h3(i + 3.), h3(i + 5.), h3(i + 9.)) * 2. - 1.); return smoothstep(.17, .02, length(q - o)) * (.4 + 1.6 * (h - k) / (1. - k)) * (.75 + .25 * sin(uT * 3. + h * 90.)); }
-      void main(){ vec3 d = vL; float y = d.y, h = uHeat; vec3 V = normalize(vP - cameraPosition), S = -normalize(turnY(d, uYaw)); float thru = pow(max(dot(V, uSun), 0.), 14.), L = ctLight(vP - uSun * 2.); vec3 c = vec3(0.); float a = 1.; vec3 tint = vec3(1.);
+      void main(){ vec3 d = normalize(vL); float y = d.y, h = uHeat;      // (normalized HERE: at the marble's outline a covered sample lies outside its triangle, vL comes out long, and pow(…, 9.) of it was a white flash)
+         vec3 V = normalize(vP - cameraPosition), S = -normalize(turnY(d, uYaw)); float thru = pow(max(dot(V, uSun), 0.), 14.), L = ctLight(vP - uSun * 2.); vec3 c = vec3(0.); float a = 1.; vec3 tint = vec3(1.);
         if (uKind == 0){ float n = fbm3(d * 3. + vec3(0., uT * .03, 0.)); c = mix(vec3(.012, .060, .034), vec3(.26, .26, .17), smoothstep(-.5, .75, y + .25 * n)); c = mix(c, vec3(.060, .19, .085), .6 * smoothstep(.35, .7, fbm3(d * 5. + 3.))) ; c *= .78 + .3 * h; a = .93; tint = vec3(.95, 1., .7); }
         else if (uKind == 1){ float n = fbm3(d * 2.6 + 4.); c = mix(vec3(.075, .016, .002), vec3(.42, .135, .010), smoothstep(-.8, .6, y * .5 + n - .15 + .35 * d.x)); c *= .62 + .35 * h; a = .97; tint = vec3(1., .72, .28); }
         else if (uKind == 2){ float n = fbm3(d * 2.2); c = mix(vec3(.018, .014, .034), vec3(.095, .052, .070), smoothstep(-.7, .8, y + n - .4)); c += vec3(.30, .17, .08) * pow(max(0., dot(d, normalize(vec3(-.6, .55, -.6)))), 5.); a = .97; tint = vec3(1., .84, .62); }
@@ -63,7 +64,7 @@ export function skyMat(u){
         else if (uKind == 6){ c = mix(vec3(.050, .115, .155), vec3(.006, .014, .040), smoothstep(-.05, .8, y)); c += vec3(.10, .17, .20) * exp(-abs(y + .18) * 7.); c += vec3(.75, .88, 1.) * (stars(d, 20., .93) + .7 * stars(d, 34., .95)) * smoothstep(-.1, .2, y); c += vec3(.20, .26, .28) * pow(max(0., dot(d, normalize(vec3(-.22, .36, -.62)))), 9.); a = .985; tint = vec3(.8, .92, 1.); }
         else { float n = fbm3(d * 2.6 + 3.); c = mix(vec3(.21, .050, .085), vec3(.010, .013, .065), smoothstep(-.55, .25, y + .3 * (n - .5))); c += vec3(.30, .16, .42) * smoothstep(.5, .8, n) * .5; c += vec3(1., .92, .78) * (stars(d, 18., .90) + .6 * stars(d, 30., .93)) * smoothstep(-.35, .1, y); a = .98; tint = vec3(1., .75, .55); }
         float rim = 1. - abs(dot(V, normalize(turnY(d, uYaw)))); c *= 1. - .35 * rim * rim * rim; c = c * (.88 + .30 * uDay) + uSunC * tint * uDisc * uSunIn * (.012 * thru + .0010) * (.3 + .7 * L);      // (the clock's sun comes through it)
-        a *= smoothstep(0., .25, uWake); gl_FragColor = vec4(c * a, a); }`, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+        a *= smoothstep(0., .25, uWake); gl_FragColor = vec4(min(c, vec3(4.)) * a, a); }`, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
 }
 
 /** a kit of parts → one geometry with aK / aM / aO and colours */

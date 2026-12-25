@@ -49,7 +49,8 @@ Guests in HOME's held bars: 212 the bee over the fugue subject (grand), 220 the 
 ## Sound (album-shoot sound, whole film mix)
 Integrated -16.0 LUFS, true peak -2.0 dBFS, LRA 10.1. Short-term, averaged over 16 beats: ALONE -24, CHORALE -21 to -18, BEE -16, SEA -20, FORGE -14,
 MOON -20, HYMN -20 to -17, HOME -13 to -12, EMPTY -20, end -30. The mix was set from solo renders of every machine by section;
-these are renders and meters, nobody has listened to it yet. Re-measure once cameras exist (`master.near` .25 lets distance turn voices down).
+these are renders and meters, nobody has listened to it yet. With the cameras in: -16.0 LUFS, -2.5 dBFS, LRA 10.8.
+`master.gain` shuts at 275.3, because the next lap's marble strikes its pad (a D) at 275.56, inside the film.
 
 ## The world (room `clocktower`, src/rooms/clocktower-home*.js; tests in test/room-clocktower-home.test.js)
 The idea: track 1's clock was wound; what winds it are the eight worlds. They are eight glass marbles (radius 12) on toothed brass racks,
@@ -71,3 +72,14 @@ hung from a crown gear (144 teeth, centre 0, 4 at y 104) that a 56-tooth pinion 
   Eyes outside |x| or z about 90 are INSIDE a wall before 203 and after 266.
 - HOME from the terrace edge, marbles overhead: `-30,16,70 > 2,34,-20, 60`. The noon shadow: `--cam stage`, 236-254.
 - The loop: `-10,4.2,2.6 > -8.7,7.2,-6, 66` at 272-276 is track 1's first shot, pearls out of frame.
+
+## The film (`FILM` in the track file; format and helpers as in track 1)
+Every beat from -10.5 to the end, cut on the phrases, always moving.
+- **In** (one take): port, marble, pad in one still frame (the player holds beat -5.2 while songTime is below 0), then up to the eight pearls.
+- **CHORALE** meets the machines one by one as they enter; 43-48 tilts down with the first marble as it leaves the vault.
+- **A world, then who plays it.** Each quoted world opens its section filling the frame, each from its own side (bee and cloth start inside the glass and pull out,
+  the street is climbed from awnings to neon leaf), then its machines. 61, 100 and 116 are the wide pictures that show the next one coming.
+- **FORGE** is cut on the blows: 144, 145.5, 147, 148.5. **MOON** opens with one take of twelve beats (156-168) as the sun goes; 174 has corona and moonpool side by side.
+- **HOME**: 201-208 looks out from the stage while two dials lie down; 208 cuts outside and flies back until the whole flower stands on the cloud. 234 is the shadow clock from above.
+- **EMPTY**: 252 is the one square, almost still picture: both hands on XII, their shadow coming down the aisle at us. Then outside (258), and inside again (264) for the last three worlds.
+- **Out** (one take, 268 to the end): last tick, last note, and down with the marble into the drain. It is filmed from the left so that the pad, where the next lap's marble lands, stays out of frame.
